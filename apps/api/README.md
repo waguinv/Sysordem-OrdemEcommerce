@@ -35,6 +35,13 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Rotas de negócio** dependem de `TenantDep` (`sysordem_api.tenants.deps`): exige sessão, empresa ativa e vínculo vigente, e liga o contexto do RLS para a requisição. Sem empresa ativa: 409 `sem_empresa_ativa`.
 - Fluxo: `POST /api/v1/tenants` cria a empresa (o usuário vira dono e ela fica ativa); `GET /api/v1/me/tenants` lista; `PUT /api/v1/auth/active-tenant` troca a ativa.
 
+## Papéis e permissões (ADR-0017)
+- Papéis fixos por empresa: `dono`, `administrador`, `equipe`. O que cada um pode fazer está em `src/sysordem_api/tenants/permissions.py`.
+- **Rota que exige permissão** declara a dependência: `ctx: Annotated[TenantContext, Depends(require_permission(Permission.X))]` (de `sysordem_api.tenants.deps`). Sem a permissão: 403 `sem_permissao`.
+- **Permissão nova** entra no catálogo no mesmo PR das rotas que a usam, com teste negativo para o papel que não a tem.
+- Regras de membros (`/api/v1/tenant/members`): só dono mexe em dono; a empresa nunca fica sem dono (409 `ultimo_dono`); qualquer membro pode sair.
+- `GET /api/v1/me/permissions` serve só para a interface esconder opções; o backend confere de novo em cada rota.
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`
