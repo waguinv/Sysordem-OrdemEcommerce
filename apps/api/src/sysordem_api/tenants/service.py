@@ -122,7 +122,7 @@ async def rename(db: AsyncSession, tenant_id: uuid.UUID, name: str) -> Tenant:
 
 async def list_members(db: AsyncSession, tenant_id: uuid.UUID) -> list[Member]:
     rows = await db.execute(_members_query(tenant_id).order_by(User.name, User.email))
-    return [Member(*row) for row in rows.tuples()]
+    return [Member(*row) for row in rows]
 
 
 async def _lock_tenant_roles(
@@ -135,15 +135,13 @@ async def _lock_tenant_roles(
     da trava, porque quem age pode ter sido rebaixado entre a requisição e aqui.
     """
     await db.execute(select(Tenant.id).where(Tenant.id == tenant_id).with_for_update())
-    roles = dict(
-        (
-            await db.execute(
-                select(TenantMembership.user_id, TenantMembership.role).where(
-                    TenantMembership.tenant_id == tenant_id
-                )
-            )
-        ).tuples()
+    rows = await db.execute(
+        select(TenantMembership.user_id, TenantMembership.role).where(
+            TenantMembership.tenant_id == tenant_id
+        )
     )
+    # Compreensão, não dict(rows): Result tem .keys() e o dict() o trataria como mapeamento.
+    roles = {user_id: role for user_id, role in rows}
     owners = sum(1 for r in roles.values() if r == "dono")
     return roles.get(actor_id), roles.get(target_id), owners
 
