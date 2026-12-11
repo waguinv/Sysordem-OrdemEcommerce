@@ -33,13 +33,24 @@ services:
       interval: 5s
       retries: 10
 
+  # Migrações em etapa própria (ADR-0016): só este contêiner recebe a credencial do dono.
+  migrate:
+    build: ./apps/api
+    command: ["python", "-m", "sysordem_api.migrate", "upgrade"]
+    environment:
+      API_MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    healthcheck:
+      disable: true
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+
   api:
     build: ./apps/api
     environment:
       API_ENV: local
-      # API conecta como sysordem_app (sujeito ao RLS); migrações como dono das tabelas (ADR-0016).
+      # API conecta como sysordem_app (sujeito ao RLS, sem a credencial do dono — ADR-0016).
       API_DATABASE_URL: postgresql://sysordem_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      API_MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_REDIS_URL: redis://redis:6379/0
       # Local sem HTTPS: cookie sem Secure e sem o prefixo __Host- (staging/produção recusam isso).
       API_COOKIE_SECURE: "false"
@@ -56,6 +67,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
   # n8n em modo fila (ADR-0007): só reage a eventos; nunca decide dinheiro, estoque ou fiscal.
   n8n:

@@ -1,7 +1,8 @@
 """Verificações de vida (liveness) e prontidão (readiness).
 
 /health/live  -> o processo responde; não depende de nada externo.
-/health/ready -> banco e Redis respondem; usado pelo orquestrador antes de mandar tráfego.
+/health/ready -> banco e Redis respondem e a API está num papel sujeito ao RLS;
+                 usado pelo orquestrador antes de mandar tráfego.
 A resposta de prontidão nunca inclui mensagens de erro, para não expor detalhes internos.
 """
 

@@ -11,6 +11,7 @@ from sysordem_api.tenants.models import Tenant, TenantMembership
 
 
 async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[tuple[Tenant, str]]:
+    """Só para rotas SEM empresa ativa: troca o contexto da sessão para "só o usuário"."""
     await set_rls_context(db, user_id)
     rows = await db.execute(
         select(Tenant, TenantMembership.role)
@@ -26,8 +27,9 @@ async def membership(
 ) -> tuple[Tenant, str] | None:
     """Empresa e papel se o usuário tem vínculo. Sem vínculo, o RLS nem deixa ver a empresa.
 
-    O contexto leva SÓ o usuário: a empresa pedida ainda não foi validada e não pode virar
-    contexto do banco antes disso (regra 2 do CLAUDE.md).
+    Só para rotas SEM empresa ativa (ou antes do TenantDep): troca o contexto da sessão
+    para "só o usuário". A empresa pedida ainda não foi validada e não pode virar contexto
+    do banco antes disso (regra 2 do CLAUDE.md).
     """
     await set_rls_context(db, user_id)
     row = (

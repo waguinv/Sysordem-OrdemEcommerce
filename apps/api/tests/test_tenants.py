@@ -4,18 +4,23 @@ Regra 3 do CLAUDE.md: testar acesso cruzado entre empresas — pela API e direto
 conectado como o papel da API (sysordem_app), para provar que o RLS segura mesmo se o código errar.
 """
 
+import asyncio
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from conftest import CSRF
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import DBAPIError
 
 from sysordem_api.config import Settings
+from sysordem_api.db import make_engine, make_sessionmaker, set_rls_context
 from sysordem_api.main import create_app
+from sysordem_api.migrations.rls import enable_tenant_isolation
 
 pytestmark = pytest.mark.integration
 
@@ -204,15 +209,9 @@ def test_padrao_de_tabela_de_negocio(
     with sync_engine.begin() as conn:
         conn.execute(text("DROP TABLE IF EXISTS teste_negocio"))
         conn.execute(text("CREATE TABLE teste_negocio (tenant_id uuid NOT NULL, valor text)"))
-        conn.execute(text("ALTER TABLE teste_negocio ENABLE ROW LEVEL SECURITY"))
-        conn.execute(text("ALTER TABLE teste_negocio FORCE ROW LEVEL SECURITY"))
-        conn.execute(
-            text(
-                "CREATE POLICY isolamento_empresa ON teste_negocio FOR ALL "
-                "USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id())"
-            )
-        )
-        conn.execute(text("GRANT SELECT, INSERT ON teste_negocio TO sysordem_app"))
+        # A própria função usada nas migrações (GRANT vem dos privilégios padrão da 0002).
+        with Operations.context(MigrationContext.configure(conn)):
+            enable_tenant_isolation("teste_negocio")
     try:
         for tenant, valor in ((a, "da Ana"), (b, "da Bia")):
             with app_engine.begin() as conn:
@@ -231,3 +230,98 @@ def test_padrao_de_tabela_de_negocio(
     finally:
         with sync_engine.begin() as conn:
             conn.execute(text("DROP TABLE teste_negocio"))
+
+
+def test_contexto_reaplicado_em_cada_transacao(settings: Settings) -> None:
+    """O ouvinte after_begin repõe o contexto depois de commit; sessão nova começa sem."""
+    tenant = str(uuid.uuid4())
+
+    async def cenario() -> tuple[str, str, str]:
+        engine = make_engine(settings.database_url.get_secret_value())
+        sm = make_sessionmaker(engine)
+        try:
+            sql = text("SELECT current_setting('app.tenant_id', true)")
+            async with sm() as db:
+                await set_rls_context(db, uuid.uuid4(), uuid.UUID(tenant))  # sem transação aberta
+                primeira = await db.scalar(sql)
+                await db.commit()
+                depois_do_commit = await db.scalar(sql)
+            async with sm() as outra:
+                nova = await outra.scalar(sql)
+            return str(primeira), str(depois_do_commit), str(nova or "")
+        finally:
+            await engine.dispose()
+
+    primeira, depois_do_commit, nova = asyncio.run(cenario())
+    assert primeira == tenant
+    assert depois_do_commit == tenant
+    assert nova == ""
+
+
+def test_toda_tabela_com_tenant_id_tem_rls(sync_engine: Engine) -> None:
+    """Pega migração que esqueceu enable_tenant_isolation (os privilégios padrão já liberam)."""
+    with sync_engine.connect() as conn:
+        sem_rls = (
+            conn.execute(
+                text(
+                    "SELECT c.relname FROM pg_class c"
+                    " JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'"
+                    " JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id'"
+                    " WHERE c.relkind = 'r' AND ("
+                    "  NOT c.relrowsecurity OR NOT c.relforcerowsecurity"
+                    "  OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid))"
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert sem_rls == []
+
+
+def test_rls_negativos_sem_empresa_ou_com_outra(
+    duas_empresas: tuple[TestClient, str, TestClient, str],
+    app_engine: Engine,
+    sync_engine: Engine,
+) -> None:
+    _, a, _, b = duas_empresas
+    with sync_engine.connect() as conn:
+        ana_id = str(
+            conn.execute(text("SELECT id FROM users WHERE email='ana@exemplo.com'")).scalar_one()
+        )
+
+    # Só usuário: vê as próprias empresas e vínculos, nada mais.
+    with app_engine.begin() as conn:
+        _ctx(conn, ana_id, None)
+        assert {str(r[0]) for r in conn.execute(text("SELECT id FROM tenants"))} == {a}
+        vinculos = {
+            str(r[0]) for r in conn.execute(text("SELECT tenant_id FROM tenant_memberships"))
+        }
+        assert vinculos == {a}
+    # Contexto A: vínculos de B invisíveis.
+    with app_engine.begin() as conn:
+        _ctx(conn, ana_id, a)
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM tenant_memberships WHERE tenant_id = :b"), {"b": b}
+            ).scalar_one()
+            == 0
+        )
+
+    recusados = [
+        (None, "INSERT INTO tenant_memberships VALUES (:a, :u, 'dono', now())"),
+        (a, "INSERT INTO tenants VALUES (gen_random_uuid(), 'x', 'outra-empresa', now(), now())"),
+        (a, "SELECT * FROM alembic_version"),
+        (a, "ALTER TABLE tenants DISABLE ROW LEVEL SECURITY"),
+    ]
+    for tenant, sql in recusados:
+        with pytest.raises(DBAPIError), app_engine.begin() as conn:
+            _ctx(conn, ana_id, tenant)
+            conn.execute(text(sql), {"a": a, "u": ana_id})
+
+
+def test_trocar_empresa_exige_csrf(duas_empresas: tuple[TestClient, str, TestClient, str]) -> None:
+    ana, a, _, _ = duas_empresas
+    r = ana.put(
+        "/api/v1/auth/active-tenant", json={"tenant_id": a}, headers={"X-Requested-With": ""}
+    )
+    assert r.status_code == 403

@@ -46,11 +46,15 @@ def create_app(
             await cache.ping()
 
         async def check_rls() -> None:
-            # ADR-0016 §1: conectada como superusuário ou BYPASSRLS, o RLS não protege nada.
+            # ADR-0016 §1: como superusuário, BYPASSRLS ou dono das tabelas (que pode desligar
+            # o RLS), as políticas não protegem nada.
             async with engine.connect() as conn:
                 bypass = await conn.scalar(
                     text(
-                        "SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user"
+                        "SELECT rolsuper OR rolbypassrls OR EXISTS ("
+                        " SELECT 1 FROM pg_tables"
+                        " WHERE schemaname = 'public' AND tableowner = current_user)"
+                        " FROM pg_roles WHERE rolname = current_user"
                     )
                 )
             if bypass:
