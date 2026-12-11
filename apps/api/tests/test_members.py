@@ -36,11 +36,19 @@ def test_permissoes_por_papel(cenario: Cenario) -> None:
     dono = cenario.ana.get("/api/v1/me/permissions").json()
     assert dono == {
         "role": "dono",
-        "permissions": ["empresa.editar", "empresa.ver", "membros.gerenciar", "membros.ver"],
+        "permissions": [
+            "catalogo.editar",
+            "catalogo.ver",
+            "custos.ver",
+            "empresa.editar",
+            "empresa.ver",
+            "membros.gerenciar",
+            "membros.ver",
+        ],
     }
     assert cenario.caio.get("/api/v1/me/permissions").json() == {
         "role": "equipe",
-        "permissions": ["empresa.ver"],
+        "permissions": ["catalogo.ver", "empresa.ver"],
     }
 
 
