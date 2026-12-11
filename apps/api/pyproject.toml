@@ -8,9 +8,11 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "pydantic-settings>=2.6",
     "psycopg[binary]>=3.2",
-    "psycopg-pool>=3.2",
     "redis>=5.2",
     "email-validator>=2.2",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "alembic>=1.14",
+    "pwdlib[argon2]>=0.2",
 ]
 
 [dependency-groups]
@@ -40,7 +42,7 @@ target-version = "py313"
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S105", "S106", "S107"]
 
 [tool.mypy]
 strict = true

@@ -1,6 +1,6 @@
 # ADR-0015 — Login por sessão em cookie e ligação web ↔ API pela mesma origem
 
-**Status:** proposta (11/12/2026) · **Faixas:** A e B · **Relacionadas:** ADR-0006, specs 03 §8, 06, 11
+**Status:** aceita (11/12/2026) · **Faixas:** A e B · **Relacionadas:** ADR-0006, specs 03 §8, 06, 11
 
 ## Contexto
 A spec pede "OAuth2/OIDC ou autenticação de sessão segura; tokens curtos e refresh protegido" (03 §8), senhas com Argon2id, sessões revogáveis com expiração, cookies Secure/HttpOnly/SameSite e proteção contra CSRF e força bruta (11). O frontend é um app TypeScript com renderização no servidor que serve loja e painel (ADR-0006). A revisão cruzada do FND-001 pediu decidir, antes do login, como o navegador fala com a API.

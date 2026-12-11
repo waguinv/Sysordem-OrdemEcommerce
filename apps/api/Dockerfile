@@ -23,4 +23,8 @@ EXPOSE 8000
 # Sem curl na imagem slim: checagem de prontidão em Python puro.
 HEALTHCHECK --interval=10s --timeout=3s --retries=6 \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
-CMD ["uvicorn", "sysordem_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Migrações antes de subir (adequado para um único contêiner da API; com várias réplicas,
+# rodar `python -m sysordem_api.migrate upgrade` como etapa separada do deploy).
+# --proxy-headers: IP real do cliente vem do X-Forwarded-For só de FORWARDED_ALLOW_IPS.
+ENV FORWARDED_ALLOW_IPS=127.0.0.1
+CMD ["sh", "-c", "python -m sysordem_api.migrate upgrade && exec uvicorn sysordem_api.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]

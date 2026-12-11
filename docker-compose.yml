@@ -38,6 +38,9 @@ services:
       API_ENV: local
       API_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_REDIS_URL: redis://redis:6379/0
+      # Local sem HTTPS: cookie sem Secure e sem o prefixo __Host- (staging/produção recusam isso).
+      API_COOKIE_SECURE: "false"
+      API_COOKIE_NAME: sysordem_sessao
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]

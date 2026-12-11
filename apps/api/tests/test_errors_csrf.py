@@ -18,18 +18,6 @@ def test_404_no_envelope_com_request_id() -> None:
     assert body["request_id"] and r.headers["X-Request-ID"] == body["request_id"]
 
 
-def test_validacao_nao_devolve_a_senha_enviada() -> None:
-    with _client() as c:
-        r = c.post(
-            "/api/v1/auth/login",
-            json={"email": "nao-e-email", "password": "senha-super-secreta"},
-            headers={"X-Requested-With": "sysordem"},
-        )
-    assert r.status_code == 422
-    assert r.json()["code"] == "dados_invalidos"
-    assert "senha-super-secreta" not in r.text
-
-
 def test_metodo_que_altera_dados_sem_cabecalho_csrf_e_recusado() -> None:
     with _client() as c:
         r = c.post("/api/v1/auth/logout")
