@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     session_idle_hours: int = 12
     session_absolute_days: int = 30
 
+    # Proxies cujo X-Forwarded-For é confiável (IPs ou redes CIDR, separados por vírgula).
+    # Deve ser SÓ o app web: qualquer outro poderia forjar o IP e fugir do limite por IP.
+    trusted_proxies: str = "127.0.0.1"
+
     # Limite de tentativas de login (janela deslizante simples por contador no Redis).
     login_window_s: int = 900
     login_max_failures_per_email: int = 5
@@ -34,6 +38,14 @@ class Settings(BaseSettings):
         if self.env in ("staging", "production") and not self.cookie_secure:
             raise ValueError("API_COOKIE_SECURE=false só é permitido em local/test")
         return self
+
+
+class DatabaseSettings(BaseSettings):
+    """Só o necessário para migrar: a etapa de migração não precisa de Redis nem de cookie."""
+
+    model_config = SettingsConfigDict(env_prefix="API_", env_file=".env", extra="ignore")
+
+    database_url: SecretStr
 
 
 @lru_cache

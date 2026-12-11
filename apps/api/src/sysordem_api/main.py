@@ -8,6 +8,7 @@ import redis.asyncio as redis
 from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from sqlalchemy import text
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from sysordem_api import errors, health
 from sysordem_api.auth.router import router as auth_router
@@ -68,6 +69,10 @@ def create_app(
         generate_unique_id_function=operation_id,
     )
     errors.install(app)
+    # IP real do cliente atrás do app web (ADR-0015 §1). O uvicorn roda com --no-proxy-headers
+    # para esta ser a única fonte da regra.
+    trusted = settings.trusted_proxies if settings else os.environ.get("API_TRUSTED_PROXIES")
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=trusted or "127.0.0.1")
     app.include_router(health.router)  # /health fica fora da versão, para orquestradores
     app.include_router(api_v1())
     return app

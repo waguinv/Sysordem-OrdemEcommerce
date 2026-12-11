@@ -10,6 +10,9 @@ import asyncio
 import getpass
 import sys
 
+from pydantic import EmailStr, TypeAdapter, ValidationError
+from sqlalchemy.exc import IntegrityError
+
 from sysordem_api.auth import service
 from sysordem_api.config import get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
@@ -34,6 +37,11 @@ def main() -> None:
     cu.add_argument("--senha-stdin", action="store_true")
     args = parser.parse_args()
 
+    try:
+        TypeAdapter(EmailStr).validate_python(args.email)
+    except ValidationError:
+        raise SystemExit("e-mail inválido") from None
+
     if args.senha_stdin:
         senha = sys.stdin.readline().rstrip("\n")
     else:
@@ -42,6 +50,8 @@ def main() -> None:
             raise SystemExit("as senhas não conferem")
     try:
         asyncio.run(_criar_usuario(args.email, args.nome, senha))
+    except IntegrityError:
+        raise SystemExit("já existe um usuário com esse e-mail") from None
     except ValueError as exc:  # senha curta etc.
         raise SystemExit(str(exc)) from None
 

@@ -161,7 +161,7 @@
   "paths": {
     "/api/v1/auth/login": {
       "post": {
-        "description": "Cria a sessão e devolve o cookie HttpOnly. Erro 401 usa sempre a mesma mensagem, exista ou não o e-mail. 429 quando há tentativas demais.",
+        "description": "Cria a sessão e devolve o cookie HttpOnly. Erro 401 usa sempre a mesma mensagem, exista ou não o e-mail. 429 quando há tentativas demais (ver Retry-After). 503 se o controle de tentativas estiver fora do ar (falha fechada).",
         "operationId": "auth_login",
         "parameters": [
           {
@@ -242,7 +242,25 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Tentativas demais.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos até poder tentar de novo.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Entrar com e-mail e senha",

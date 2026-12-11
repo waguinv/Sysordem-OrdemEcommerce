@@ -1,7 +1,9 @@
 """Limite de tentativas de login no Redis (spec 11: proteção contra força bruta).
 
-Conta falhas por e-mail e por IP numa janela fixa. A chave do e-mail usa hash:
-o e-mail (dado pessoal) não fica legível no Redis.
+Cada tentativa é contada de forma ATÔMICA antes de verificar a senha (INCR + EXPIRE NX numa
+transação): uma rajada de logins simultâneos não passa todos com o contador ainda em zero.
+O contador do e-mail zera no login certo. A chave do e-mail usa hash: o e-mail (dado pessoal)
+não fica legível no Redis.
 """
 
 import hashlib
@@ -24,23 +26,23 @@ class LoginLimiter:
         self._max_email = max_email
         self._max_ip = max_ip
 
-    async def blocked_for(self, email: str, ip: str) -> int:
-        """0 se pode tentar; senão, segundos até liberar."""
-        keys = [(_email_key(email), self._max_email), (_ip_key(ip), self._max_ip)]
-        wait = 0
-        for key, limit in keys:
-            count = await self._r.get(key)
-            if count is not None and int(count) >= limit:
-                ttl = await self._r.ttl(key)
-                wait = max(wait, ttl if ttl > 0 else self._window)
-        return wait
-
-    async def record_failure(self, email: str, ip: str) -> None:
+    async def attempt(self, email: str, ip: str) -> int:
+        """Registra a tentativa. 0 se pode verificar a senha; senão, segundos até liberar."""
+        ek, ik = _email_key(email), _ip_key(ip)
         async with self._r.pipeline(transaction=True) as pipe:
-            for key in (_email_key(email), _ip_key(ip)):
-                pipe.incr(key)
-                pipe.expire(key, self._window, nx=True)
-            await pipe.execute()
+            pipe.incr(ek)
+            pipe.expire(ek, self._window, nx=True)
+            pipe.incr(ik)
+            pipe.expire(ik, self._window, nx=True)
+            pipe.ttl(ek)
+            pipe.ttl(ik)
+            e_count, _, i_count, _, e_ttl, i_ttl = await pipe.execute()
+        wait = 0
+        if int(e_count) > self._max_email:
+            wait = max(wait, int(e_ttl) if int(e_ttl) > 0 else self._window)
+        if int(i_count) > self._max_ip:
+            wait = max(wait, int(i_ttl) if int(i_ttl) > 0 else self._window)
+        return wait
 
     async def reset_email(self, email: str) -> None:
         await self._r.delete(_email_key(email))

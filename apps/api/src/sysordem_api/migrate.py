@@ -10,7 +10,7 @@ import argparse
 from alembic import command
 from alembic.config import Config
 
-from sysordem_api.config import get_settings
+from sysordem_api.config import DatabaseSettings
 from sysordem_api.db import sqlalchemy_url
 
 
@@ -34,7 +34,7 @@ def main() -> None:
     rev.add_argument("-m", "--message", required=True)
     args = parser.parse_args()
 
-    url = get_settings().database_url.get_secret_value()
+    url = DatabaseSettings().database_url.get_secret_value()  # type: ignore[call-arg]
     if args.cmd == "upgrade":
         upgrade(url)
     else:

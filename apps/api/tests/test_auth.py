@@ -1,13 +1,16 @@
 """Login por sessão (ADR-0015) contra Postgres e Redis reais."""
 
+import asyncio
 import hashlib
 from collections.abc import Callable
 
 import pytest
 from conftest import COOKIE, CSRF, make_settings
 from fastapi.testclient import TestClient
+from redis.asyncio import Redis
 from sqlalchemy import Engine, text
 
+from sysordem_api.auth.ratelimit import LoginLimiter
 from sysordem_api.config import Settings
 from sysordem_api.main import create_app
 
@@ -159,3 +162,38 @@ def test_login_sem_cabecalho_csrf_e_recusado(client: TestClient) -> None:
         headers={"X-Requested-With": ""},
     )
     assert r.status_code == 403
+
+
+def test_limite_e_atomico_sob_rajada(settings: Settings) -> None:
+    async def rajada() -> list[int]:
+        redis = Redis.from_url(settings.redis_url.get_secret_value())
+        try:
+            limiter = LoginLimiter(redis, window_s=60, max_email=3, max_ip=1000)
+            return await asyncio.gather(
+                *(limiter.attempt("alvo@exemplo.com", "198.51.100.1") for _ in range(20))
+            )
+        finally:
+            await redis.aclose()
+
+    liberadas = [w for w in asyncio.run(rajada()) if w == 0]
+    assert len(liberadas) == 3
+
+
+def test_refresh_concorrente_so_um_vence(client: TestClient, make_user: Callable[..., str]) -> None:
+    make_user()
+    client.post(LOGIN, json={"email": "ana@exemplo.com", "password": SENHA})
+    antigo = client.cookies.get(COOKIE) or ""
+    primeiro = client.post("/api/v1/auth/refresh")
+    assert primeiro.status_code == 200
+    client.cookies.clear()
+    client.cookies.set(COOKIE, antigo)  # segunda aba ainda com o token antigo
+    assert client.post("/api/v1/auth/refresh").status_code == 401
+
+
+def test_redis_fora_do_ar_falha_fechado(settings: Settings, make_user: Callable[..., str]) -> None:
+    make_user()
+    app = create_app(settings=make_settings(redis_url="redis://127.0.0.1:1/0"))
+    with TestClient(app, headers=CSRF) as c:
+        r = c.post(LOGIN, json={"email": "ana@exemplo.com", "password": SENHA})
+    assert r.status_code == 503
+    assert r.json()["code"] == "servico_indisponivel"

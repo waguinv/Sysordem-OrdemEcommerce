@@ -56,12 +56,13 @@ async def authenticate(db: AsyncSession, email: str, password: str) -> User | No
     return user
 
 
-async def issue_session(
+def _new_session(
     db: AsyncSession,
     user: User,
     settings: Settings,
     absolute_expires_at: datetime | None = None,
 ) -> IssuedSession:
+    """Adiciona a sessão à transação atual (sem commit)."""
     now = utcnow()
     absolute = absolute_expires_at or now + timedelta(days=settings.session_absolute_days)
     token = secrets.token_urlsafe(32)  # 256 bits
@@ -74,8 +75,13 @@ async def issue_session(
         absolute_expires_at=absolute,
     )
     db.add(session)
-    await db.commit()
     return IssuedSession(token=token, session=session, user=user)
+
+
+async def issue_session(db: AsyncSession, user: User, settings: Settings) -> IssuedSession:
+    issued = _new_session(db, user, settings)
+    await db.commit()
+    return issued
 
 
 async def resolve_session(
@@ -119,7 +125,18 @@ async def revoke(db: AsyncSession, session_id: uuid.UUID) -> None:
 
 async def rotate(
     db: AsyncSession, session: UserSession, user: User, settings: Settings
-) -> IssuedSession:
-    """Troca o token: revoga o atual e emite outro com o MESMO limite absoluto."""
-    await revoke(db, session.id)
-    return await issue_session(db, user, settings, absolute_expires_at=session.absolute_expires_at)
+) -> IssuedSession | None:
+    """Troca o token numa única transação: revoga o atual e emite outro com o MESMO limite
+    absoluto. Se outra requisição já revogou este token (ex.: duas abas), devolve None."""
+    revoked = await db.scalar(
+        update(UserSession)
+        .where(UserSession.id == session.id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=utcnow())
+        .returning(UserSession.id)
+    )
+    if revoked is None:
+        await db.rollback()
+        return None
+    issued = _new_session(db, user, settings, absolute_expires_at=session.absolute_expires_at)
+    await db.commit()
+    return issued
