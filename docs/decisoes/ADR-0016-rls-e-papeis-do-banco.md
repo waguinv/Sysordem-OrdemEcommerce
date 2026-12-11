@@ -1,6 +1,6 @@
 # ADR-0016 — Isolamento entre empresas com RLS e papéis separados no banco
 
-**Status:** proposta (11/12/2026) · **Faixa:** A · **Relacionadas:** ADR-0001, specs 03 §4, 05
+**Status:** aceita (11/12/2026) · **Faixa:** A · **Relacionadas:** ADR-0001, specs 03 §4, 05
 
 ## Contexto
 A spec 05 exige RLS em toda tabela de empresa, contexto de empresa definido por transação, limpeza do contexto quando a conexão volta ao pool e bloqueio quando não há contexto. Detalhe que decide tudo: **superusuários, papéis com `BYPASSRLS` e o dono da tabela ignoram o RLS.** Se a API conectar com o mesmo usuário que cria as tabelas, as políticas não protegem nada.

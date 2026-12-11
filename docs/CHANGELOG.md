@@ -1,7 +1,7 @@
 # Changelog da documentação
 
 ## 1.2.0 — 11/12/2026
-- ADR-0016: isolamento entre empresas com RLS e papéis separados no banco (proposta).
+- ADR-0016: isolamento entre empresas com RLS e papéis separados no banco (aceita).
 
 ## 1.1.0 — 11/12/2026
 - Repositório criado; documentação reorganizada em `docs/especificacoes`, `docs/decisoes`, `docs/agentes`.
