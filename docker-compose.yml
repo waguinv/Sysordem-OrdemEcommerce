@@ -15,6 +15,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
       POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
       N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?defina no .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina no .env}
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -36,7 +37,9 @@ services:
     build: ./apps/api
     environment:
       API_ENV: local
-      API_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # API conecta como sysordem_app (sujeito ao RLS); migrações como dono das tabelas (ADR-0016).
+      API_DATABASE_URL: postgresql://sysordem_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      API_MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_REDIS_URL: redis://redis:6379/0
       # Local sem HTTPS: cookie sem Secure e sem o prefixo __Host- (staging/produção recusam isso).
       API_COOKIE_SECURE: "false"

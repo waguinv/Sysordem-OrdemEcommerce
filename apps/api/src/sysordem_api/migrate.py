@@ -34,7 +34,7 @@ def main() -> None:
     rev.add_argument("-m", "--message", required=True)
     args = parser.parse_args()
 
-    url = DatabaseSettings().database_url.get_secret_value()  # type: ignore[call-arg]
+    url = DatabaseSettings().url()
     if args.cmd == "upgrade":
         upgrade(url)
     else:

@@ -175,7 +175,12 @@ async def logout(
     summary="Usuário da sessão atual",
 )
 async def me(current: SessionDep) -> UserOut:
-    return UserOut(id=current.user.id, email=current.user.email, name=current.user.name)
+    return UserOut(
+        id=current.user.id,
+        email=current.user.email,
+        name=current.user.name,
+        active_tenant_id=current.session.active_tenant_id,
+    )
 
 
 __all__ = ["NAO_AUTENTICADO", "router"]

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 import pytest
 import redis as redis_sync
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, insert, text
+from sqlalchemy import Engine, create_engine, insert, make_url, text
 
 from sysordem_api import migrate
 from sysordem_api.auth import passwords
@@ -18,13 +18,28 @@ from sysordem_api.db import sqlalchemy_url
 from sysordem_api.main import create_app
 
 HAS_SERVICES = bool(os.environ.get("API_DATABASE_URL") and os.environ.get("API_REDIS_URL"))
+# Testes: o dono vem do ambiente; a API conecta como sysordem_app (sujeito ao RLS, ADR-0016).
+OWNER_URL = os.environ.get("API_MIGRATION_DATABASE_URL") or os.environ.get("API_DATABASE_URL", "")
+APP_ROLE_PASSWORD = "app-teste-local"
+
+
+def app_url() -> str:
+    url = make_url(OWNER_URL).set(username="sysordem_app", password=APP_ROLE_PASSWORD)
+    return url.render_as_string(hide_password=False)
+
+
 CSRF = {"X-Requested-With": "sysordem"}
 COOKIE = "sessao_teste"
 
 
 def make_settings(**overrides: object) -> Settings:
     # Teste roda em http://testserver: cookie sem Secure (proibido fora de local/test).
-    base: dict[str, object] = {"env": "test", "cookie_secure": False, "cookie_name": COOKIE}
+    base: dict[str, object] = {
+        "env": "test",
+        "cookie_secure": False,
+        "cookie_name": COOKIE,
+        "database_url": app_url(),
+    }
     return Settings(**(base | overrides))  # type: ignore[arg-type]
 
 
@@ -32,14 +47,24 @@ def make_settings(**overrides: object) -> Settings:
 def settings() -> Settings:
     if not HAS_SERVICES:
         pytest.skip("API_DATABASE_URL/API_REDIS_URL não definidos")
-    s = make_settings()
-    migrate.upgrade(s.database_url.get_secret_value())
-    return s
+    owner = create_engine(sqlalchemy_url(OWNER_URL))
+    with owner.begin() as conn:  # papel da API com login (em produção: provisionamento)
+        conn.execute(
+            text(
+                "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sysordem_app') "
+                "THEN CREATE ROLE sysordem_app; END IF; END $$"
+            )
+        )
+        conn.execute(text(f"ALTER ROLE sysordem_app LOGIN PASSWORD '{APP_ROLE_PASSWORD}'"))
+    owner.dispose()
+    migrate.upgrade(OWNER_URL)
+    return make_settings()
 
 
 @pytest.fixture(scope="session")
 def sync_engine(settings: Settings) -> Iterator[Engine]:
-    engine = create_engine(sqlalchemy_url(settings.database_url.get_secret_value()))
+    """Conexão como DONO: prepara dados e confere o banco por fora da API."""
+    engine = create_engine(sqlalchemy_url(OWNER_URL))
     yield engine
     engine.dispose()
 
@@ -51,8 +76,16 @@ def _limpa_estado(request: pytest.FixtureRequest) -> None:
     s: Settings = request.getfixturevalue("settings")
     engine: Engine = request.getfixturevalue("sync_engine")
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE users CASCADE"))
+        conn.execute(text("TRUNCATE users, tenants CASCADE"))
     redis_sync.from_url(s.redis_url.get_secret_value()).flushdb()
+
+
+@pytest.fixture(scope="session")
+def app_engine(settings: Settings) -> Iterator[Engine]:
+    """Conexão como sysordem_app: o que a API enxerga sob RLS."""
+    engine = create_engine(sqlalchemy_url(settings.database_url.get_secret_value()), pool_size=1)
+    yield engine
+    engine.dispose()
 
 
 @pytest.fixture

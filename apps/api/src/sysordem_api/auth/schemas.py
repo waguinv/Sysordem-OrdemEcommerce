@@ -15,6 +15,9 @@ class UserOut(BaseModel):
     id: UUID
     email: EmailStr
     name: str
+    active_tenant_id: UUID | None = Field(
+        default=None, description="Empresa ativa da sessão; null até escolher (ver /me/tenants)."
+    )
 
 
 class SessionOut(BaseModel):

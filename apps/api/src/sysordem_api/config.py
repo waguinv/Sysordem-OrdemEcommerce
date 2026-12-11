@@ -41,11 +41,22 @@ class Settings(BaseSettings):
 
 
 class DatabaseSettings(BaseSettings):
-    """Só o necessário para migrar: a etapa de migração não precisa de Redis nem de cookie."""
+    """Só o necessário para migrar: a etapa de migração não precisa de Redis nem de cookie.
+
+    Migrações usam o papel DONO das tabelas (API_MIGRATION_DATABASE_URL); a API usa o papel
+    sysordem_app, sujeito ao RLS (ADR-0016). Sem a URL de migração, cai na URL da API.
+    """
 
     model_config = SettingsConfigDict(env_prefix="API_", env_file=".env", extra="ignore")
 
-    database_url: SecretStr
+    migration_database_url: SecretStr | None = None
+    database_url: SecretStr | None = None
+
+    def url(self) -> str:
+        chosen = self.migration_database_url or self.database_url
+        if chosen is None:
+            raise SystemExit("defina API_MIGRATION_DATABASE_URL")
+        return chosen.get_secret_value()
 
 
 @lru_cache

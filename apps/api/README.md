@@ -25,6 +25,12 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - O contêiner da API aplica as migrações ao subir. Manualmente: `uv run python -m sysordem_api.migrate upgrade`.
 - Nova migração: `uv run python -m sysordem_api.migrate revision -m "descricao"` (revise o arquivo gerado).
 
+## Empresas e isolamento (ADR-0016)
+- **Dois usuários no Postgres.** As migrações rodam como dono das tabelas (`API_MIGRATION_DATABASE_URL`). A API roda como `sysordem_app` (`API_DATABASE_URL`), sem superusuário e sem `BYPASSRLS`. O `/health/ready` falha (`rls: falhou`) se a API conectar com um usuário que ignora o RLS.
+- **Toda tabela nova com `tenant_id`** chama `enable_tenant_isolation("tabela")` (de `sysordem_api.migrations.rls`) na migração, e ganha teste de acesso cruzado.
+- **Rotas de negócio** dependem de `TenantDep` (`sysordem_api.tenants.deps`): exige sessão, empresa ativa e vínculo vigente, e liga o contexto do RLS para a requisição. Sem empresa ativa: 409 `sem_empresa_ativa`.
+- Fluxo: `POST /api/v1/tenants` cria a empresa (o usuário vira dono e ela fica ativa); `GET /api/v1/me/tenants` lista; `PUT /api/v1/auth/active-tenant` troca a ativa.
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`
