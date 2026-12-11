@@ -1,8 +1,9 @@
 """Rotas de empresas: listar, escolher a ativa, criar, editar e gerenciar membros.
 
-Permissões e membros (TEN-002, ADR-0017): contrato publicado; respondem 501 até a implementação.
+Permissões (TEN-002, ADR-0017): cada rota declara a permissão; o backend é a autoridade.
 """
 
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response, status
@@ -12,7 +13,13 @@ from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, SessionDep
 from sysordem_api.errors import AppError, error_responses
 from sysordem_api.tenants import service
-from sysordem_api.tenants.deps import TenantDep
+from sysordem_api.tenants.deps import (
+    SEM_PERMISSAO,
+    TenantContext,
+    TenantDep,
+    require_permission,
+)
+from sysordem_api.tenants.permissions import Permission, Role
 from sysordem_api.tenants.schemas import (
     ActiveTenantRequest,
     MemberOut,
@@ -26,7 +33,31 @@ from sysordem_api.tenants.schemas import (
 router = APIRouter(tags=["empresas"])
 
 NAO_ENCONTRADA = AppError(404, "empresa_nao_encontrada", "Empresa não encontrada.")
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+MEMBRO_NAO_ENCONTRADO = AppError(404, "membro_nao_encontrado", "Membro não encontrado.")
+ULTIMO_DONO = AppError(
+    409, "ultimo_dono", "A empresa precisa de pelo menos um dono. Defina outro dono antes."
+)
+_MEMBER_ERRORS = {
+    "sem_permissao": SEM_PERMISSAO,
+    "membro_nao_encontrado": MEMBRO_NAO_ENCONTRADO,
+    "ultimo_dono": ULTIMO_DONO,
+}
+
+EditarEmpresa = Annotated[TenantContext, Depends(require_permission(Permission.EMPRESA_EDITAR))]
+VerMembros = Annotated[TenantContext, Depends(require_permission(Permission.MEMBROS_VER))]
+GerenciarMembros = Annotated[
+    TenantContext, Depends(require_permission(Permission.MEMBROS_GERENCIAR))
+]
+
+
+def _member_out(m: service.Member) -> MemberOut:
+    return MemberOut(
+        user_id=m.user_id,
+        name=m.name,
+        email=m.email,
+        role=cast(Role, m.role),
+        joined_at=m.joined_at,
+    )
 
 
 @router.get(
@@ -94,8 +125,9 @@ async def criar(body: TenantCreate, current: SessionDep, db: DbDep) -> TenantOut
     summary="Alterar o nome da empresa ativa",
     description="Exige `empresa.editar` (403 `sem_permissao`). O endereço (slug) não muda aqui.",
 )
-async def editar(body: TenantUpdate) -> TenantOut:
-    raise _NAO_IMPLEMENTADO
+async def editar(body: TenantUpdate, ctx: EditarEmpresa, db: DbDep) -> TenantOut:
+    tenant = await service.rename(db, ctx.tenant_id, body.name)
+    return TenantOut(id=tenant.id, name=tenant.name, slug=tenant.slug, role=ctx.role)
 
 
 # ---------- permissões e membros (ADR-0017) ----------
@@ -111,8 +143,8 @@ async def editar(body: TenantUpdate) -> TenantOut:
         "rota, de qualquer forma. 409 `sem_empresa_ativa` sem empresa escolhida."
     ),
 )
-async def permissoes() -> PermissionsOut:
-    raise _NAO_IMPLEMENTADO
+async def permissoes(ctx: TenantDep) -> PermissionsOut:
+    return PermissionsOut(role=cast(Role, ctx.role), permissions=sorted(ctx.permissions))
 
 
 @router.get(
@@ -122,8 +154,8 @@ async def permissoes() -> PermissionsOut:
     summary="Membros da empresa ativa",
     description="Exige `membros.ver` (403 `sem_permissao`). Ordenados por nome.",
 )
-async def listar_membros() -> list[MemberOut]:
-    raise _NAO_IMPLEMENTADO
+async def listar_membros(ctx: VerMembros, db: DbDep) -> list[MemberOut]:
+    return [_member_out(m) for m in await service.list_members(db, ctx.tenant_id)]
 
 
 @router.patch(
@@ -138,8 +170,14 @@ async def listar_membros() -> list[MemberOut]:
         "desta empresa. 409 `ultimo_dono` ao rebaixar o único dono."
     ),
 )
-async def alterar_membro(user_id: UUID, body: MemberRoleUpdate) -> MemberOut:
-    raise _NAO_IMPLEMENTADO
+async def alterar_membro(
+    user_id: UUID, body: MemberRoleUpdate, ctx: GerenciarMembros, db: DbDep
+) -> MemberOut:
+    try:
+        member = await service.change_role(db, ctx.tenant_id, ctx.user.id, user_id, body.role)
+    except service.MemberError as e:
+        raise _MEMBER_ERRORS[e.code] from None
+    return _member_out(member)
 
 
 @router.delete(
@@ -154,5 +192,9 @@ async def alterar_membro(user_id: UUID, body: MemberRoleUpdate) -> MemberOut:
         "404 `membro_nao_encontrado`; 409 `ultimo_dono` ao remover o único dono."
     ),
 )
-async def remover_membro(user_id: UUID) -> Response:
-    raise _NAO_IMPLEMENTADO
+async def remover_membro(user_id: UUID, ctx: TenantDep, db: DbDep) -> Response:
+    try:
+        await service.remove_member(db, ctx.tenant_id, ctx.user.id, user_id, ctx.session_id)
+    except service.MemberError as e:
+        raise _MEMBER_ERRORS[e.code] from None
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

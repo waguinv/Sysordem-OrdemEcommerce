@@ -1,13 +1,16 @@
 """Regras de empresas e vínculos. Toda consulta roda sob RLS (ADR-0016)."""
 
 import uuid
+from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import Select, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sysordem_api.auth.models import UserSession
-from sysordem_api.db import set_rls_context
+from sysordem_api.auth.models import User, UserSession
+from sysordem_api.db import set_rls_context, utcnow
 from sysordem_api.tenants.models import Tenant, TenantMembership
+from sysordem_api.tenants.permissions import Permission, permissions_for
 
 
 async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[tuple[Tenant, str]]:
@@ -65,3 +68,158 @@ async def create(
     )
     await db.commit()
     return tenant
+
+
+# ---------- edição da empresa e membros (TEN-002, ADR-0017) ----------
+# Estas funções rodam DEPOIS do TenantDep: o contexto do RLS já aponta para a empresa ativa.
+# Mesmo assim, toda consulta filtra pela empresa (ADR-0016, "users é global").
+
+
+class MemberError(Exception):
+    """Regra de membros violada; o código vira o `code` do erro HTTP."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Member:
+    user_id: uuid.UUID
+    name: str
+    email: str
+    role: str
+    joined_at: datetime
+
+
+def _members_query(tenant_id: uuid.UUID) -> Select[uuid.UUID, str, str, str, datetime]:
+    return (
+        select(
+            TenantMembership.user_id,
+            User.name,
+            User.email,
+            TenantMembership.role,
+            TenantMembership.created_at,
+        )
+        .join(User, User.id == TenantMembership.user_id)
+        .where(TenantMembership.tenant_id == tenant_id)
+    )
+
+
+async def rename(db: AsyncSession, tenant_id: uuid.UUID, name: str) -> Tenant:
+    tenant = (
+        await db.execute(
+            update(Tenant)
+            .where(Tenant.id == tenant_id)
+            .values(name=name.strip(), updated_at=utcnow())
+            .returning(Tenant)
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    await db.commit()
+    return tenant
+
+
+async def list_members(db: AsyncSession, tenant_id: uuid.UUID) -> list[Member]:
+    rows = await db.execute(_members_query(tenant_id).order_by(User.name, User.email))
+    return [Member(*row) for row in rows.tuples()]
+
+
+async def _lock_tenant_roles(
+    db: AsyncSession, tenant_id: uuid.UUID, actor_id: uuid.UUID, target_id: uuid.UUID
+) -> tuple[str | None, str | None, int]:
+    """Trava a empresa e devolve (papel de quem age, papel do alvo, quantidade de donos).
+
+    A trava serializa mudanças de vínculo da mesma empresa: duas pessoas não conseguem,
+    ao mesmo tempo, rebaixar os dois últimos donos. Os papéis são lidos de novo depois
+    da trava, porque quem age pode ter sido rebaixado entre a requisição e aqui.
+    """
+    await db.execute(select(Tenant.id).where(Tenant.id == tenant_id).with_for_update())
+    roles = dict(
+        (
+            await db.execute(
+                select(TenantMembership.user_id, TenantMembership.role).where(
+                    TenantMembership.tenant_id == tenant_id
+                )
+            )
+        ).tuples()
+    )
+    owners = sum(1 for r in roles.values() if r == "dono")
+    return roles.get(actor_id), roles.get(target_id), owners
+
+
+def _check_can_manage(actor_role: str | None, target_role: str, new_role: str | None) -> None:
+    if actor_role is None or Permission.MEMBROS_GERENCIAR not in permissions_for(actor_role):
+        raise MemberError("sem_permissao")
+    if "dono" in (target_role, new_role) and actor_role != "dono":
+        raise MemberError("sem_permissao")
+
+
+async def change_role(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    target_id: uuid.UUID,
+    new_role: str,
+) -> Member:
+    try:
+        actor_role, target_role, owners = await _lock_tenant_roles(
+            db, tenant_id, actor_id, target_id
+        )
+        if target_role is None:
+            raise MemberError("membro_nao_encontrado")
+        _check_can_manage(actor_role, target_role, new_role)
+        if target_role == "dono" and new_role != "dono" and owners <= 1:
+            raise MemberError("ultimo_dono")
+        if new_role != target_role:
+            await db.execute(
+                update(TenantMembership)
+                .where(
+                    TenantMembership.tenant_id == tenant_id,
+                    TenantMembership.user_id == target_id,
+                )
+                .values(role=new_role)
+            )
+        row = (
+            await db.execute(_members_query(tenant_id).where(TenantMembership.user_id == target_id))
+        ).one()
+        await db.commit()
+    except MemberError:
+        await db.rollback()
+        raise
+    return Member(*row)
+
+
+async def remove_member(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    target_id: uuid.UUID,
+    actor_session_id: uuid.UUID,
+) -> None:
+    """Remove o vínculo. Sair da empresa (alvo = quem age) não exige permissão."""
+    try:
+        actor_role, target_role, owners = await _lock_tenant_roles(
+            db, tenant_id, actor_id, target_id
+        )
+        if target_role is None:
+            raise MemberError("membro_nao_encontrado")
+        if target_id != actor_id:
+            _check_can_manage(actor_role, target_role, None)
+        if target_role == "dono" and owners <= 1:
+            raise MemberError("ultimo_dono")
+        await db.execute(
+            delete(TenantMembership).where(
+                TenantMembership.tenant_id == tenant_id, TenantMembership.user_id == target_id
+            )
+        )
+        if target_id == actor_id:  # saiu da empresa: a sessão fica sem empresa ativa
+            await db.execute(
+                update(UserSession)
+                .where(UserSession.id == actor_session_id)
+                .values(active_tenant_id=None)
+            )
+        await db.commit()
+    except MemberError:
+        await db.rollback()
+        raise

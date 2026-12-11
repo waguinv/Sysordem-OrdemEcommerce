@@ -6,38 +6,22 @@ conectado como o papel da API (sysordem_app), para provar que o RLS segura mesmo
 
 import asyncio
 import uuid
-from collections.abc import Callable, Iterator
-from contextlib import ExitStack
+from collections.abc import Callable
 
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from conftest import CSRF
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import DBAPIError
 
 from sysordem_api.config import Settings
 from sysordem_api.db import make_engine, make_sessionmaker, set_rls_context
-from sysordem_api.main import create_app
 from sysordem_api.migrations.rls import enable_tenant_isolation
 
 pytestmark = pytest.mark.integration
 
 SENHA = "senha-forte-123"
-
-
-@pytest.fixture
-def entrar(settings: Settings) -> Iterator[Callable[[str], TestClient]]:
-    with ExitStack() as stack:
-
-        def _entrar(email: str) -> TestClient:
-            c = stack.enter_context(TestClient(create_app(settings=settings), headers=CSRF))
-            r = c.post("/api/v1/auth/login", json={"email": email, "password": SENHA})
-            assert r.status_code == 200, r.text
-            return c
-
-        yield _entrar
 
 
 def _criar_empresa(c: TestClient, nome: str, slug: str) -> str:

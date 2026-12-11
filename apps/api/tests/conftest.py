@@ -3,6 +3,7 @@
 import os
 import uuid
 from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from datetime import UTC, datetime
 
 import pytest
@@ -112,3 +113,17 @@ def make_user(sync_engine: Engine) -> Callable[..., str]:
 def client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings=settings), headers=CSRF) as c:
         yield c
+
+
+@pytest.fixture
+def entrar(settings: Settings) -> Iterator[Callable[[str], TestClient]]:
+    """Abre um cliente já logado (cada um com seu cookie). Senha padrão do make_user."""
+    with ExitStack() as stack:
+
+        def _entrar(email: str, password: str = "senha-forte-123") -> TestClient:
+            c = stack.enter_context(TestClient(create_app(settings=settings), headers=CSRF))
+            r = c.post("/api/v1/auth/login", json={"email": email, "password": password})
+            assert r.status_code == 200, r.text
+            return c
+
+        yield _entrar
