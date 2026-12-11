@@ -1,0 +1,33 @@
+"""Catálogo de permissões por papel (TEN-002, ADR-0017)."""
+
+from typing import get_args
+
+from sysordem_api.tenants.models import ROLES
+from sysordem_api.tenants.permissions import ROLE_PERMISSIONS, Permission, Role, permissions_for
+
+
+def test_todo_papel_do_banco_tem_permissoes_declaradas() -> None:
+    assert set(ROLE_PERMISSIONS) == set(ROLES) == set(get_args(Role))
+
+
+def test_dono_tem_todas_as_permissoes() -> None:
+    assert permissions_for("dono") == frozenset(Permission)
+
+
+def test_equipe_nao_ve_nem_gerencia_membros() -> None:
+    equipe = permissions_for("equipe")
+    assert Permission.EMPRESA_VER in equipe
+    assert Permission.MEMBROS_VER not in equipe
+    assert Permission.MEMBROS_GERENCIAR not in equipe
+    assert Permission.EMPRESA_EDITAR not in equipe
+
+
+def test_papel_desconhecido_nao_ganha_nada() -> None:
+    assert permissions_for("superadmin") == frozenset()
+    assert permissions_for("") == frozenset()
+
+
+def test_nomes_seguem_recurso_ponto_acao() -> None:
+    for p in Permission:
+        recurso, _, acao = p.value.partition(".")
+        assert recurso and acao and p.value == p.value.lower()
