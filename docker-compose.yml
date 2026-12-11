@@ -1,0 +1,78 @@
+# Ambiente local. Uso:
+#   copie .env.example para .env (e troque as senhas)
+#   docker compose up --build                 -> api + postgres + redis
+#   docker compose --profile n8n up --build   -> inclui n8n em modo fila (main + worker)
+# O frontend (apps/web) entra aqui pela faixa B.
+# Portas publicadas só em 127.0.0.1: nada fica exposto na rede local.
+
+name: sysordem
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:-n8n-local}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./apps/api
+    environment:
+      API_ENV: local
+      API_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      API_REDIS_URL: redis://redis:6379/0
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # n8n em modo fila (ADR-0007): só reage a eventos; nunca decide dinheiro, estoque ou fiscal.
+  n8n:
+    profiles: ["n8n"]
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    environment: &n8n-env
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:-n8n-local}
+      EXECUTIONS_MODE: queue
+      QUEUE_BULL_REDIS_HOST: redis
+      QUEUE_BULL_REDIS_PORT: 6379
+      QUEUE_BULL_REDIS_DB: 1
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?defina no .env}
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+    ports: ["127.0.0.1:5678:5678"]
+    volumes: [n8ndata:/home/node/.n8n]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  n8n-worker:
+    profiles: ["n8n"]
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    command: worker
+    environment: *n8n-env
+    depends_on: [n8n]
+
+volumes:
+  pgdata:
+  n8ndata:
