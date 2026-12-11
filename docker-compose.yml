@@ -38,6 +38,12 @@ services:
       API_ENV: local
       API_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_REDIS_URL: redis://redis:6379/0
+      # Local sem HTTPS: cookie sem Secure e sem o prefixo __Host- (staging/produção recusam isso).
+      API_COOKIE_SECURE: "false"
+      API_COOKIE_NAME: sysordem_sessao
+      # Só o app web (faixa B) pode informar o IP real do visitante via X-Forwarded-For.
+      # Reservado: o serviço web deve usar ipv4_address 172.30.0.10 na rede padrão (sysordem_interna).
+      API_TRUSTED_PROXIES: 172.30.0.10
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
@@ -77,6 +83,13 @@ services:
     command: worker
     environment: *n8n-env
     depends_on: [n8n]
+
+networks:
+  default:
+    name: sysordem_interna
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
 
 volumes:
   pgdata:

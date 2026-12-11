@@ -1,0 +1,27 @@
+"""Ambiente do Alembic. A URL vem de `sqlalchemy.url` (definida por sysordem_api.migrate)."""
+
+from alembic import context
+from sqlalchemy import engine_from_config, pool
+
+from sysordem_api.auth import models  # noqa: F401  (registra as tabelas no metadata)
+from sysordem_api.db import Base
+
+config = context.config
+target_metadata = Base.metadata
+
+
+def run_migrations_online() -> None:
+    connectable = engine_from_config(
+        config.get_section(config.config_ini_section) or {},
+        prefix="sqlalchemy.",
+        poolclass=pool.NullPool,
+    )
+    with connectable.connect() as connection:
+        context.configure(connection=connection, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+if context.is_offline_mode():
+    raise SystemExit("modo offline não suportado; rode contra um banco")
+run_migrations_online()

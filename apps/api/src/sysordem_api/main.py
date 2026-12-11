@@ -7,10 +7,13 @@ from contextlib import asynccontextmanager
 import redis.asyncio as redis
 from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
+from sqlalchemy import text
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from sysordem_api import errors, health
 from sysordem_api.auth.router import router as auth_router
 from sysordem_api.config import Settings, get_settings
+from sysordem_api.db import make_engine, make_sessionmaker
 
 
 def create_app(
@@ -30,24 +33,20 @@ def create_app(
             yield
             return
 
-        # Import tardio: o driver do Postgres só é carregado quando há banco de verdade.
-        from psycopg_pool import AsyncConnectionPool
-
         cfg = settings or get_settings()
-        pool = AsyncConnectionPool(
-            cfg.database_url.get_secret_value(), min_size=1, max_size=10, open=False
-        )
-        await pool.open()
+        engine = make_engine(cfg.database_url.get_secret_value())
         cache = redis.from_url(cfg.redis_url.get_secret_value())
 
         async def check_db() -> None:
-            async with pool.connection() as conn:
-                await conn.execute("SELECT 1")
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
 
         async def check_redis() -> None:
             await cache.ping()
 
-        app.state.db = pool
+        app.state.settings = cfg
+        app.state.engine = engine
+        app.state.sessionmaker = make_sessionmaker(engine)
         app.state.redis = cache
         app.state.checks = {"postgres": check_db, "redis": check_redis}
         app.state.ready_timeout_s = cfg.ready_timeout_s
@@ -55,7 +54,7 @@ def create_app(
             yield
         finally:
             await cache.aclose()
-            await pool.close()
+            await engine.dispose()
 
     # Documentação interativa só fora de produção (spec 06: OpenAPI em ambiente protegido).
     env = settings.env if settings else os.environ.get("API_ENV", "local")
@@ -70,6 +69,10 @@ def create_app(
         generate_unique_id_function=operation_id,
     )
     errors.install(app)
+    # IP real do cliente atrás do app web (ADR-0015 §1). O uvicorn roda com --no-proxy-headers
+    # para esta ser a única fonte da regra.
+    trusted = settings.trusted_proxies if settings else os.environ.get("API_TRUSTED_PROXIES")
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=trusted or "127.0.0.1")
     app.include_router(health.router)  # /health fica fora da versão, para orquestradores
     app.include_router(api_v1())
     return app

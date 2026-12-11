@@ -29,12 +29,20 @@ class ErrorBody(BaseModel):
 class AppError(Exception):
     """Erro de negócio com código estável para o frontend tratar."""
 
-    def __init__(self, status: int, code: str, message: str, details: Any | None = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        details: Any | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.message = message
         self.details = details
+        self.headers = headers or {}
 
 
 def _request_id(request: Request) -> str:
@@ -42,9 +50,16 @@ def _request_id(request: Request) -> str:
     return rid
 
 
-def _error(request: Request, status: int, code: str, message: str, details: Any = None) -> Response:
+def _error(
+    request: Request,
+    status: int,
+    code: str,
+    message: str,
+    details: Any = None,
+    headers: dict[str, str] | None = None,
+) -> Response:
     body = ErrorBody(code=code, message=message, details=details, request_id=_request_id(request))
-    return JSONResponse(status_code=status, content=body.model_dump())
+    return JSONResponse(status_code=status, content=body.model_dump(), headers=headers)
 
 
 # Respostas de erro documentadas no contrato, por status.
@@ -65,7 +80,7 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     async def app_error(request: Request, exc: AppError) -> Response:
-        return _error(request, exc.status, exc.code, exc.message, exc.details)
+        return _error(request, exc.status, exc.code, exc.message, exc.details, exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> Response:

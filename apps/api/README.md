@@ -20,6 +20,17 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 > **Windows com Controle de Aplicativo Inteligente:** a política pode bloquear executáveis/DLLs não assinados
 > (`pytest.exe`, driver binário do Postgres). Use `python -m pytest` e rode a API pelo Docker.
 
+## Banco e migrações
+- Migrações (Alembic) ficam em `src/sysordem_api/migrations/versions/` — **só a faixa A cria**, em sequência.
+- O contêiner da API aplica as migrações ao subir. Manualmente: `uv run python -m sysordem_api.migrate upgrade`.
+- Nova migração: `uv run python -m sysordem_api.migrate revision -m "descricao"` (revise o arquivo gerado).
+
+## Login (ADR-0015)
+- Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
+  `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`
+- Entrar: `POST /api/v1/auth/login` com o cabeçalho `X-Requested-With: sysordem`. A sessão fica num cookie HttpOnly.
+- No Compose local o cookie não usa `Secure` (não há HTTPS); staging e produção recusam essa configuração.
+
 ## Configuração
 Para rodar a API **fora** do Docker, crie `apps/api/.env` com `API_DATABASE_URL` e `API_REDIS_URL` (o `.env` da raiz é do Compose e não tem essas variáveis).
 Variáveis com prefixo `API_` (ver `src/sysordem_api/config.py`). URLs com senha são `SecretStr` e nunca vão para logs.
