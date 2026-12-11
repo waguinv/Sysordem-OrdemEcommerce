@@ -38,7 +38,7 @@ Você quer atender **do MEI de feira à loja grande**. A especificação atual c
 | G7 | **Storefront como React SPA** | `03_ARCHITECTURE` §2 | Loja virtual precisa de SEO e carregamento rápido no 4G. SPA puro prejudica as duas coisas |
 | G8 | **Nenhuma camada de automação definida** | `03_ARCHITECTURE` §6 define eventos, mas ninguém os consome além do core | É aqui que entra o n8n (seção 4) |
 | G9 | **IA está toda na Fase 6** | `16_ROADMAP` | Há usos de IA de baixo risco que ajudam *agora* (cadastro de produto por foto), sem tocar em dinheiro/fiscal |
-| G10 | **Nome e identidade visual indefinidos** | `README` "Nome comercial: a definir" | Bloqueia design system. A pasta se chama "SysOrdem", então usei esse nome nos protótipos **como provisório** |
+| G10 | ✅ **Nome definido: Ordem+ E-commerce** (11/12/2026). Identidade visual por empresa no ADR-0014 | `README` | Protótipos ainda usam "SysOrdem" como provisório (ajuste da faixa B) |
 
 ### 2.2 Riscos de escopo
 - **Escopo muito grande para equipe pequena**: ERP + PDV + loja + fiscal + marketplace + expedição + SaaS + IA. O roadmap só entrega loja na Fase 3. **Sugestão:** um MVP vertical "vender hoje" (seção 6), que já gera receita e valida o produto.
@@ -215,7 +215,7 @@ Decisões aplicadas no protótipo:
 
 > Respostas, ADRs 0006–0013, nomes sugeridos e plano até 31/01/2027: [`DECISOES_E_PLANO.md`](DECISOES_E_PLANO.md). Expedição: [`../especificacoes/19_EXPEDICAO_SPEC.md`](../especificacoes/19_EXPEDICAO_SPEC.md).
 
-**Q1. Nome:** "SysOrdem" é o nome comercial ou só o nome da pasta?
+**Q1. Nome:** "SysOrdem" é o nome comercial ou só o nome da pasta? → SysOrdem é a empresa; o produto é **Ordem+ E-commerce**.
 **Q2. Stack do storefront:** aceita separar a loja em um framework com renderização no servidor (ADR-0006), mantendo FastAPI no backend?
 **Q3. n8n:** self-hosted na mesma VPS (o doc prevê VPS + Docker) ou n8n Cloud? Já leu a licença para o seu caso de uso?
 **Q4. IA:** tem preferência de provedor de modelo (ou restrição de custo/LGPD)?
