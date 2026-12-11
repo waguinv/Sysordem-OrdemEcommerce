@@ -1,10 +1,11 @@
 """Ponto de entrada da API."""
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import redis.asyncio as redis
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 
 from sysordem_api import health
 from sysordem_api.config import Settings, get_settings
@@ -54,9 +55,25 @@ def create_app(
             await cache.aclose()
             await pool.close()
 
-    app = FastAPI(title="SysOrdem API", version="0.1.0", lifespan=lifespan)
-    app.include_router(health.router)
+    # Documentação interativa só fora de produção (spec 06: OpenAPI em ambiente protegido).
+    env = settings.env if settings else os.environ.get("API_ENV", "local")
+    show_docs = env != "production"
+    app = FastAPI(
+        title="SysOrdem API",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if show_docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if show_docs else None,
+    )
+    app.include_router(health.router)  # /health fica fora da versão, para orquestradores
+    app.include_router(api_v1())
     return app
+
+
+def api_v1() -> APIRouter:
+    """Rotas de negócio, sempre sob /api/v1 (spec 06). Módulos entram aqui."""
+    return APIRouter(prefix="/api/v1")
 
 
 app = create_app()

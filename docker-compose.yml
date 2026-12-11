@@ -14,7 +14,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
       POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
-      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:-n8n-local}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?defina no .env}
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -39,6 +39,11 @@ services:
       API_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       API_REDIS_URL: redis://redis:6379/0
     ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -46,13 +51,13 @@ services:
   # n8n em modo fila (ADR-0007): só reage a eventos; nunca decide dinheiro, estoque ou fiscal.
   n8n:
     profiles: ["n8n"]
-    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:?defina no .env}
     environment: &n8n-env
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: postgres
       DB_POSTGRESDB_DATABASE: n8n
       DB_POSTGRESDB_USER: n8n
-      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:-n8n-local}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?defina no .env}
       EXECUTIONS_MODE: queue
       QUEUE_BULL_REDIS_HOST: redis
       QUEUE_BULL_REDIS_PORT: 6379
@@ -68,7 +73,7 @@ services:
 
   n8n-worker:
     profiles: ["n8n"]
-    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:?defina no .env}
     command: worker
     environment: *n8n-env
     depends_on: [n8n]
