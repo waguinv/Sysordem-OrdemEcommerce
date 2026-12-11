@@ -4,6 +4,7 @@ import os
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import pytest
@@ -127,3 +128,58 @@ def entrar(settings: Settings) -> Iterator[Callable[[str], TestClient]]:
             return c
 
         yield _entrar
+
+
+# ---------- cenário com papéis (TEN-002) usado por test_members e test_audit ----------
+
+M = "/api/v1/tenant/members"
+
+
+@dataclass
+class Cenario:
+    ana: TestClient  # dona da empresa A
+    bia: TestClient  # administradora de A
+    caio: TestClient  # equipe de A
+    dani: TestClient  # dona da empresa B (outra empresa)
+    a: str
+    b: str
+    ids: dict[str, str]
+
+
+def _uid(engine: Engine, email: str) -> str:
+    with engine.connect() as conn:
+        return str(
+            conn.execute(text("SELECT id FROM users WHERE email = :e"), {"e": email}).scalar_one()
+        )
+
+
+def _vincular(engine: Engine, tenant: str, user: str, role: str) -> None:
+    with engine.begin() as conn:  # dono do banco: prepara o cenário por fora da API
+        conn.execute(
+            text("INSERT INTO tenant_memberships VALUES (:t, :u, :r, now())"),
+            {"t": tenant, "u": user, "r": role},
+        )
+
+
+def _ativar(c: TestClient, tenant: str) -> None:
+    r = c.put("/api/v1/auth/active-tenant", json={"tenant_id": tenant})
+    assert r.status_code == 200, r.text
+
+
+@pytest.fixture
+def cenario(
+    entrar: Callable[..., TestClient], make_user: Callable[..., str], sync_engine: Engine
+) -> Cenario:
+    nomes = {"ana": "Ana Dona", "bia": "Bia Admin", "caio": "Caio Equipe", "dani": "Dani Outra"}
+    for k, nome in nomes.items():
+        make_user(f"{k}@exemplo.com", name=nome)
+    ids = {k: _uid(sync_engine, f"{k}@exemplo.com") for k in nomes}
+    ana, dani = entrar("ana@exemplo.com"), entrar("dani@exemplo.com")
+    a = ana.post("/api/v1/tenants", json={"name": "Ateliê A", "slug": "atelie-a"}).json()["id"]
+    b = dani.post("/api/v1/tenants", json={"name": "Brechó B", "slug": "brecho-b"}).json()["id"]
+    _vincular(sync_engine, a, ids["bia"], "administrador")
+    _vincular(sync_engine, a, ids["caio"], "equipe")
+    bia, caio = entrar("bia@exemplo.com"), entrar("caio@exemplo.com")
+    _ativar(bia, a)
+    _ativar(caio, a)
+    return Cenario(ana, bia, caio, dani, a, b, ids)

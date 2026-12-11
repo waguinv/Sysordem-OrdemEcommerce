@@ -6,47 +6,14 @@ operação alcança membros de outra empresa (regra 3 do CLAUDE.md).
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 
 import httpx2 as httpx
 import pytest
+from conftest import Cenario, M
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 pytestmark = pytest.mark.integration
-
-M = "/api/v1/tenant/members"
-
-
-@dataclass
-class Cenario:
-    ana: TestClient  # dona da empresa A
-    bia: TestClient  # administradora de A
-    caio: TestClient  # equipe de A
-    dani: TestClient  # dona da empresa B (outra empresa)
-    a: str
-    b: str
-    ids: dict[str, str]
-
-
-def _uid(engine: Engine, email: str) -> str:
-    with engine.connect() as conn:
-        return str(
-            conn.execute(text("SELECT id FROM users WHERE email = :e"), {"e": email}).scalar_one()
-        )
-
-
-def _vincular(engine: Engine, tenant: str, user: str, role: str) -> None:
-    with engine.begin() as conn:  # dono do banco: prepara o cenário por fora da API
-        conn.execute(
-            text("INSERT INTO tenant_memberships VALUES (:t, :u, :r, now())"),
-            {"t": tenant, "u": user, "r": role},
-        )
-
-
-def _ativar(c: TestClient, tenant: str) -> None:
-    r = c.put("/api/v1/auth/active-tenant", json={"tenant_id": tenant})
-    assert r.status_code == 200, r.text
 
 
 def _papel(engine: Engine, tenant: str, user: str) -> str | None:
@@ -55,25 +22,6 @@ def _papel(engine: Engine, tenant: str, user: str) -> str | None:
             text("SELECT role FROM tenant_memberships WHERE tenant_id = :t AND user_id = :u"),
             {"t": tenant, "u": user},
         ).scalar_one_or_none()
-
-
-@pytest.fixture
-def cenario(
-    entrar: Callable[..., TestClient], make_user: Callable[..., str], sync_engine: Engine
-) -> Cenario:
-    nomes = {"ana": "Ana Dona", "bia": "Bia Admin", "caio": "Caio Equipe", "dani": "Dani Outra"}
-    for k, nome in nomes.items():
-        make_user(f"{k}@exemplo.com", name=nome)
-    ids = {k: _uid(sync_engine, f"{k}@exemplo.com") for k in nomes}
-    ana, dani = entrar("ana@exemplo.com"), entrar("dani@exemplo.com")
-    a = ana.post("/api/v1/tenants", json={"name": "Ateliê A", "slug": "atelie-a"}).json()["id"]
-    b = dani.post("/api/v1/tenants", json={"name": "Brechó B", "slug": "brecho-b"}).json()["id"]
-    _vincular(sync_engine, a, ids["bia"], "administrador")
-    _vincular(sync_engine, a, ids["caio"], "equipe")
-    bia, caio = entrar("bia@exemplo.com"), entrar("caio@exemplo.com")
-    _ativar(bia, a)
-    _ativar(caio, a)
-    return Cenario(ana, bia, caio, dani, a, b, ids)
 
 
 def _erro(r: httpx.Response, status: int, code: str) -> None:

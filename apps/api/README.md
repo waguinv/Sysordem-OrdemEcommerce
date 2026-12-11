@@ -42,6 +42,15 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Regras de membros (`/api/v1/tenant/members`): só dono mexe em dono; a empresa nunca fica sem dono (409 `ultimo_dono`); qualquer membro pode sair.
 - `GET /api/v1/me/permissions` serve só para a interface esconder opções; o backend confere de novo em cada rota.
 
+## Auditoria (AUD-001)
+- Tabela `audit_log`, **somente inclusão**: o papel da API só tem `SELECT` e `INSERT`, e um gatilho recusa `UPDATE`/`DELETE` de qualquer papel. Correção se faz com um novo registro, nunca editando o antigo (regra 9 do `CLAUDE.md`).
+- Isolada por empresa com RLS, como as demais tabelas de negócio.
+- **Como registrar:** `audit.record(db, tenant_id=..., actor=ctx.actor, action=AuditAction.X, entity_type=..., entity_id=..., changes=...)` (de `sysordem_api.audit.service`) **antes do commit da própria operação**. Se a operação voltar atrás, o registro volta junto.
+- Cada registro guarda ator (`actor_user_id`), data (`occurred_at`), origem (`origin`: api, cli ou worker), `request_id` da requisição e, quando houver, o motivo (`reason`).
+- `changes` leva só identificadores e valores de negócio (ex.: papel antes/depois). **Nunca** e-mail, nome de pessoa, senha ou token.
+- Ação nova: acrescente em `AuditAction`, no formato `<entidade>.<fato no particípio>` (ex.: `estoque.ajustado`).
+- Hoje são auditados: empresa criada e renomeada; papel de membro alterado; membro removido; membro saiu.
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`
