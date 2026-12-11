@@ -1,6 +1,6 @@
-# SysOrdem · Gestão comercial e loja virtual (SaaS)
+# Ordem+ E-commerce · Gestão comercial e loja virtual (SaaS)
 
-> Produto da **SysOrdem Soluções Digitais**. Nome comercial do produto: **a definir** (sugestões em [`docs/analise/DECISOES_E_PLANO.md`](docs/analise/DECISOES_E_PLANO.md)).
+> **Ordem+ E-commerce** é um produto da **SysOrdem Soluções Digitais** (decisão de nome em [`docs/analise/DECISOES_E_PLANO.md`](docs/analise/DECISOES_E_PLANO.md) §1).
 
 Plataforma SaaS multiempresa para MEIs, microempresas e pequenas empresas que vendem no varejo e/ou atacado — da banca de feira à loja com várias unidades. Reúne loja virtual, PDV, estoque, pedidos, expedição pelo celular, financeiro, dashboards, automações (n8n) e IA, com a **marca de cada cliente**.
 
