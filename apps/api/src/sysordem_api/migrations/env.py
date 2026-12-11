@@ -3,6 +3,7 @@
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from sysordem_api.audit import models as audit_models  # noqa: F401
 from sysordem_api.auth import models  # noqa: F401  (registra as tabelas no metadata)
 from sysordem_api.db import Base
 from sysordem_api.tenants import models as tenant_models  # noqa: F401

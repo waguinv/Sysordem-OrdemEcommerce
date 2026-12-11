@@ -6,9 +6,10 @@ Permissões (TEN-002, ADR-0017): cada rota declara a permissão; o backend é a 
 from typing import Annotated, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 
+from sysordem_api.audit.service import Actor
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, SessionDep
 from sysordem_api.errors import AppError, error_responses
@@ -108,9 +109,12 @@ async def ativa(ctx: TenantDep) -> TenantOut:
     summary="Criar empresa (o usuário vira dono e ela fica ativa)",
     description="409 slug_em_uso quando o endereço já pertence a outra empresa.",
 )
-async def criar(body: TenantCreate, current: SessionDep, db: DbDep) -> TenantOut:
+async def criar(body: TenantCreate, current: SessionDep, db: DbDep, request: Request) -> TenantOut:
+    actor = Actor(user_id=current.user.id, origin="api", request_id=request.state.request_id)
     try:
-        tenant = await service.create(db, current.user.id, current.session.id, body.name, body.slug)
+        tenant = await service.create(
+            db, current.user.id, current.session.id, body.name, body.slug, actor
+        )
     except IntegrityError:
         await db.rollback()
         raise AppError(409, "slug_em_uso", "Esse endereço já está em uso. Escolha outro.") from None
@@ -126,7 +130,7 @@ async def criar(body: TenantCreate, current: SessionDep, db: DbDep) -> TenantOut
     description="Exige `empresa.editar` (403 `sem_permissao`). O endereço (slug) não muda aqui.",
 )
 async def editar(body: TenantUpdate, ctx: EditarEmpresa, db: DbDep) -> TenantOut:
-    tenant = await service.rename(db, ctx.tenant_id, body.name)
+    tenant = await service.rename(db, ctx.tenant_id, body.name, ctx.actor)
     return TenantOut(id=tenant.id, name=tenant.name, slug=tenant.slug, role=ctx.role)
 
 
@@ -174,7 +178,7 @@ async def alterar_membro(
     user_id: UUID, body: MemberRoleUpdate, ctx: GerenciarMembros, db: DbDep
 ) -> MemberOut:
     try:
-        member = await service.change_role(db, ctx.tenant_id, ctx.user.id, user_id, body.role)
+        member = await service.change_role(db, ctx.tenant_id, ctx.actor, user_id, body.role)
     except service.MemberError as e:
         raise _MEMBER_ERRORS[e.code] from None
     return _member_out(member)
@@ -194,7 +198,7 @@ async def alterar_membro(
 )
 async def remover_membro(user_id: UUID, ctx: TenantDep, db: DbDep) -> Response:
     try:
-        await service.remove_member(db, ctx.tenant_id, ctx.user.id, user_id, ctx.session_id)
+        await service.remove_member(db, ctx.tenant_id, ctx.actor, user_id, ctx.session_id)
     except service.MemberError as e:
         raise _MEMBER_ERRORS[e.code] from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -1,0 +1,63 @@
+"""Gravar na trilha de auditoria, na MESMA transação da operação auditada.
+
+Se a operação falhar e voltar atrás, o registro volta junto: não há auditoria de algo
+que não aconteceu, nem operação crítica sem auditoria.
+
+Em `changes`, só identificadores e valores de negócio (ex.: papel antes/depois).
+Nunca senha, token, e-mail ou outro dado pessoal (regra 11 do CLAUDE.md).
+"""
+
+import uuid
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, Literal
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sysordem_api.audit.models import AuditEntry
+
+Origin = Literal["api", "cli", "worker"]
+
+
+class AuditAction(StrEnum):
+    EMPRESA_CRIADA = "empresa.criada"
+    EMPRESA_RENOMEADA = "empresa.renomeada"
+    MEMBRO_PAPEL_ALTERADO = "membro.papel_alterado"
+    MEMBRO_REMOVIDO = "membro.removido"
+    MEMBRO_SAIU = "membro.saiu"
+
+
+@dataclass(frozen=True)
+class Actor:
+    """Quem fez e por onde. `user_id` vazio só para ações do sistema (worker, n8n)."""
+
+    user_id: uuid.UUID | None
+    origin: Origin
+    request_id: str | None = None
+
+
+def record(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    actor: Actor,
+    action: AuditAction,
+    entity_type: str,
+    entity_id: uuid.UUID | str,
+    changes: dict[str, Any] | None = None,
+    reason: str | None = None,
+) -> None:
+    """Adiciona o registro à transação aberta; quem chama faz o commit."""
+    db.add(
+        AuditEntry(
+            tenant_id=tenant_id,
+            actor_user_id=actor.user_id,
+            origin=actor.origin,
+            request_id=actor.request_id,
+            action=action.value,
+            entity_type=entity_type,
+            entity_id=str(entity_id),
+            reason=reason,
+            changes=changes,
+        )
+    )
