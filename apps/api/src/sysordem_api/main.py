@@ -6,8 +6,10 @@ from contextlib import asynccontextmanager
 
 import redis.asyncio as redis
 from fastapi import APIRouter, FastAPI
+from fastapi.routing import APIRoute
 
-from sysordem_api import health
+from sysordem_api import errors, health
+from sysordem_api.auth.router import router as auth_router
 from sysordem_api.config import Settings, get_settings
 
 
@@ -65,7 +67,9 @@ def create_app(
         docs_url="/docs" if show_docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if show_docs else None,
+        generate_unique_id_function=operation_id,
     )
+    errors.install(app)
     app.include_router(health.router)  # /health fica fora da versão, para orquestradores
     app.include_router(api_v1())
     return app
@@ -73,7 +77,14 @@ def create_app(
 
 def api_v1() -> APIRouter:
     """Rotas de negócio, sempre sob /api/v1 (spec 06). Módulos entram aqui."""
-    return APIRouter(prefix="/api/v1")
+    router = APIRouter(prefix="/api/v1")
+    router.include_router(auth_router)
+    return router
+
+
+def operation_id(route: APIRoute) -> str:
+    """operationId `<tag>_<função>`: nomes limpos no cliente TypeScript gerado (ADR-0015 §8)."""
+    return f"{route.tags[0]}_{route.name}" if route.tags else route.name
 
 
 app = create_app()

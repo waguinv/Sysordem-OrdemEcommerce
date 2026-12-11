@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 Check = Callable[[], Awaitable[None]]
 
 log = logging.getLogger(__name__)
-router = APIRouter(prefix="/health", tags=["saúde"])
+router = APIRouter(prefix="/health", tags=["saude"])
 
 
 @router.get("/live")
