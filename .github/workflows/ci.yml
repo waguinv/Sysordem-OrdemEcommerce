@@ -39,7 +39,7 @@ jobs:
       API_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       API_REDIS_URL: redis://localhost:6379/0
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
@@ -53,10 +53,19 @@ jobs:
         run: uv run pytest -q -rs
 
   compose:
-    name: Docker Compose válido
+    name: Docker Compose sobe e responde
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - run: docker compose --env-file .env.example --profile n8n config -q
-      - name: Imagem da API compila
-        run: docker build -t sysordem-api:ci apps/api
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Arquivo válido (com perfil n8n)
+        run: docker compose --env-file .env.example --profile n8n config -q
+      - name: Sobe API + Postgres + Redis e espera ficarem saudáveis
+        run: docker compose --env-file .env.example up -d --build --wait --wait-timeout 180 api
+      - name: Prontidão responde 200
+        run: curl -fsS http://127.0.0.1:8000/health/ready
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose --env-file .env.example logs --no-color
+      - name: Derruba o ambiente
+        if: always()
+        run: docker compose --env-file .env.example down -v

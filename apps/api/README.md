@@ -21,4 +21,5 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 > (`pytest.exe`, driver binário do Postgres). Use `python -m pytest` e rode a API pelo Docker.
 
 ## Configuração
+Para rodar a API **fora** do Docker, crie `apps/api/.env` com `API_DATABASE_URL` e `API_REDIS_URL` (o `.env` da raiz é do Compose e não tem essas variáveis).
 Variáveis com prefixo `API_` (ver `src/sysordem_api/config.py`). URLs com senha são `SecretStr` e nunca vão para logs.

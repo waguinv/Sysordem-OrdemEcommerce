@@ -27,15 +27,20 @@ async def live() -> dict[str, str]:
 async def ready(request: Request) -> JSONResponse:
     checks: dict[str, Check] = request.app.state.checks
     timeout: float = request.app.state.ready_timeout_s
+    names = list(checks)
+    # Em paralelo: o tempo total fica limitado a um único timeout.
+    outcomes = await asyncio.gather(
+        *(asyncio.wait_for(checks[n](), timeout=timeout) for n in names),
+        return_exceptions=True,
+    )
     results: dict[str, str] = {}
-    for name, check in checks.items():
-        try:
-            await asyncio.wait_for(check(), timeout=timeout)
-            results[name] = "ok"
-        except Exception as exc:  # qualquer falha deixa o serviço "não pronto"
+    for name, outcome in zip(names, outcomes, strict=True):
+        if isinstance(outcome, BaseException):
             # Só o tipo da exceção vai para o log: mensagens podem conter a URL com senha.
-            log.warning("verificação de prontidão falhou: %s (%s)", name, type(exc).__name__)
+            log.warning("verificação de prontidão falhou: %s (%s)", name, type(outcome).__name__)
             results[name] = "falhou"
+        else:
+            results[name] = "ok"
     healthy = all(v == "ok" for v in results.values())
     return JSONResponse(
         status_code=200 if healthy else 503,
