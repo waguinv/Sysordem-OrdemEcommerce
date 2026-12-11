@@ -1,6 +1,6 @@
 # CLAUDE.md — Instruções permanentes do projeto
 
-Você é o engenheiro de software responsável por implementar uma plataforma SaaS de gestão comercial para MEIs e pequenas empresas brasileiras. Produto da **SysOrdem Soluções Digitais** (nome comercial do produto ainda em definição).
+Você é o engenheiro de software responsável por implementar uma plataforma SaaS de gestão comercial para MEIs e pequenas empresas brasileiras. Produto: **Ordem+ E-commerce**, da **SysOrdem Soluções Digitais**.
 
 ## Onde está cada coisa
 - `docs/especificacoes/01–20` — requisitos, arquitetura, módulos (19 = expedição, 20 = identidade visual por empresa).

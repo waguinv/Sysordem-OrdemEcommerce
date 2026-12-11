@@ -7,7 +7,9 @@
 
 ## 1. Nome do produto
 
-**Empresa:** SysOrdem Soluções Digitais. **Produto:** nome próprio, curto e tecnológico, assinado como "*por SysOrdem*".
+**Empresa:** SysOrdem Soluções Digitais. **Produto:** ✅ **Ordem+ E-commerce** — escolhido pelo responsável em 11/12/2026 (opção 8 abaixo). Mantém a marca da empresa no nome do produto.
+
+A lista abaixo fica como histórico das opções avaliadas.
 
 | # | Nome | Ideia | Por que funciona |
 |---|---|---|---|
@@ -18,11 +20,11 @@
 | 5 | **Pedix** | pedido + x | Foco em pedidos de todos os canais |
 | 6 | **Fluxo** | fluxo de venda, estoque e dinheiro | Simples, palavra conhecida, fácil de falar ao telefone |
 | 7 | **Bancah** | banca de feira | Nasce do público de feira; menos adequado para loja grande |
-| 8 | **Ordem+** | Ordem + mais recursos | Mantém a marca da empresa; menos memorável |
+| ✅ 8 | **Ordem+** | Ordem + mais recursos | Mantém a marca da empresa; menos memorável — **escolhido** |
 
-**Recomendação:** **Vendaí** (comunica valor ao lojista leigo) ou **Ordo** (mais institucional, escala melhor para clientes grandes).
+**Recomendação original:** Vendaí ou Ordo. **Decisão:** Ordem+ E-commerce.
 
-> **[verificar]** Não chequei disponibilidade. Antes de adotar: busca de marca no **INPI** (classes 9, 35 e 42), domínios `.com.br`/`.com`, @ em Instagram/TikTok e nome nas lojas de apps. Nomes curtos costumam já estar registrados.
+> **[verificar] — pendente para Ordem+ E-commerce:** disponibilidade ainda não checada. Antes de registrar domínio ou criar logo: busca de marca no **INPI** (classes 9, 35 e 42), domínios `.com.br`/`.com`, @ em Instagram/TikTok e nome nas lojas de apps. Nomes curtos costumam já estar registrados.
 
 ---
 
