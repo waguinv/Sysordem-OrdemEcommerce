@@ -1,0 +1,42 @@
+Você está iniciando o desenvolvimento de uma plataforma SaaS de gestão comercial para MEIs, microempresas e pequenas empresas brasileiras, com vendas no atacado e varejo.
+
+Leia integralmente o arquivo CLAUDE.md e a documentação do projeto antes de propor código.
+
+CONTEXTO E DECISÕES FIXAS
+- Plataforma SaaS multiempresa e multiusuário.
+- Público: MEI, microempresa e pequena empresa.
+- Atacado e varejo simultâneos, com tabelas de preços, regras por quantidade e cliente.
+- Módulos: cadastro, CRM, produtos, estoque, vendas, PDV, compras, recebimento, financeiro, fiscal, expedição, entregas, loja virtual, site, dashboards, marketplace, assinaturas e IA gradual.
+- Celular e computador; experiência mobile-first e PWA.
+- A loja virtual tem a MESMA estrutura-base, qualidade e motor para todos os planos. Os planos liberam funcionalidades, limites e franquias via entitlements. Não criar versões diferentes da loja por plano.
+- Gestão fiscal integrada e provider-agnostic, com regras tributárias versionadas e validação de especialista.
+- Arquitetura preparada para marketplaces por conectores independentes; implementar cada canal somente após verificar API oficial, termos, sandbox e demanda.
+- IA prevista desde a arquitetura, implantada gradualmente.
+- Preços comerciais são hipóteses editáveis, nunca hardcoded.
+- Começar com monólito modular, não microsserviços.
+
+STACK PROPOSTA
+React + TypeScript + Tailwind; FastAPI/Python; PostgreSQL; Redis; workers assíncronos; Docker; GitHub Actions; PWA. Antes de fixar versões, verifique compatibilidade e proponha versões estáveis atuais.
+
+SUA PRIMEIRA TAREFA NÃO É IMPLEMENTAR TODOS OS MÓDULOS.
+1. Inspecione o repositório.
+2. Resuma a arquitetura e os requisitos.
+3. Identifique decisões ainda abertas e riscos técnicos/fiscais.
+4. Proponha estrutura de pastas e ADRs.
+5. Defina ambiente local reproduzível com Docker.
+6. Planeje Sprint 0: autenticação, tenant, RBAC, PostgreSQL/RLS, CI e design system.
+7. Crie um plano incremental com tarefas pequenas, estimativas e critérios de aceite.
+8. Não implemente código de produção até apresentar o plano e apontar decisões bloqueantes.
+
+REQUISITOS DE QUALIDADE
+- Isolamento de tenant em toda consulta e teste negativo entre empresas.
+- Estoque transacional com ledger e idempotência.
+- Pedidos com estados e transições explícitas.
+- Preço recalculado no backend.
+- Webhooks autenticados e deduplicados.
+- Auditoria em ações críticas.
+- Testes unitários, integração e E2E.
+- Segurança e LGPD desde o início.
+- Documentação atualizada a cada entrega.
+
+Ao terminar, apresente: arquitetura proposta, árvore de pastas, decisões pendentes, riscos, plano da Sprint 0 e comandos para executar o ambiente local.

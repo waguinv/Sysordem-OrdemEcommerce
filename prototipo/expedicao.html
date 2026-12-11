@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expedição · SysOrdem (protótipo)</title>
+<meta name="theme-color" content="#0f1424">
+<style>
+:root{
+  --font:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --bg:#0b0f1c;--card:#141a2c;--card2:#1b2238;--line:rgba(255,255,255,.09);
+  --ink:#eef1f8;--ink2:#9aa3b8;--ink3:#6b748a;
+  --accent:#7c5cff;--blue:#338ced;--ok:#0aac23;--okt:#53c556;--warn:#fbb315;--bad:#dc3c3d;--badt:#ff8a8a;
+  --tap:52px;
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:#05070d;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+.phone{max-width:460px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;padding-bottom:92px;
+  background-image:radial-gradient(500px 300px at 100% 0,rgba(124,92,255,.18),transparent 60%)}
+@media(min-width:600px){body{padding:24px 0}.phone{min-height:860px;border-radius:34px;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}}
+.demo{font-size:11.5px;text-align:center;padding:6px 10px;background:#1d1636;color:#cfc4ff}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+header .logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:800;background:conic-gradient(from 210deg,#7c5cff,#338ced,#00a888,#7c5cff)}
+header h1{font-size:18px;margin:0}
+header small{color:var(--ink2);font-size:12px;display:block}
+header .grow{flex:1}
+.me{width:36px;height:36px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:13px;font-weight:700;border:1px solid var(--line)}
+main{padding:8px 16px 16px}
+h2{font-size:15px;margin:16px 2px 10px;color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:11px;color:var(--ink2)}
+.order{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px;margin-bottom:10px;width:100%;text-align:left;cursor:pointer}
+.order .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--card2)}
+.order b{font-size:15px}
+.order small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:999px;white-space:nowrap;display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);background:var(--card2)}
+.pill.urg{color:#111;background:var(--warn);border-color:transparent}
+.st-pick{color:#9dc8f7}.st-check{color:#cfc4ff}.st-ready{color:var(--okt)}.st-done{color:var(--ink3)}
+
+/* separação */
+.cur{padding:18px;border-radius:24px;background:linear-gradient(160deg,#1f2747,var(--card));border:1px solid var(--line);position:relative;overflow:hidden}
+.cur .img{width:96px;height:96px;border-radius:22px;display:grid;place-items:center;font-size:54px;background:var(--card2);float:right;margin-left:10px}
+.cur .loc{display:inline-flex;align-items:center;gap:8px;font-size:22px;font-weight:800;padding:8px 14px;border-radius:14px;background:#fff;color:#111;margin:6px 0 10px}
+.cur h3{margin:0 0 4px;font-size:19px}
+.cur .var{font-size:16px;color:var(--ink2)}
+.cur .qty{font-size:15px;margin-top:8px}
+.cur .qty b{font-size:26px}
+.prog{height:8px;border-radius:4px;background:var(--card2);margin:14px 0 4px;overflow:hidden;clear:both}
+.prog span{display:block;height:100%;background:linear-gradient(90deg,#00a888,var(--ok));transition:width .3s}
+.scan{display:flex;gap:8px;margin-top:14px}
+.scan input{flex:1;min-width:0;height:var(--tap);border-radius:16px;border:1.5px solid var(--line);background:var(--card2);padding:0 14px;font-size:16px;letter-spacing:.5px}
+.scan input:focus{border-color:var(--blue);outline:0}
+.btn{min-height:var(--tap);border:0;border-radius:16px;padding:0 16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15.5px}
+.btn.cam{background:var(--blue);color:#fff;min-width:var(--tap)}
+.btn.main{width:100%;background:linear-gradient(135deg,var(--accent),var(--blue));color:#fff;margin-top:12px;min-height:58px;font-size:17px}
+.btn.ghost{background:var(--card2);border:1px solid var(--line)}
+.btn.bad{background:rgba(220,60,61,.14);color:var(--badt);border:1px solid rgba(220,60,61,.4)}
+.row{display:flex;gap:8px;margin-top:10px}.row .btn{flex:1}
+.sim{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.sim button{flex:1;border:1px dashed var(--line);background:none;border-radius:12px;padding:8px;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.items{margin-top:8px}
+.it{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.it .e{font-size:22px;text-align:center}
+.it small{display:block;color:var(--ink2);font-size:12px}
+.it .c{font-weight:700;font-variant-numeric:tabular-nums}
+.it.done{opacity:.55}.it.done .c{color:var(--okt)}
+.it.active{background:rgba(51,140,237,.08);border-radius:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--card2);border-radius:14px;padding:10px 12px;cursor:pointer;font-size:14px}
+.chip[aria-pressed="true"]{border-color:var(--blue);background:rgba(51,140,237,.15)}
+.field{display:flex;align-items:center;gap:10px;margin-top:12px}
+.field label{flex:1;font-size:14px;color:var(--ink2)}
+.field input{width:110px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);padding:0 10px;text-align:right;font-size:16px}
+.empty{text-align:center;padding:40px 10px;color:var(--ink2)}
+.empty .big{font-size:48px}
+
+/* etiquetas */
+.labelwrap{background:#e9ecf2;border-radius:20px;padding:16px;display:grid;place-items:center}
+.label{width:300px;height:450px;background:#fff;color:#000;border-radius:6px;padding:14px;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.label .top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:6px}
+.label .top b{font-size:18px}
+.label .mod{font-size:13px;font-weight:700;border:2px solid #000;padding:3px 7px;border-radius:4px}
+.label .to{font-size:12px;line-height:1.35}
+.label .to b{font-size:16px;display:block}
+.label .vol{font-size:30px;font-weight:900;text-align:center;border:3px solid #000;border-radius:6px;padding:4px}
+.label .bc{text-align:center;margin-top:auto}
+.label .bc svg{width:100%;height:80px}
+.label .bc div{font-family:monospace;font-size:13px;letter-spacing:1px}
+.label .foot{font-size:9.5px;border-top:1px solid #000;padding-top:4px;display:flex;justify-content:space-between}
+.tags{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;background:#e9ecf2;border-radius:20px;padding:12px}
+.tag{background:#fff;color:#000;border-radius:6px;padding:8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;text-align:center}
+.tag b{display:block;font-size:12px}
+.tag svg{width:100%;height:42px;margin-top:4px}
+.tag .p{font-size:15px;font-weight:800}
+.note{font-size:12.5px;color:var(--ink2);margin-top:10px;line-height:1.45}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:10px;cursor:pointer;color:var(--ink2);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--card2);color:var(--ink)}
+
+/* nav */
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;display:flex;justify-content:space-around;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(15,20,36,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:20}
+@media(min-width:600px){nav.tabs{bottom:24px;border-radius:0 0 34px 34px}}
+nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--ink3);cursor:pointer;min-width:64px;padding:4px;position:relative}
+nav.tabs button span{font-size:21px}
+nav.tabs button[aria-current="page"]{color:var(--ink)}
+nav.tabs button[aria-current="page"] span{filter:drop-shadow(0 0 8px rgba(124,92,255,.8))}
+nav.tabs i{position:absolute;top:0;right:10px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:10.5px;font-style:normal;display:grid;place-items:center;font-weight:700;padding:0 4px}
+
+/* feedback */
+.flash{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;transition:opacity .25s}
+.flash.ok{background:radial-gradient(circle,rgba(10,172,35,.35),transparent 70%);opacity:1}
+.flash.err{background:radial-gradient(circle,rgba(220,60,61,.45),transparent 70%);opacity:1}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:#fff;color:#111;padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;max-width:420px;width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;animation:t .25s}
+.toast.err{background:#ffe1e1}
+@keyframes t{from{transform:translate(-50%,-10px);opacity:0}}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{background:var(--card);width:100%;max-width:460px;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .25s}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin:0 0 12px}
+.reason{display:block;width:100%;text-align:left;margin-bottom:8px}
+.camview{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:3/4}
+.camview video{width:100%;height:100%;object-fit:cover}
+.camview .aim{position:absolute;left:10%;right:10%;top:40%;height:20%;border:3px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+
+/* impressão: somente a etiqueta */
+@media print{
+  @page{size:100mm 150mm;margin:0}
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;left:0;top:0;width:100mm;height:150mm}
+  #printArea .label{width:100mm;height:150mm;box-shadow:none;border-radius:0}
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="demo">🧪 Protótipo · pedidos fictícios · nada é enviado a transportadoras</div>
+  <header>
+    <div class="logo">S</div>
+    <div class="grow"><h1 id="title">Expedição</h1><small>Ateliê Exemplo · Estoque da loja</small></div>
+    <div class="me" title="Operador: Júlia">JU</div>
+  </header>
+  <main id="view"></main>
+</div>
+
+<nav class="tabs" aria-label="Etapas">
+  <button data-v="fila"><span>📋</span>Fila<i id="bFila" hidden></i></button>
+  <button data-v="separar"><span>🧺</span>Separar</button>
+  <button data-v="conferir"><span>✅</span>Conferir<i id="bConf" hidden></i></button>
+  <button data-v="despachar"><span>🚚</span>Despachar<i id="bDesp" hidden></i></button>
+  <button data-v="etiquetas"><span>🏷️</span>Etiquetas</button>
+</nav>
+<div class="flash" id="flash"></div>
+
+<script>
+/* =================== Code 128 (conjunto B) =================== */
+const C128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
+function code128Widths(text){
+  const codes=[104];
+  for(const ch of text){const v=ch.charCodeAt(0)-32;if(v<0||v>94)throw new Error('Caractere inválido: '+ch);codes.push(v)}
+  let sum=codes[0];for(let i=1;i<codes.length;i++)sum+=codes[i]*i;
+  codes.push(sum%103,106);
+  return codes.map(c=>C128[c]).join('');
+}
+function code128SVG(text,h=80){
+  const w=code128Widths(text),q=10;let x=q,bars='';
+  [...w].forEach((d,i)=>{const n=+d;if(i%2===0)bars+=`<rect x="${x}" y="0" width="${n}" height="${h}"/>`;x+=n});
+  return `<svg viewBox="0 0 ${x+q} ${h}" preserveAspectRatio="none" role="img" aria-label="Código de barras ${text}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${bars}</g></svg>`;
+}
+
+/* =================== dados fictícios =================== */
+const $=s=>document.querySelector(s);
+const ORDERS=[
+ {id:1284,cli:'Maria S.',city:'Campinas/SP',cep:'13000-000',mod:'📦 Melhor Envio · PAC',kind:'ship',due:'Postar hoje',urg:true,
+  items:[{code:'AT-000101',name:'Camiseta Básica',v:'Preta · M',e:'👕',loc:'A1-02',q:2},{code:'7890000000017',name:'Calça Jeans Reta',v:'Azul · 40',e:'👖',loc:'B2-01',q:1},{code:'AT-000233',name:'Bolsa de Palha',v:'Natural · Único',e:'👜',loc:'D1-04',q:1}]},
+ {id:1285,cli:'João P.',city:'Retirada na feira',mod:'🧺 Retirada · sáb.',kind:'pickup',due:'Sábado 7h',pickup:'R-7Q4K',
+  items:[{code:'AT-000102',name:'Camiseta Básica',v:'Branca · G',e:'👕',loc:'A1-03',q:3},{code:'AT-000140',name:'Regata Canelada',v:'Off-white · P',e:'🎽',loc:'A3-01',q:3}]},
+ {id:1286,cli:'Loja Bela Moda (atacado)',city:'Jundiaí/SP',mod:'🛵 Motoboy · hoje',kind:'moto',due:'Sair até 16h',urg:true,
+  items:[{code:'AT-000177',name:'Vestido Midi Floral',v:'Rosa · P',e:'👗',loc:'C2-05',q:4},{code:'AT-000178',name:'Vestido Midi Floral',v:'Rosa · G',e:'👗',loc:'C2-06',q:4}]},
+ {id:1287,cli:'Ana L.',city:'Belo Horizonte/MG',mod:'📦 Melhor Envio · SEDEX',kind:'ship',due:'Postar amanhã',
+  items:[{code:'AT-000190',name:'Jaqueta Corta-vento',v:'Verde água · M',e:'🧥',loc:'E1-01',q:1}]},
+];
+ORDERS.forEach(o=>{o.stage='pick';o.items.forEach(i=>{i.p=0;i.c=0});o.box=null;o.kg='';o.vols=1});
+let view='fila',curOrder=null,labelOrder=null,labelTab='vol',dispatchScanned=new Set();
+
+/* =================== feedback =================== */
+let actx;
+function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=ok?'sine':'square';o.frequency.value=ok?1180:220;g.gain.setValueAtTime(.12,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+(ok?.12:.35));o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.12:.35))}catch(e){}}
+function feedback(ok,msg){beep(ok);if(navigator.vibrate)navigator.vibrate(ok?40:[90,60,90]);const f=$('#flash');f.className='flash '+(ok?'ok':'err');setTimeout(()=>f.className='flash',260);if(msg)toast((ok?'✅ ':'⛔ ')+msg,!ok)}
+function toast(m,err){document.querySelectorAll('.toast').forEach(t=>t.remove());const d=document.createElement('div');d.className='toast'+(err?' err':'');d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+/* =================== navegação =================== */
+const STAGE={pick:['A separar','st-pick'],picking:['Separando','st-pick'],check:['A conferir','st-check'],ready:['Pronto p/ despacho','st-ready'],done:['Despachado','st-done']};
+function go(v){view=v;render();scrollTo(0,0)}
+document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+function badges(){
+  const n=s=>ORDERS.filter(o=>s.includes(o.stage)).length;
+  [['#bFila',n(['pick','picking'])],['#bConf',n(['check'])],['#bDesp',n(['ready'])]].forEach(([id,c])=>{$(id).hidden=!c;$(id).textContent=c});
+}
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  ({fila:vFila,separar:vSeparar,conferir:vConferir,despachar:vDespachar,etiquetas:vEtiquetas})[view]();badges();
+  const inp=$('#scanIn');if(inp&&matchMedia('(pointer:fine)').matches)inp.focus();
+}
+const total=o=>o.items.reduce((s,i)=>s+i.q,0);
+
+/* =================== FILA =================== */
+function vFila(){
+  const c=s=>ORDERS.filter(o=>s.includes(o.stage)).length;
+  $('#view').innerHTML=`<div class="stats">
+    <div class="stat"><b>${c(['pick','picking'])}</b><span>Separar</span></div><div class="stat"><b>${c(['check'])}</b><span>Conferir</span></div>
+    <div class="stat"><b>${c(['ready'])}</b><span>Despachar</span></div><div class="stat"><b>${c(['done'])}</b><span>Enviados</span></div></div>
+    <h2>Pedidos pagos · gerados automaticamente</h2>
+    ${ORDERS.map(o=>`<button class="card order" data-id="${o.id}"><span class="ic">${o.kind==='pickup'?'🧺':o.kind==='moto'?'🛵':'📦'}</span>
+      <span><b>#${o.id} · ${o.cli}</b><small>${total(o)} peças · ${o.mod}</small><small class="${STAGE[o.stage][1]}">● ${STAGE[o.stage][0]}</small></span>
+      <span class="pill ${o.urg&&o.stage!=='done'?'urg':''}">${o.urg&&o.stage!=='done'?'⏰ ':''}${o.due}</span></button>`).join('')}
+    <p class="note">Ordem da fila: retirada/entrega do dia primeiro, depois prazo de postagem. Pedidos com 1–2 peças podem ser agrupados em <b>lote</b> (uma sacola numerada por pedido) — recurso descrito na especificação.</p>`;
+  $('#view').onclick=e=>{const b=e.target.closest('.order');if(!b)return;const o=ORDERS.find(x=>x.id==b.dataset.id);curOrder=o;
+    if(o.stage==='pick'||o.stage==='picking')go('separar');else if(o.stage==='check')go('conferir');else if(o.stage==='ready'||o.stage==='done'){labelOrder=o;go(o.stage==='ready'?'despachar':'etiquetas')}};
+}
+
+/* =================== SEPARAR =================== */
+function nextPickOrder(){return (curOrder&&['pick','picking'].includes(curOrder.stage))?curOrder:ORDERS.find(o=>['pick','picking'].includes(o.stage))}
+function vSeparar(){
+  const o=nextPickOrder();
+  if(!o){$('#view').innerHTML=`<div class="empty"><div class="big">🎉</div><p>Nada para separar agora.</p><button class="btn main" onclick="go('conferir')">Ir para conferência</button></div>`;return}
+  curOrder=o;if(o.stage==='pick')o.stage='picking';
+  const sorted=[...o.items].sort((a,b)=>a.loc.localeCompare(b.loc));
+  const cur=sorted.find(i=>i.p<i.q);const done=o.items.reduce((s,i)=>s+i.p,0),tot=total(o);
+  $('#view').innerHTML=`<h2>Separando #${o.id} · ${o.cli}</h2>
+   ${cur?`<div class="cur" aria-live="polite"><div class="img">${cur.e}</div>
+      <div style="font-size:13px;color:var(--ink2)">Vá até</div><div class="loc">📍 ${cur.loc}</div>
+      <h3>${cur.name}</h3><div class="var">${cur.v}</div>
+      <div class="qty">Pegue <b>${cur.q-cur.p}</b> de ${cur.q} · <span style="font-family:monospace;color:var(--ink2)">${cur.code}</span></div>
+      <div class="prog"><span style="width:${done/tot*100}%"></span></div><small style="color:var(--ink2)">${done} de ${tot} peças do pedido</small>
+      <form class="scan" id="scanForm"><label class="sr" for="scanIn" hidden>Código</label><input id="scanIn" inputmode="text" autocomplete="off" placeholder="Bipe ou digite o código" aria-label="Código lido"><button type="button" class="btn cam" id="camBtn" aria-label="Ler com a câmera">📷</button></form>
+      <div class="row"><button class="btn bad" id="missBtn">Não encontrei</button></div>
+      <div class="sim"><button id="simOk">🧪 Simular leitura certa</button><button id="simBad">🧪 Simular item errado</button></div></div>`
+   :`<div class="card" style="text-align:center"><div style="font-size:44px">🧺✅</div><h3 style="margin:6px 0">Pedido separado</h3><p class="note">Todas as ${tot} peças foram lidas. Leve a sacola #${o.id} para a bancada de conferência.</p>
+      <button class="btn main" id="toCheck">Enviar para conferência</button></div>`}
+   <h2>Itens (ordem do caminho)</h2>
+   <div class="card items">${sorted.map(i=>`<div class="it ${i.p>=i.q?'done':''} ${i===cur?'active':''}"><span class="e">${i.e}</span><span>${i.name} · ${i.v}<small>📍 ${i.loc} · ${i.code}</small></span><span class="c">${i.p>=i.q?'✓ ':''}${i.p}/${i.q}</span></div>`).join('')}</div>`;
+  if(!cur){$('#toCheck').onclick=()=>{o.stage='check';feedback(true,`Pedido #${o.id} enviado para conferência`);go('conferir')};return}
+  const handle=code=>{
+    code=code.trim().toUpperCase();if(!code)return;
+    const hit=o.items.find(i=>i.code.toUpperCase()===code);
+    if(!hit){const other=ORDERS.find(x=>x!==o&&x.items.some(i=>i.code===code));feedback(false,other?`Este item é do pedido #${other.id}, não deste`:'Código não pertence a este pedido');return}
+    if(hit.p>=hit.q){feedback(false,`${hit.name} (${hit.v}) já está completo`);return}
+    hit.p++;feedback(true,`${hit.name} ${hit.v} · ${hit.p}/${hit.q}`);vSeparar();
+  };
+  bindScan(handle);
+  $('#simOk').onclick=()=>handle(cur.code);
+  $('#simBad').onclick=()=>handle(ORDERS.find(x=>x!==o).items[0].code);
+  $('#missBtn').onclick=()=>missing(o,cur);
+}
+function missing(o,item){
+  const s=document.createElement('div');s.className='sheet';
+  s.innerHTML=`<div class="in" role="dialog" aria-label="Registrar divergência"><h3>Não encontrou ${item.name} ${item.v}?</h3><p class="note">Isso registra uma divergência. O estoque só é ajustado depois que o gestor aprovar.</p>
+   ${['Não está na localização','Peça avariada/manchada','Quantidade menor que o sistema'].map(r=>`<button class="btn ghost reason">${r}</button>`).join('')}
+   <button class="btn" style="width:100%;margin-top:4px" data-x>Cancelar</button></div>`;
+  document.body.appendChild(s);
+  s.onclick=e=>{const b=e.target.closest('button');if(e.target===s||(b&&'x' in b.dataset)){s.remove();return}
+    if(b&&b.classList.contains('reason')){s.remove();toast(`⚠️ Divergência registrada: “${b.textContent}”. Pedido #${o.id} → “Aguardando decisão” (substituir, retirar item ou aguardar).`,true)}};
+}
+
+/* =================== CONFERIR =================== */
+const BOXES=[['env','✉️ Envelope P','0,05'],['cp','📦 Caixa P','0,15'],['cm','📦 Caixa M','0,30'],['sac','🛍️ Sacola']];
+function vConferir(){
+  const list=ORDERS.filter(o=>o.stage==='check');
+  const o=(curOrder&&curOrder.stage==='check')?curOrder:list[0];
+  if(!o){$('#view').innerHTML=`<div class="empty"><div class="big">✅</div><p>Nenhum pedido aguardando conferência.</p><p class="note">Pedidos entram aqui depois da separação.</p><button class="btn main" onclick="go('separar')">Ir para separação</button></div>`;return}
+  curOrder=o;const done=o.items.reduce((s,i)=>s+i.c,0),tot=total(o),complete=done===tot;
+  $('#view').innerHTML=`<h2>Conferindo #${o.id} · ${o.cli}</h2>
+   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Bipe cada peça antes de fechar</b><span class="pill">${done}/${tot}</span></div>
+   <div class="prog"><span style="width:${done/tot*100}%"></span></div>
+   <form class="scan" id="scanForm"><input id="scanIn" autocomplete="off" placeholder="Bipe a peça" aria-label="Código lido"><button type="button" class="btn cam" id="camBtn" aria-label="Ler com a câmera">📷</button></form>
+   <div class="sim"><button id="simOk">🧪 Simular próxima peça</button><button id="simAll">🧪 Conferir tudo</button></div>
+   <div class="items">${o.items.map(i=>`<div class="it ${i.c>=i.q?'done':''}"><span class="e">${i.e}</span><span>${i.name} · ${i.v}<small>${i.code}</small></span><span class="c">${i.c>=i.q?'✓ ':''}${i.c}/${i.q}</span></div>`).join('')}</div></div>
+   <h2>Embalagem</h2>
+   <div class="card"><div class="chips">${BOXES.map(([k,t])=>`<button class="chip" data-b="${k}" aria-pressed="${o.box===k}">${t}</button>`).join('')}</div>
+   <div class="field"><label for="kg">Peso total (kg)</label><input id="kg" inputmode="decimal" placeholder="0,000" value="${o.kg}"></div>
+   <div class="field"><label for="vols">Volumes</label><input id="vols" inputmode="numeric" value="${o.vols}"></div>
+   <button class="btn main" id="close" ${complete&&o.box?'':'disabled style="opacity:.45"'}>${complete?(o.box?'Fechar volume e gerar etiqueta':'Escolha a embalagem'):`Faltam ${tot-done} peça(s)`}</button>
+   <p class="note">O botão só libera com 100% das peças lidas. Peça a mais ou errada devolve o pedido à separação.</p></div>`;
+  const handle=code=>{code=code.trim().toUpperCase();const hit=o.items.find(i=>i.code.toUpperCase()===code);
+    if(!hit){feedback(false,'Peça não pertence a este pedido — separe de novo');return}
+    if(hit.c>=hit.q){feedback(false,`Peça a mais: ${hit.name} ${hit.v}`);return}
+    hit.c++;feedback(true,`${hit.name} ${hit.v} conferida`);vConferir()};
+  bindScan(handle);
+  $('#simOk').onclick=()=>{const n=o.items.find(i=>i.c<i.q);if(n)handle(n.code)};
+  $('#simAll').onclick=()=>{o.items.forEach(i=>i.c=i.q);feedback(true,'Todas as peças conferidas');vConferir()};
+  $('#view').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{o.box=c.dataset.b;o.kg=$('#kg').value;vConferir()});
+  $('#kg').oninput=e=>o.kg=e.target.value;$('#vols').oninput=e=>o.vols=Math.max(1,parseInt(e.target.value)||1);
+  $('#close').onclick=()=>{if(!(complete&&o.box))return;o.stage='ready';labelOrder=o;feedback(true,`Volume de #${o.id} fechado`);labelTab='vol';go('etiquetas')};
+}
+
+/* =================== DESPACHAR =================== */
+const volCode=(o,n)=>`VOL${o.id}-${n}`;
+function vDespachar(){
+  const ready=ORDERS.filter(o=>o.stage==='ready');
+  const groups={};ready.forEach(o=>(groups[o.kind==='pickup'?'🧺 Retiradas':o.mod]=groups[o.kind==='pickup'?'🧺 Retiradas':o.mod]||[]).push(o));
+  $('#view').innerHTML=!ready.length?`<div class="empty"><div class="big">🚚</div><p>Nada pronto para despacho.</p><p class="note">Volumes aparecem aqui depois da conferência.</p></div>`:
+   `<div class="card"><b>Romaneio de hoje</b><p class="note" style="margin-top:4px">Bipe a etiqueta de cada volume na hora de entregar à transportadora/motoboy. Retirada: bipe ou digite o código que o cliente mostrar.</p>
+    <form class="scan" id="scanForm"><input id="scanIn" autocomplete="off" placeholder="Volume ou código de retirada" aria-label="Código lido"><button type="button" class="btn cam" id="camBtn" aria-label="Ler com a câmera">📷</button></form>
+    <div class="sim"><button id="simOk">🧪 Simular próximo volume</button></div></div>
+   ${Object.entries(groups).map(([g,os])=>`<h2>${g}</h2><div class="card items">${os.map(o=>{const vols=[...Array(o.vols)].map((_,k)=>volCode(o,k+1));const ok=o.kind==='pickup'?dispatchScanned.has(o.pickup):vols.every(v=>dispatchScanned.has(v));
+      return `<div class="it ${ok?'done':''}"><span class="e">${ok?'✅':'📦'}</span><span>#${o.id} · ${o.cli}<small>${o.kind==='pickup'?'Código do cliente: '+o.pickup:vols.join(' · ')}</small></span><span class="c">${ok?'ok':o.kind==='pickup'?'aguarda':`${vols.filter(v=>dispatchScanned.has(v)).length}/${o.vols}`}</span></div>`}).join('')}
+      </div><button class="btn main" data-g="${g}">${g.includes('Retirada')?'Confirmar entregas ao cliente':'Confirmar coleta'}</button>`).join('')}`;
+  if(!ready.length)return;
+  const handle=code=>{code=code.trim().toUpperCase();const o=ready.find(o=>o.pickup===code||[...Array(o.vols)].some((_,k)=>volCode(o,k+1)===code));
+    if(!o){feedback(false,'Volume não está no romaneio de hoje');return}
+    if(dispatchScanned.has(code)){feedback(false,'Volume já lido');return}
+    dispatchScanned.add(code);feedback(true,o.pickup===code?`Retirada #${o.id} confirmada`:`${code} no romaneio`);vDespachar()};
+  bindScan(handle);
+  $('#simOk').onclick=()=>{for(const o of ready){const cs=o.kind==='pickup'?[o.pickup]:[...Array(o.vols)].map((_,k)=>volCode(o,k+1));const n=cs.find(c=>!dispatchScanned.has(c));if(n)return handle(n)}};
+  $('#view').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
+    const os=groups[b.dataset.g],pend=os.filter(o=>o.kind==='pickup'?!dispatchScanned.has(o.pickup):![...Array(o.vols)].every((_,k)=>dispatchScanned.has(volCode(o,k+1))));
+    if(pend.length){feedback(false,`Falta ler ${pend.length} pedido(s) deste grupo`);return}
+    os.forEach(o=>o.stage='done');feedback(true,`${os.length} pedido(s) despachado(s) · n8n avisará os clientes no WhatsApp`);vDespachar();badges()});
+}
+
+/* =================== ETIQUETAS =================== */
+function vEtiquetas(){
+  const o=labelOrder||ORDERS[0];
+  $('#view').innerHTML=`<div class="seg" role="group"><button data-t="vol" aria-pressed="${labelTab==='vol'}">Volume 100×150</button><button data-t="tag" aria-pressed="${labelTab==='tag'}">Tags de produto</button></div>
+  ${labelTab==='vol'?`<div class="labelwrap" id="printArea">${[...Array(o.vols)].map((_,k)=>`<div class="label" ${k?'style="margin-top:12px"':''}>
+      <div class="top"><b>Ateliê Exemplo</b><span class="mod">${o.kind==='pickup'?'RETIRADA':o.kind==='moto'?'MOTOBOY':'ENVIO'}</span></div>
+      <div class="to">DESTINATÁRIO<b>${o.cli}</b>${o.city}${o.cep?' · CEP '+o.cep:''}</div>
+      <div class="to">PEDIDO <b>#${o.id}</b>${total(o)} peças · ${o.box?BOXES.find(b=>b[0]===o.box)[1].replace(/^\S+\s/,''):'embalagem a definir'}${o.kg?' · '+o.kg+' kg':''}</div>
+      <div class="vol">VOL ${k+1}/${o.vols}</div>
+      ${o.kind==='pickup'?`<div class="to" style="text-align:center">CÓDIGO DE RETIRADA<b style="font-size:26px;letter-spacing:3px">${o.pickup}</b></div>`:''}
+      <div class="bc">${code128SVG(volCode(o,k+1))}<div>${volCode(o,k+1)}</div></div>
+      <div class="foot"><span>Etiqueta interna de volume</span><span>SysOrdem</span></div></div>`).join('')}</div>
+    <button class="btn main" onclick="print()">🖨️ Imprimir etiqueta</button>
+    ${o.kind==='ship'?`<button class="btn ghost" style="width:100%;margin-top:10px" id="buyLbl">🚚 Gerar etiqueta da transportadora</button>`:''}
+    <p class="note">Esta é a etiqueta <b>interna</b> do volume (usada no despacho). A etiqueta oficial de transporte vem da integração (Melhor Envio ou Correios com contrato) como PDF e é impressa junto. Impressão ajustada para térmica 100×150 mm; também imprime em A4.</p>
+    <div class="row">${ORDERS.map(x=>`<button class="btn ghost" data-o="${x.id}" style="min-height:40px;font-size:13px;${x===o?'border-color:var(--blue)':''}">#${x.id}</button>`).join('')}</div>`
+  :`<div class="tags" id="printTags">${ORDERS.flatMap(x=>x.items).slice(0,8).map(i=>`<div class="tag"><b>${i.name}</b>${i.v}${code128SVG(i.code,42)}<div style="font-family:monospace">${i.code}</div></div>`).join('')}</div>
+    <button class="btn main" onclick="toast('No produto real: gera PDF A4 ou térmica 40×25 / 50×30 mm.')">🖨️ Imprimir tags</button>
+    <p class="note">Peças sem código de fábrica (EAN) recebem um <b>código interno</b> da loja (ex.: AT-000101), único e nunca reaproveitado. Cole a tag na peça ou na arara — é o que o celular lê na separação.</p>`}`;
+  $('#view').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{labelTab=b.dataset.t;vEtiquetas()});
+  $('#view').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{labelOrder=ORDERS.find(x=>x.id==b.dataset.o);vEtiquetas()});
+  const bl=$('#buyLbl');if(bl)bl.onclick=()=>toast('No produto real: cota o frete, compra a etiqueta pela API da transportadora e anexa o PDF ao volume. Neste protótipo nada é enviado.');
+}
+
+/* =================== leitura: teclado, leitor Bluetooth e câmera =================== */
+function bindScan(handle){
+  const f=$('#scanForm'),inp=$('#scanIn');if(!f)return;
+  f.onsubmit=e=>{e.preventDefault();const v=inp.value;inp.value='';handle(v)}; // leitor Bluetooth envia Enter
+  $('#camBtn').onclick=()=>openCamera(handle);
+}
+async function openCamera(handle){
+  const s=document.createElement('div');s.className='sheet';
+  s.innerHTML=`<div class="in"><h3>Aponte para o código</h3><div class="camview"><video playsinline muted></video><div class="aim"></div></div><p class="note" id="camMsg">Abrindo câmera…</p><button class="btn ghost" style="width:100%" data-x>Fechar</button></div>`;
+  document.body.appendChild(s);let stream,stop=false;
+  const close=()=>{stop=true;stream&&stream.getTracks().forEach(t=>t.stop());s.remove()};
+  s.onclick=e=>{if(e.target===s||e.target.closest('[data-x]'))close()};
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){
+    $('#camMsg').innerHTML='Este navegador não tem leitor de código nativo (ex.: iPhone/Safari, Firefox). <b>No produto real</b> o app usa uma biblioteca de leitura própria que funciona em todos os celulares. Aqui, use um leitor Bluetooth, digite o código ou os botões 🧪.';return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=s.querySelector('video');v.srcObject=stream;await v.play();
+    const det=new BarcodeDetector({formats:['code_128','ean_13','ean_8','qr_code']});$('#camMsg').textContent='Procurando código…';
+    const loop=async()=>{if(stop)return;try{const r=await det.detect(v);if(r.length){close();handle(r[0].rawValue);return}}catch(e){}setTimeout(loop,200)};loop();
+  }catch(e){$('#camMsg').textContent='Não foi possível abrir a câmera (permissão negada ou sem câmera). Use o leitor ou digite o código.'}
+}
+
+go('fila');
+</script>
+</body>
+</html>

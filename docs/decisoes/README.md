@@ -1,0 +1,20 @@
+# Índice de decisões (ADRs)
+
+| ADR | Decisão | Onde está |
+|---|---|---|
+| 0001 | Monólito modular inicial | [ADR-0001](ADR-0001-modular-monolith.md) |
+| 0002 | Loja virtual unificada para todos os planos | [ADR-0002](ADR-0002-unified-storefront.md) |
+| 0003 | Adaptadores de marketplace | [ADR-0003](ADR-0003-marketplace-adapters.md) |
+| 0004 | Abstração de provedor fiscal | [ADR-0004](ADR-0004-fiscal-provider-abstraction.md) |
+| 0005 | Ledger de estoque | [ADR-0005](ADR-0005-stock-ledger.md) |
+| 0006 | Frontend único em TypeScript com renderização no servidor | [DECISOES_E_PLANO §2](../analise/DECISOES_E_PLANO.md#adr-0006--frontend-único-em-typescript-com-renderização-no-servidor) |
+| 0007 | n8n self-hosted na VPS, em modo fila | [DECISOES_E_PLANO §2](../analise/DECISOES_E_PLANO.md) |
+| 0008 | IA de menor custo com roteamento por tarefa | [DECISOES_E_PLANO §2](../analise/DECISOES_E_PLANO.md) |
+| 0009 | Pagamentos por adaptador (PSP-agnóstico) | [DECISOES_E_PLANO §2](../analise/DECISOES_E_PLANO.md) |
+| 0010 | Maquininha: registro manual agora, integração por adaptador | [DECISOES_E_PLANO §2](../analise/DECISOES_E_PLANO.md) |
+| 0011 | WhatsApp em dois modos (wa.me e API oficial) | [DECISOES_E_PLANO §2](../analise/DECISOES_E_PLANO.md) |
+| 0012 | Catálogo genérico com vestuário como primeiro segmento | [DECISOES_E_PLANO §2](../analise/DECISOES_E_PLANO.md) |
+| 0013 | Expedição mobile com conferência por leitura | [19_EXPEDICAO_SPEC](../especificacoes/19_EXPEDICAO_SPEC.md) |
+| 0014 | Identidade visual por empresa | [20_IDENTIDADE_VISUAL_SPEC](../especificacoes/20_IDENTIDADE_VISUAL_SPEC.md) |
+
+Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).
