@@ -127,8 +127,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute(
-        "ALTER DEFAULT PRIVILEGES IN SCHEMA public "
-        f"REVOKE USAGE, SELECT ON SEQUENCES FROM {APP_ROLE}"  # noqa: S608 (nome fixo)
+        "ALTER DEFAULT PRIVILEGES IN SCHEMA public "  # noqa: S608 (nome de papel fixo)
+        f"REVOKE USAGE, SELECT ON SEQUENCES FROM {APP_ROLE}"
     )
     op.execute(
         f"ALTER DEFAULT PRIVILEGES IN SCHEMA public "
