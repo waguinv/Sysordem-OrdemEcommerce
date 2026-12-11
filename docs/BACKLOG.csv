@@ -1,5 +1,5 @@
 ID,Épico,Prioridade,Conta,História/entrega,Dependência,Semana-base
-FND-001,Fundação,P0,A,Configurar monorepo e ambiente Docker (API web Postgres Redis n8n) e CI,Nenhuma,1
+FND-001,Fundação,P0,A,Base da API + Docker Compose (API Postgres Redis n8n em fila) + CI — web entra pela faixa B,Nenhuma,1
 FND-002,Fundação,P0,A,Autenticação e sessão segura,FND-001,1
 TEN-001,Multiempresa,P0,A,Tenant context e isolamento PostgreSQL RLS com teste entre empresas,FND-002,1
 TEN-002,Multiempresa,P0,A,RBAC e permissões por ação,TEN-001,2

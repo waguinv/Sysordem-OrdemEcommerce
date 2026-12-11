@@ -7,7 +7,7 @@ Plataforma SaaS multiempresa para MEIs, microempresas e pequenas empresas que ve
 **Princípio obrigatório:** uma única plataforma e um único motor de loja virtual para todos os planos. Os planos liberam recursos, limites e franquias; não criam versões inferiores.
 
 ## Situação
-🟡 **Especificação + protótipos.** Ainda não há código de produção. Próximo passo: Sprint 0 (estrutura do repositório, Docker, CI, autenticação, isolamento entre empresas com RLS).
+🟡 **Sprint 0 em andamento.** Base da API, Docker Compose e CI (FND-001). Próximos: autenticação (FND-002) e isolamento entre empresas com RLS (TEN-001).
 Data-base do MVP: **31/01/2027** (meta).
 
 ## Onde está cada coisa
@@ -19,6 +19,8 @@ Data-base do MVP: **31/01/2027** (meta).
 | [`docs/especificacoes/`](docs/especificacoes) | Especificações 01–20 (produto, arquitetura, módulos, segurança, testes, expedição, identidade visual) |
 | [`docs/decisoes/`](docs/decisoes) | ADRs |
 | [`docs/BACKLOG.csv`](docs/BACKLOG.csv) | Backlog com prioridade, dependência e faixa (Conta A/B) |
+| [`apps/api/`](apps/api) | API do núcleo (FastAPI) — como rodar no README da pasta |
+| [`docker-compose.yml`](docker-compose.yml) | Ambiente local: API, Postgres, Redis e n8n (perfil `n8n`) |
 | [`prototipo/`](prototipo) | Protótipos HTML: `dashboard.html`, `loja.html` (com 🎨 marca da loja), `expedicao.html` — dados fictícios |
 
 ## Como trabalhamos
