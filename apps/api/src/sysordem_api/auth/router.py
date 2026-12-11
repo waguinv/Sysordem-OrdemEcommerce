@@ -90,12 +90,12 @@ async def login(
     )
     wait = await limiter.blocked_for(email, ip)
     if wait:
-        response.headers["Retry-After"] = str(wait)
         raise AppError(
             429,
             "tentativas_demais",
             "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
             {"retry_after_s": wait},
+            headers={"Retry-After": str(wait)},
         )
 
     user = await service.authenticate(db, email, body.password)

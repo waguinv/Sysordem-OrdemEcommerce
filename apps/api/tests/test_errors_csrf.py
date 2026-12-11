@@ -29,3 +29,20 @@ def test_cabecalho_csrf_errado_e_recusado() -> None:
     with _client() as c:
         r = c.post("/api/v1/auth/logout", headers={"X-Requested-With": "XMLHttpRequest"})
     assert r.status_code == 403
+
+
+def test_app_error_preserva_cabecalhos() -> None:
+    from fastapi import FastAPI
+
+    from sysordem_api.errors import AppError, install
+
+    app = FastAPI()
+    install(app)
+
+    @app.get("/limite")
+    async def limite() -> None:
+        raise AppError(429, "tentativas_demais", "x", headers={"Retry-After": "30"})
+
+    with TestClient(app) as c:
+        r = c.get("/limite")
+    assert r.status_code == 429 and r.headers["Retry-After"] == "30"
