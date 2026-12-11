@@ -138,5 +138,6 @@ async def rotate(
         await db.rollback()
         return None
     issued = _new_session(db, user, settings, absolute_expires_at=session.absolute_expires_at)
+    issued.session.active_tenant_id = session.active_tenant_id  # mantém a empresa escolhida
     await db.commit()
     return issued

@@ -14,6 +14,7 @@ from sysordem_api import errors, health
 from sysordem_api.auth.router import router as auth_router
 from sysordem_api.config import Settings, get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
+from sysordem_api.tenants.router import router as tenants_router
 
 
 def create_app(
@@ -44,11 +45,26 @@ def create_app(
         async def check_redis() -> None:
             await cache.ping()
 
+        async def check_rls() -> None:
+            # ADR-0016 §1: como superusuário, BYPASSRLS ou dono das tabelas (que pode desligar
+            # o RLS), as políticas não protegem nada.
+            async with engine.connect() as conn:
+                bypass = await conn.scalar(
+                    text(
+                        "SELECT rolsuper OR rolbypassrls OR EXISTS ("
+                        " SELECT 1 FROM pg_tables"
+                        " WHERE schemaname = 'public' AND tableowner = current_user)"
+                        " FROM pg_roles WHERE rolname = current_user"
+                    )
+                )
+            if bypass:
+                raise PermissionError("papel do banco ignora RLS")
+
         app.state.settings = cfg
         app.state.engine = engine
         app.state.sessionmaker = make_sessionmaker(engine)
         app.state.redis = cache
-        app.state.checks = {"postgres": check_db, "redis": check_redis}
+        app.state.checks = {"postgres": check_db, "redis": check_redis, "rls": check_rls}
         app.state.ready_timeout_s = cfg.ready_timeout_s
         try:
             yield
@@ -82,6 +98,7 @@ def api_v1() -> APIRouter:
     """Rotas de negócio, sempre sob /api/v1 (spec 06). Módulos entram aqui."""
     router = APIRouter(prefix="/api/v1")
     router.include_router(auth_router)
+    router.include_router(tenants_router)
     return router
 
 

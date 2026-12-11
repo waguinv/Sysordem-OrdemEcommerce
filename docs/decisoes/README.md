@@ -17,5 +17,6 @@
 | 0013 | Expedição mobile com conferência por leitura | [19_EXPEDICAO_SPEC](../especificacoes/19_EXPEDICAO_SPEC.md) |
 | 0014 | Identidade visual por empresa | [20_IDENTIDADE_VISUAL_SPEC](../especificacoes/20_IDENTIDADE_VISUAL_SPEC.md) |
 | 0015 | Login por sessão em cookie e ligação web ↔ API pela mesma origem | [ADR-0015](ADR-0015-sessao-e-ligacao-web-api.md) |
+| 0016 | Isolamento entre empresas com RLS e papéis separados no banco | [ADR-0016](ADR-0016-rls-e-papeis-do-banco.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

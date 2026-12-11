@@ -17,6 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sysordem_api.db import Base, utcnow
+from sysordem_api.tenants import models as _tenant_models  # noqa: F401  (FK para tenants)
 
 
 class User(Base):
@@ -55,3 +56,7 @@ class UserSession(Base):
     idle_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     absolute_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    # Empresa ativa da sessão; o vínculo é conferido de novo a cada requisição (ADR-0016 §4).
+    active_tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("tenants.id", ondelete="SET NULL"), default=None
+    )

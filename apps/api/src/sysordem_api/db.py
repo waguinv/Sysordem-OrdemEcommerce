@@ -1,16 +1,19 @@
 """Banco de dados: SQLAlchemy 2 assíncrono com driver psycopg 3 (spec 05)."""
 
+import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import Request
+from sqlalchemy import Connection, event, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session, SessionTransaction
 
 
 class Base(DeclarativeBase):
@@ -42,3 +45,32 @@ async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
     maker: async_sessionmaker[AsyncSession] = request.app.state.sessionmaker
     async with maker() as session:
         yield session
+
+
+# ---------------------------------------------------------------------------
+# Contexto de RLS (ADR-0016 §2): gravado no início de CADA transação da sessão,
+# com set_config(..., true), que some ao fim da transação (conexão volta limpa ao pool).
+_CTX_KEY = "sysordem_rls_ctx"
+_SET_CTX = text(
+    "SELECT set_config('app.user_id', :user_id, true), "
+    "set_config('app.tenant_id', :tenant_id, true)"
+)
+
+
+@event.listens_for(Session, "after_begin")
+def _apply_rls_context(
+    session: Session, transaction: SessionTransaction, connection: Connection
+) -> None:
+    ctx: dict[str, Any] | None = session.info.get(_CTX_KEY)
+    if ctx:
+        connection.execute(_SET_CTX, ctx)
+
+
+async def set_rls_context(
+    db: AsyncSession, user_id: uuid.UUID, tenant_id: uuid.UUID | None = None
+) -> None:
+    """Define quem é o usuário e qual a empresa ativa para as políticas de RLS."""
+    ctx = {"user_id": str(user_id), "tenant_id": str(tenant_id) if tenant_id else ""}
+    db.info[_CTX_KEY] = ctx
+    if db.in_transaction():  # transação já aberta: aplica agora também
+        await db.execute(_SET_CTX, ctx)
