@@ -213,7 +213,7 @@ def test_grade_invalida(cenario: Cenario, grade: dict[str, dict[str, Any]]) -> N
         [{"attribute_id": tam["id"], "value_ids": _ids(tam, "P") * 2}],  # valor repetido
     ]
     for g in casos:
-        _erro(bia.post(P, json={"name": "X", "price": "1.00", "grade": g}), 422, "grade_invalida")
+        _erro(bia.post(P, json={"name": "Xa", "price": "1.00", "grade": g}), 422, "grade_invalida")
     assert _ok(bia.get(P))["items"] == []
 
 
@@ -225,11 +225,11 @@ def test_grade_grande_demais(cenario: Cenario) -> None:
         {"attribute_id": muitos["id"], "value_ids": [v["id"] for v in muitos["values"]]},
         {"attribute_id": tres["id"], "value_ids": [v["id"] for v in tres["values"]]},
     ]
-    _erro(bia.post(P, json={"name": "X", "price": "1.00", "grade": g}), 422, "grade_grande_demais")
+    _erro(bia.post(P, json={"name": "Xa", "price": "1.00", "grade": g}), 422, "grade_grande_demais")
 
 
 def test_dinheiro_como_numero_e_recusado(cenario: Cenario) -> None:
-    _erro(cenario.bia.post(P, json={"name": "X", "price": 59.9}), 422, "dados_invalidos")
+    _erro(cenario.bia.post(P, json={"name": "Xa", "price": 59.9}), 422, "dados_invalidos")
 
 
 def test_acrescentar_tamanho(
@@ -354,10 +354,12 @@ def test_outra_empresa_nao_ve_nem_altera(
         "variante_nao_encontrada",
     )
     _erro(
-        dani.patch(f"{A}/{grade['tam']['id']}", json={"name": "X"}), 404, "atributo_nao_encontrado"
+        dani.patch(f"{A}/{grade['tam']['id']}", json={"name": "Xa"}),
+        404,
+        "atributo_nao_encontrado",
     )
     _erro(
-        dani.post(P, json={"name": "X", "price": "1.00", "category_id": _categoria(cenario)}),
+        dani.post(P, json={"name": "Xa", "price": "1.00", "category_id": _categoria(cenario)}),
         404,
         "categoria_nao_encontrada",
     )

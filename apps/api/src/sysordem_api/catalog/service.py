@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy import delete, exists, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from sysordem_api.audit import service as audit
 from sysordem_api.audit.service import Actor, AuditAction
@@ -830,15 +831,18 @@ async def list_products(
         query = query.where(Product.status == status)
     if q and q.strip():
         pattern = _like(q.strip())
+        # Alias: a consulta de fora já junta Variant; sem ele o EXISTS seria
+        # correlacionado por inteiro e ficaria sem FROM.
+        match = aliased(Variant)
         query = query.where(
             or_(
                 Product.name.ilike(pattern, escape="\\"),
                 exists().where(
-                    Variant.tenant_id == tenant_id,
-                    Variant.product_id == Product.id,
+                    match.tenant_id == tenant_id,
+                    match.product_id == Product.id,
                     or_(
-                        Variant.sku.ilike(pattern, escape="\\"),
-                        Variant.barcode.ilike(pattern, escape="\\"),
+                        match.sku.ilike(pattern, escape="\\"),
+                        match.barcode.ilike(pattern, escape="\\"),
                     ),
                 ),
             )
