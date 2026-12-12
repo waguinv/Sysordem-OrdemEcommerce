@@ -63,6 +63,18 @@ jobs:
         run: docker compose --env-file .env.example up -d --build --wait --wait-timeout 180 api
       - name: Prontidão responde 200
         run: curl -fsS http://127.0.0.1:8000/health/ready
+      - name: Worker sobe e roda a primeira rodada sem erro
+        run: |
+          docker compose --env-file .env.example up -d --build worker
+          for i in $(seq 1 30); do
+            docker compose --env-file .env.example logs worker | grep -q "worker no ar" && break
+            sleep 2
+          done
+          sleep 5
+          docker compose --env-file .env.example logs --no-color worker
+          test "$(docker compose --env-file .env.example ps --status running -q worker)" != ""
+          docker compose --env-file .env.example logs worker | grep -q "worker no ar"
+          ! docker compose --env-file .env.example logs worker | grep -E "falhou|Traceback"
       - name: Logs em caso de falha
         if: failure()
         run: docker compose --env-file .env.example logs --no-color

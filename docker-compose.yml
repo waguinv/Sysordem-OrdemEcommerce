@@ -1,6 +1,6 @@
 # Ambiente local. Uso:
 #   copie .env.example para .env (e troque as senhas)
-#   docker compose up --build                 -> api + postgres + redis
+#   docker compose up --build                 -> api + worker + postgres + redis
 #   docker compose --profile n8n up --build   -> inclui n8n em modo fila (main + worker)
 # O frontend (apps/web) entra aqui pela faixa B.
 # Portas publicadas só em 127.0.0.1: nada fica exposto na rede local.
@@ -64,6 +64,26 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # Worker (ADR-0024): mesma imagem e mesma credencial da API (sujeito ao RLS); roda as rotinas
+  # do sistema a cada minuto (vencimento de pedidos e reservas). Sem porta publicada.
+  worker:
+    build: ./apps/api
+    command: ["python", "-m", "sysordem_api.worker"]
+    environment:
+      API_ENV: local
+      API_DATABASE_URL: postgresql://sysordem_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      API_REDIS_URL: redis://redis:6379/0
+      API_WORKER_INTERVAL_S: "60"
+    # A imagem verifica a API na porta 8000; o worker não tem porta.
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    stop_grace_period: 30s
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
