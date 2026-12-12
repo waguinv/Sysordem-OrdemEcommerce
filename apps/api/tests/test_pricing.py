@@ -143,10 +143,10 @@ def test_item_a_granel_nao_conta_mas_recebe_atacado(
     _ligar_atacado(bia, ids)
     q = _calc(bia, (ids["1-P"], "5"), (ids["TECIDO"], "7.5"))
     assert q["wholesale"]["counted"] == "5" and q["wholesale"]["reached"] is False
-    assert _por_sku(q)["TECIDO"] == ("varejo", "30.00", "225.00")
+    assert _por_sku(q)["2"] == ("varejo", "30.00", "225.00")
     # Atingido o mínimo, o tecido também vai para o atacado; centavo arredonda meio para cima.
     q = _calc(bia, (ids["1-P"], "6"), (ids["TECIDO"], "0.333"))
-    assert _por_sku(q)["TECIDO"] == ("atacado", "25.00", "8.33")  # 8,325
+    assert _por_sku(q)["2"] == ("atacado", "25.00", "8.33")  # 8,325
     assert q["base_subtotal"] == "309.99"  # 300,00 + 9,99
 
 
