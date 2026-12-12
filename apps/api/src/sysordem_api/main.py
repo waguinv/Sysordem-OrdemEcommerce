@@ -17,6 +17,7 @@ from sysordem_api.config import Settings, get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
 from sysordem_api.orders.router import router as orders_router
 from sysordem_api.parties.router import router as parties_router
+from sysordem_api.payments import registry as payments_registry
 from sysordem_api.payments.router import router as payments_router
 from sysordem_api.pricing.router import router as pricing_router
 from sysordem_api.stock.router import router as stock_router
@@ -70,11 +71,15 @@ def create_app(
         app.state.engine = engine
         app.state.sessionmaker = make_sessionmaker(engine)
         app.state.redis = cache
+        app.state.payments = payments_registry.build(cfg)
         app.state.checks = {"postgres": check_db, "redis": check_redis, "rls": check_rls}
         app.state.ready_timeout_s = cfg.ready_timeout_s
         try:
             yield
         finally:
+            if app.state.payments is not None:
+                for provider in app.state.payments.providers.values():
+                    await provider.aclose()
             await cache.aclose()
             await engine.dispose()
 

@@ -31,6 +31,20 @@ class Settings(BaseSettings):
     login_max_failures_per_email: int = 5
     login_max_failures_per_ip: int = 20
 
+    # Pagamentos (ADR-0023). Sem a aplicação do Mercado Pago e a chave de cifra, as rotas de
+    # pagamento respondem 409 `pagamentos_indisponiveis` e o resto do sistema funciona.
+    mp_client_id: str | None = None
+    mp_client_secret: SecretStr | None = None
+    mp_webhook_secret: SecretStr | None = None
+    mp_redirect_uri: str | None = None
+    mp_api_url: str = "https://api.mercadopago.com"
+    mp_auth_url: str = "https://auth.mercadopago.com/authorization"
+    # Chave AES-256 dos tokens das lojas: 32 bytes em base64 (urlsafe). Nunca no Git.
+    payments_key: SecretStr | None = None
+    payments_key_id: str = "k1"
+    # Tela do painel para onde o navegador volta depois de autorizar no Mercado Pago.
+    payments_return_url: str = "http://localhost:3000/configuracoes/pagamentos"
+
     @model_validator(mode="after")
     def _cookie_coerente(self) -> Self:
         if self.cookie_name.startswith("__Host-") and not self.cookie_secure:

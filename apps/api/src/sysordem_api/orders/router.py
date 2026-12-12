@@ -30,6 +30,8 @@ from sysordem_api.orders.schemas import (
     OrderUpdate,
     StatusIn,
 )
+from sysordem_api.payments import service as payments
+from sysordem_api.payments.registry import RuntimeDep
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -322,10 +324,15 @@ async def avancar_pedido(order_id: UUID, body: StatusIn, ctx: Expedir, db: DbDep
         "Cancelar de novo devolve o pedido."
     ),
 )
-async def cancelar_pedido(order_id: UUID, body: CancelIn, ctx: Cancelar, db: DbDep) -> OrderOut:
+async def cancelar_pedido(
+    order_id: UUID, body: CancelIn, ctx: Cancelar, db: DbDep, runtime: RuntimeDep
+) -> OrderOut:
     try:
-        return await service.cancel_order(
+        out = await service.cancel_order(
             db, ctx.tenant_id, ctx.actor, order_id, body, show_document=_ve_documento(ctx)
         )
     except service.OrderError as e:
         raise _erro(e) from None
+    # Pedido pago pelo provedor: pede a devolução já (o que falhar fica para repetir).
+    await payments.push_refunds(db, runtime, ctx.tenant_id, order_id, ctx.actor)
+    return out

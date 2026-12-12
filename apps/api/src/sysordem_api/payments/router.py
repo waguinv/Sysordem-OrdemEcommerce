@@ -18,11 +18,14 @@ o segundo pela assinatura do provedor.
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from fastapi.responses import RedirectResponse
 
 from sysordem_api.auth.csrf import require_csrf_header
-from sysordem_api.auth.deps import DbDep
+from sysordem_api.auth.deps import DbDep, OptionalSessionDep, RedisDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.payments import service
+from sysordem_api.payments.registry import RuntimeDep
 from sysordem_api.payments.schemas import (
     ConnectIn,
     ConnectOut,
@@ -44,8 +47,31 @@ Cobrar = Annotated[TenantContext, Depends(require_permission(Permission.PEDIDOS_
 Devolver = Annotated[TenantContext, Depends(require_permission(Permission.PEDIDOS_CANCELAR))]
 ProviderPath = Annotated[str, Path(pattern=r"^[a-z0-9_]{2,20}$")]
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 _CSRF = [Depends(require_csrf_header)]
+
+_ERRORS = {
+    "pagamentos_indisponiveis": (409, "Pagamentos online ainda não estão disponíveis."),
+    "provedor_indisponivel": (422, "Este serviço de pagamento não está disponível."),
+    "conta_nao_conectada": (409, "Conecte um serviço de pagamento para cobrar online."),
+    "conta_expirada": (409, "A conexão com o serviço de pagamento venceu. Conecte de novo."),
+    "pedido_nao_encontrado": (404, "Pedido não encontrado."),
+    "pedido_nao_aguarda_pagamento": (409, "Este pedido não está aguardando pagamento."),
+    "pedido_vencido": (409, "O prazo de pagamento deste pedido venceu."),
+    "email_pagador_obrigatorio": (422, "Informe o e-mail de quem vai pagar."),
+    "provedor_fora_do_ar": (502, "O serviço de pagamento não respondeu. Tente de novo."),
+    "pagamento_nao_encontrado": (404, "Pagamento não encontrado."),
+    "pedido_nao_cancelado": (409, "Só dá para devolver o pagamento de pedido cancelado."),
+    "pagamento_nao_devolvivel": (409, "Este pagamento não pode ser devolvido."),
+    "pagamento_de_outra_conta": (
+        409,
+        "Este pagamento é de outra conta de recebimento; devolva pelo site do provedor.",
+    ),
+}
+
+
+def _erro(e: service.PaymentError) -> AppError:
+    status_code, message = _ERRORS.get(e.code, (409, "Não foi possível concluir."))
+    return AppError(status_code, e.code, message, e.details)
 
 
 # ---------- provedores e conta de recebimento ----------
@@ -61,8 +87,8 @@ _CSRF = [Depends(require_csrf_header)]
         "quando nenhum está disponível."
     ),
 )
-async def provedores(ctx: VerConta) -> list[ProviderOut]:
-    raise _NAO_IMPLEMENTADO
+async def provedores(ctx: VerConta, runtime: RuntimeDep) -> list[ProviderOut]:
+    return service.list_providers(runtime)
 
 
 @router.get(
@@ -72,8 +98,8 @@ async def provedores(ctx: VerConta) -> list[ProviderOut]:
     summary="Conta de recebimento da loja",
     description="Exige `pagamentos.ver`. Nunca devolve tokens.",
 )
-async def ver_conta(ctx: VerConta, db: DbDep) -> PaymentAccountOut:
-    raise _NAO_IMPLEMENTADO
+async def ver_conta(ctx: VerConta, db: DbDep, runtime: RuntimeDep) -> PaymentAccountOut:
+    return await service.get_account(db, runtime, ctx.tenant_id)
 
 
 @router.post(
@@ -92,8 +118,15 @@ async def ver_conta(ctx: VerConta, db: DbDep) -> PaymentAccountOut:
         "não está na lista."
     ),
 )
-async def conectar(body: ConnectIn, ctx: Configurar, db: DbDep) -> ConnectOut:
-    raise _NAO_IMPLEMENTADO
+async def conectar(
+    body: ConnectIn, ctx: Configurar, runtime: RuntimeDep, redis: RedisDep
+) -> ConnectOut:
+    try:
+        return await service.start_connect(
+            runtime, redis, ctx.tenant_id, ctx.user.id, body.provider
+        )
+    except service.PaymentError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -112,11 +145,25 @@ async def retorno_provedor(
     provider: ProviderPath,
     request: Request,
     db: DbDep,
+    runtime: RuntimeDep,
+    redis: RedisDep,
+    current: OptionalSessionDep,
     code: Annotated[str | None, Query(max_length=500)] = None,
     state: Annotated[str | None, Query(max_length=200)] = None,
     error: Annotated[str | None, Query(max_length=200)] = None,
-) -> None:
-    raise _NAO_IMPLEMENTADO
+) -> RedirectResponse:
+    url = await service.finish_connect(
+        db,
+        runtime,
+        redis,
+        provider,
+        current.user.id if current else None,
+        code=code,
+        state=state,
+        error=error,
+        request_id=getattr(request.state, "request_id", None),
+    )
+    return RedirectResponse(url, status_code=303)
 
 
 @router.delete(
@@ -132,7 +179,7 @@ async def retorno_provedor(
     ),
 )
 async def desconectar(ctx: Configurar, db: DbDep) -> None:
-    raise _NAO_IMPLEMENTADO
+    await service.disconnect(db, ctx.tenant_id, ctx.actor)
 
 
 # ---------- cobranças do pedido ----------
@@ -158,8 +205,23 @@ async def desconectar(ctx: Configurar, db: DbDep) -> None:
         "`provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo)."
     ),
 )
-async def gerar_cobranca(order_id: UUID, body: PaymentCreate, ctx: Cobrar, db: DbDep) -> PaymentOut:
-    raise _NAO_IMPLEMENTADO
+async def gerar_cobranca(
+    order_id: UUID,
+    body: PaymentCreate,
+    ctx: Cobrar,
+    db: DbDep,
+    runtime: RuntimeDep,
+    response: Response,
+) -> PaymentOut:
+    try:
+        out, created = await service.create_charge(
+            db, runtime, ctx.tenant_id, ctx.actor, order_id, body
+        )
+    except service.PaymentError as e:
+        raise _erro(e) from None
+    if not created:
+        response.status_code = 200
+    return out
 
 
 @router.get(
@@ -170,7 +232,10 @@ async def gerar_cobranca(order_id: UUID, body: PaymentCreate, ctx: Cobrar, db: D
     description="Exige `pedidos.ver`. Mais recentes primeiro. 404 `pedido_nao_encontrado`.",
 )
 async def listar_cobrancas(order_id: UUID, ctx: VerPedido, db: DbDep) -> list[PaymentOut]:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_charges(db, ctx.tenant_id, order_id)
+    except service.PaymentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -183,14 +248,26 @@ async def listar_cobrancas(order_id: UUID, ctx: VerPedido, db: DbDep) -> list[Pa
         "Exige `pedidos.cancelar` e motivo. Só para pedido `cancelado` com pagamento "
         "`aprovado` ou `estorno_solicitado` (devolução que falhou antes): pede a devolução total "
         "ao provedor. Cancelar um pedido pago já pede a devolução sozinho; esta rota é para "
-        "repetir. 404 `pagamento_nao_encontrado`; 409 `pedido_nao_cancelado` ou "
-        "`pagamento_nao_devolvivel`; 502 `provedor_fora_do_ar` (fica `estorno_solicitado`)."
+        "repetir. 404 `pagamento_nao_encontrado`; 409 `pedido_nao_cancelado`, "
+        "`pagamento_nao_devolvivel`, `conta_expirada` ou `pagamento_de_outra_conta` (a loja "
+        "trocou de conta: devolver pelo site do provedor); 502 `provedor_fora_do_ar` (fica "
+        "`estorno_solicitado`)."
     ),
 )
 async def devolver(
-    order_id: UUID, payment_id: UUID, body: RefundIn, ctx: Devolver, db: DbDep
+    order_id: UUID,
+    payment_id: UUID,
+    body: RefundIn,
+    ctx: Devolver,
+    db: DbDep,
+    runtime: RuntimeDep,
 ) -> PaymentOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.refund_charge(
+            db, runtime, ctx.tenant_id, ctx.actor, order_id, payment_id, body.reason
+        )
+    except service.PaymentError as e:
+        raise _erro(e) from None
 
 
 # ---------- webhook ----------
@@ -218,6 +295,17 @@ async def webhook(
     provider: ProviderPath,
     request: Request,
     db: DbDep,
+    runtime: RuntimeDep,
     data_id: Annotated[str | None, Query(alias="data.id", max_length=100)] = None,
-) -> None:
-    raise _NAO_IMPLEMENTADO
+) -> Response:
+    status_code = await service.handle_webhook(
+        db,
+        runtime,
+        provider,
+        x_signature=request.headers.get("x-signature", ""),
+        x_request_id=request.headers.get("x-request-id", "")[:100],
+        data_id=data_id or "",
+        body=await request.body(),
+        request_id=getattr(request.state, "request_id", None),
+    )
+    return Response(status_code=status_code)

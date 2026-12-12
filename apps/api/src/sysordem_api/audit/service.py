@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sysordem_api.audit.models import AuditEntry
 
-Origin = Literal["api", "cli", "worker"]
+Origin = Literal["api", "cli", "worker", "webhook"]
 
 
 class AuditAction(StrEnum):
@@ -46,6 +46,10 @@ class AuditAction(StrEnum):
     PEDIDO_AVANCADO = "pedido.avancado"
     PEDIDO_CANCELADO = "pedido.cancelado"
     PEDIDOS_CONFIG_ALTERADA = "pedidos.configuracao_alterada"
+    PAGAMENTO_CONTA_CONECTADA = "pagamento.conta_conectada"
+    PAGAMENTO_CONTA_DESCONECTADA = "pagamento.conta_desconectada"
+    PAGAMENTO_COBRANCA_CRIADA = "pagamento.cobranca_criada"
+    PAGAMENTO_ATUALIZADO = "pagamento.atualizado"
 
 
 @dataclass(frozen=True)

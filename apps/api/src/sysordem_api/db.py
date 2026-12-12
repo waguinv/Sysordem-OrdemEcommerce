@@ -67,10 +67,15 @@ def _apply_rls_context(
 
 
 async def set_rls_context(
-    db: AsyncSession, user_id: uuid.UUID, tenant_id: uuid.UUID | None = None
+    db: AsyncSession, user_id: uuid.UUID | None, tenant_id: uuid.UUID | None = None
 ) -> None:
-    """Define quem é o usuário e qual a empresa ativa para as políticas de RLS."""
-    ctx = {"user_id": str(user_id), "tenant_id": str(tenant_id) if tenant_id else ""}
+    """Define quem é o usuário e qual a empresa ativa para as políticas de RLS.
+
+    Sem usuário só para o sistema (webhook conferido), sempre com a empresa já confirmada."""
+    ctx = {
+        "user_id": str(user_id) if user_id else "",
+        "tenant_id": str(tenant_id) if tenant_id else "",
+    }
     db.info[_CTX_KEY] = ctx
     if db.in_transaction():  # transação já aberta: aplica agora também
         await db.execute(_SET_CTX, ctx)

@@ -55,6 +55,7 @@ from sysordem_api.orders.schemas import (
 )
 from sysordem_api.parties.documents import mask_cpf
 from sysordem_api.parties.models import Customer, CustomerAddress
+from sysordem_api.payments import ledger as payments
 from sysordem_api.pricing.schemas import QuoteIn, QuoteItemIn, QuoteOut, WholesaleStatus
 from sysordem_api.pricing.service import PricingError, money, quote
 from sysordem_api.stock import service as stock
@@ -67,6 +68,8 @@ DEFAULT_MINUTES_ONLINE = 30
 DEFAULT_MINUTES_MANUAL = 24 * 60
 ONLINE_CHANNELS = frozenset({"loja"})
 EXPIRED_REASON = "Prazo de pagamento vencido"
+# Ações que o sistema faz sozinho (vencimento), sem usuário.
+SYSTEM = Actor(user_id=None, origin="worker")
 SOURCE_TYPE = "pedido"
 
 # Estados em que a anonimização do cliente espera (há endereço de entrega em uso).
@@ -368,6 +371,7 @@ async def _expire(db: AsyncSession, order: Order, now: datetime) -> bool:
     if order.reservation_id is not None:
         await stock.release(db, order.tenant_id, order.reservation_id)
     _event(db, order, "cancelado", None, EXPIRED_REASON)
+    await payments.order_cancelled(db, order.tenant_id, order.id, expired=True, actor=SYSTEM)
     return True
 
 
@@ -405,7 +409,7 @@ async def _lock(db: AsyncSession, tenant_id: uuid.UUID, order_id: uuid.UUID) -> 
     return order
 
 
-async def _lock_fresh(db: AsyncSession, tenant_id: uuid.UUID, order_id: uuid.UUID) -> Order:
+async def lock_fresh(db: AsyncSession, tenant_id: uuid.UUID, order_id: uuid.UUID) -> Order:
     """Trava e aplica o vencimento. Se venceu, grava o cancelamento já (sobrevive ao erro que
     a ação devolver em seguida) e devolve o pedido travado de novo."""
     order = await _lock(db, tenant_id, order_id)
@@ -828,7 +832,7 @@ async def update_order(
     *,
     show_document: bool,
 ) -> OrderOut:
-    order = await _lock_fresh(db, tenant_id, order_id)
+    order = await lock_fresh(db, tenant_id, order_id)
     if order.status != "rascunho":
         raise OrderError("pedido_fechado")
     fields = body.model_fields_set
@@ -863,7 +867,7 @@ async def close_order(
     permissions: frozenset[Permission],
     order_id: uuid.UUID,
 ) -> OrderOut:
-    order = await _lock_fresh(db, tenant_id, order_id)
+    order = await lock_fresh(db, tenant_id, order_id)
     if order.status == "rascunho":
         await _close(db, order, actor, permissions)
         await db.commit()
@@ -887,20 +891,40 @@ async def confirm_order(
         raise OrderError("pedido_vencido")
     if order.status in AFTER_PAYMENT:
         return await _out(db, order, show_document)
+    await confirm_locked(db, order, actor, body.payment_method, body.note)
+    await db.commit()
+    return await _out(db, order, show_document)
+
+
+async def confirm_locked(
+    db: AsyncSession, order: Order, actor: Actor, payment_method: str, note: str | None
+) -> None:
+    """Confirma o pedido já travado e em dia (venda no estoque, evento, auditoria). Sem
+    commit. Usado à mão (rota) e pelo Pix conferido no provedor (webhook)."""
     if order.status not in states.CONFIRM or order.reservation_id is None:
         raise OrderError("transicao_invalida", {"status": order.status})
     try:
-        await stock.confirm(db, tenant_id, order.reservation_id, actor=actor)
+        await stock.confirm(db, order.tenant_id, order.reservation_id, actor=actor)
     except stock.StockError as e:
         raise OrderError(e.code, e.details) from None
-    order.payment_method = body.payment_method
-    order.payment_note = body.note
+    order.payment_method = payment_method
+    order.payment_note = note
     _event(db, order, states.CONFIRM[order.status], actor.user_id)
-    _audit(
-        db, order, actor, AuditAction.PEDIDO_CONFIRMADO, {"forma_pagamento": body.payment_method}
-    )
-    await db.commit()
-    return await _out(db, order, show_document)
+    _audit(db, order, actor, AuditAction.PEDIDO_CONFIRMADO, {"forma_pagamento": payment_method})
+
+
+async def cancel_unpaid_by_system(
+    db: AsyncSession, order: Order, actor: Actor, reason: str
+) -> None:
+    """Cancela pelo sistema um pedido travado que ainda aguarda pagamento (ex.: Pix pago sem
+    estoque para confirmar). Sem commit."""
+    if order.status != "aguardando_pagamento":
+        return
+    if order.reservation_id is not None:
+        await stock.release(db, order.tenant_id, order.reservation_id)
+    _event(db, order, "cancelado", None, reason)
+    _audit(db, order, actor, AuditAction.PEDIDO_CANCELADO, {"de": "aguardando_pagamento"}, reason)
+    await payments.order_cancelled(db, order.tenant_id, order.id, expired=False, actor=actor)
 
 
 async def advance_order(
@@ -912,7 +936,7 @@ async def advance_order(
     *,
     show_document: bool,
 ) -> OrderOut:
-    order = await _lock_fresh(db, tenant_id, order_id)
+    order = await lock_fresh(db, tenant_id, order_id)
     if order.status != body.to:
         if not states.can_advance(order.status, body.to, order.delivery_method):
             raise OrderError("transicao_invalida", {"status": order.status})
@@ -932,7 +956,7 @@ async def cancel_order(
     *,
     show_document: bool,
 ) -> OrderOut:
-    order = await _lock_fresh(db, tenant_id, order_id)
+    order = await lock_fresh(db, tenant_id, order_id)
     if order.status != "cancelado":
         if not states.can_cancel(order.status):
             raise OrderError("transicao_invalida", {"status": order.status})
@@ -946,5 +970,6 @@ async def cancel_order(
                 )
         _event(db, order, "cancelado", actor.user_id, body.reason)
         _audit(db, order, actor, AuditAction.PEDIDO_CANCELADO, {"de": before}, body.reason)
+        await payments.order_cancelled(db, tenant_id, order.id, expired=False, actor=actor)
         await db.commit()
     return await _out(db, order, show_document)
