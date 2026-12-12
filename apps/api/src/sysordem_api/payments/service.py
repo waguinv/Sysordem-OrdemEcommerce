@@ -589,6 +589,7 @@ async def handle_webhook(
     x_request_id: str,
     data_id: str,
     body: bytes,
+    request_id: str | None,
 ) -> int:
     """Devolve o status HTTP: 401 assinatura, 502 provedor fora (ele reenvia), senão 200."""
     provider = runtime.get(provider_name) if runtime else None
@@ -611,7 +612,9 @@ async def handle_webhook(
         return 200
     tenant_id, order_id = found
     await set_rls_context(db, None, tenant_id)
-    actor = Actor(user_id=None, origin="webhook", request_id=x_request_id[:64])
+    # Auditoria com o id da requisição da API (como no resto do sistema); o id do aviso do
+    # provedor fica em `payment_webhook_events`.
+    actor = Actor(user_id=None, origin="webhook", request_id=request_id)
     try:
         conn = await _connection(db, runtime, tenant_id)
     except PaymentError as e:

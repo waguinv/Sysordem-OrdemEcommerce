@@ -306,5 +306,6 @@ async def webhook(
         x_request_id=request.headers.get("x-request-id", "")[:100],
         data_id=data_id or "",
         body=await request.body(),
+        request_id=getattr(request.state, "request_id", None),
     )
     return Response(status_code=status_code)
