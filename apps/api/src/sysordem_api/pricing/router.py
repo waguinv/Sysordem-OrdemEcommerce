@@ -203,6 +203,8 @@ async def gravar_precos(
     ),
 )
 async def calcular(body: QuoteIn, ctx: Ver, db: DbDep) -> QuoteOut:
+    if body.customer_id is not None:  # CUS-001, parte 2
+        raise AppError(501, "nao_implementado", "Ainda não implementado.")
     try:
         return await service.quote(db, ctx.tenant_id, body)
     except service.PricingError as e:
