@@ -8408,7 +8408,7 @@
     },
     "/api/v1/orders/{order_id}/payments/{payment_id}/refund": {
       "post": {
-        "description": "Exige `pedidos.cancelar` e motivo. Só para pedido `cancelado` com pagamento `aprovado` ou `estorno_solicitado` (devolução que falhou antes): pede a devolução total ao provedor. Cancelar um pedido pago já pede a devolução sozinho; esta rota é para repetir. 404 `pagamento_nao_encontrado`; 409 `pedido_nao_cancelado` ou `pagamento_nao_devolvivel`; 502 `provedor_fora_do_ar` (fica `estorno_solicitado`).",
+        "description": "Exige `pedidos.cancelar` e motivo. Só para pedido `cancelado` com pagamento `aprovado` ou `estorno_solicitado` (devolução que falhou antes): pede a devolução total ao provedor. Cancelar um pedido pago já pede a devolução sozinho; esta rota é para repetir. 404 `pagamento_nao_encontrado`; 409 `pedido_nao_cancelado`, `pagamento_nao_devolvivel`, `conta_expirada` ou `pagamento_de_outra_conta` (a loja trocou de conta: devolver pelo site do provedor); 502 `provedor_fora_do_ar` (fica `estorno_solicitado`).",
         "operationId": "pagamentos_devolver",
         "parameters": [
           {

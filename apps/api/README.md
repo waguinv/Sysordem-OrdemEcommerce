@@ -98,6 +98,16 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Número** sequencial por empresa (`order_settings.last_number`, travado na transação). `POST /orders` exige `Idempotency-Key`.
 - CHECKs no banco: conta do total, cópia completa dos itens, pedido fechado com reserva, pago com forma de pagamento.
 
+## Pagamentos (PAY-001, ADR-0023)
+- **Cada loja escolhe o provedor** que recebe o dinheiro. Os provedores ficam em `payments/registry.py` (só aparecem os que a plataforma configurou); a interface única está em `payments/provider.py`. Mercado Pago (`payments/mercadopago.py`, API de Orders) é o primeiro e, por ora, só faz Pix.
+- **Provedor novo** (Asaas, Pagar.me, Efí, Stripe…): escrever o adaptador com a interface, acrescentá-lo em `make_providers`, liberar o nome nos CHECKs de `payments`/`payment_accounts` (migração nova) e escrever os testes do adaptador com HTTP simulado. Rotas e tabelas não mudam.
+- **Conectar** é em 1 clique (OAuth com PKCE): `POST /payments/account/connect` devolve o endereço do provedor; a volta em `/payments/{provider}/callback` confere o `state` (Redis, 10 min, uso único) e a sessão, e grava os tokens **cifrados** (AES-256-GCM, chave `API_PAYMENTS_KEY`, amarrados à empresa e ao campo). Só o dono conecta.
+- **Cobrança Pix** do pedido (`POST /orders/{id}/payments`): uma pendente por pedido (índice único), valor = total, vence com o pedido. Cada cobrança guarda o provedor e a conta que a criou (`account_ref`).
+- **Webhook** `/webhooks/{provider}`: assinatura conferida (janela de 5 min), repetição ignorada (`payment_webhook_events`), e a cobrança é **consultada no provedor** antes de confirmar o pedido. Sem empresa no contexto, o webhook acha a cobrança pela política de RLS `consulta_webhook` (só a linha avisada).
+- **Cancelar pedido pago** marca a cobrança `estorno_solicitado` na mesma transação e pede a devolução depois do commit; se falhar, `POST /orders/{id}/payments/{pid}/refund` repete. Pago depois de cancelado: devolve sozinho.
+- **Variáveis** (sem elas, pagamentos ficam indisponíveis e o resto funciona): `API_PAYMENTS_KEY` (32 bytes em base64, gerar com `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`), `API_PAYMENTS_RETURN_URL` (tela do painel), `API_MP_CLIENT_ID`, `API_MP_CLIENT_SECRET`, `API_MP_WEBHOOK_SECRET`, `API_MP_REDIRECT_URI` (`https://<api>/api/v1/payments/mercadopago/callback`, igual ao cadastrado no Mercado Pago).
+- **Não testado no sandbox do Mercado Pago ainda** (ADR-0009): depende de a SysOrdem criar a aplicação de teste. Os testes usam um provedor falso com os formatos da documentação.
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`

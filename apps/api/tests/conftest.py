@@ -41,6 +41,8 @@ def make_settings(**overrides: object) -> Settings:
         "cookie_secure": False,
         "cookie_name": COOKIE,
         "database_url": app_url(),
+        # Chave de teste da cifra dos tokens de pagamento (nunca usada fora dos testes).
+        "payments_key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
     }
     return Settings(**(base | overrides))  # type: ignore[arg-type]
 
@@ -78,7 +80,7 @@ def _limpa_estado(request: pytest.FixtureRequest) -> None:
     s: Settings = request.getfixturevalue("settings")
     engine: Engine = request.getfixturevalue("sync_engine")
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE users, tenants CASCADE"))
+        conn.execute(text("TRUNCATE users, tenants, payment_webhook_events CASCADE"))
     redis_sync.from_url(s.redis_url.get_secret_value()).flushdb()
 
 
