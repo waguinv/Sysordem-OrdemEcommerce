@@ -125,7 +125,12 @@ def produto(cenario: Cenario) -> str:
     vid: str = p["variants"][0]["id"]
     entrada = {"type": "entrada", "items": [{"variant_id": vid, "quantity": "10"}]}
     _ok(
-        bia.post("/api/v1/stock/movements", json=entrada, headers={"Idempotency-Key": "carga"}), 201
+        bia.post(
+            "/api/v1/stock/movements",
+            json=entrada,
+            headers={"Idempotency-Key": "carga-inicial-pagamentos"},
+        ),
+        201,
     )
     return vid
 
