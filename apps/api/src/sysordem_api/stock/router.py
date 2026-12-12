@@ -1,4 +1,4 @@
-"""Rotas do estoque (INV-001, ADR-0019). Contrato publicado; respondem 501 até a parte 2.
+"""Rotas do estoque (INV-001, ADR-0019).
 
 Permissões: `estoque.ver` para ler; `estoque.entrada` para lançar entrada; `estoque.ajustar`
 para saída manual, ajuste por contagem e estorno; `custos.ver` para enviar ou ver custo.
@@ -13,8 +13,10 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.stock import service
 from sysordem_api.stock.schemas import (
     BalancePage,
+    EntryCreate,
     MovementCreate,
     MovementOut,
     MovementPage,
@@ -22,7 +24,7 @@ from sysordem_api.stock.schemas import (
     ReverseIn,
     WarehouseOut,
 )
-from sysordem_api.tenants.deps import TenantContext, require_permission
+from sysordem_api.tenants.deps import SEM_PERMISSAO, TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
 router = APIRouter(tags=["estoque"])
@@ -45,7 +47,31 @@ IdempotencyKey = Annotated[
     ),
 ]
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+_ERRORS = {
+    "deposito_nao_encontrado": (404, "Depósito não encontrado."),
+    "variante_nao_encontrada": (404, "Item não encontrado no catálogo."),
+    "movimento_nao_encontrado": (404, "Movimento não encontrado."),
+    "saldo_insuficiente": (409, "Não há estoque disponível suficiente."),
+    "chave_idempotencia_reutilizada": (
+        409,
+        "Essa chave já foi usada em outro lançamento. Gere uma nova.",
+    ),
+    "movimento_ja_estornado": (409, "Esse movimento já foi estornado."),
+    "movimento_nao_estornavel": (409, "Esse tipo de movimento não se estorna por aqui."),
+    "quantidade_fracionada": (422, "Esse item é contado em peças: use número inteiro."),
+    "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
+}
+
+
+def _erro(e: service.StockError) -> AppError:
+    status_code, message = _ERRORS[e.code]
+    return AppError(status_code, e.code, message, e.details)
+
+
+def _show_cost(ctx: TenantContext) -> bool:
+    return Permission.CUSTOS_VER in ctx.permissions
+
+
 _CSRF = [Depends(require_csrf_header)]
 _LER = error_responses(401, 403, 409, 422)
 
@@ -58,7 +84,7 @@ _LER = error_responses(401, 403, 409, 422)
     description="Exige `estoque.ver`. No MVP há um só, o *Principal*, criado automaticamente.",
 )
 async def listar_depositos(ctx: Ver, db: DbDep) -> list[WarehouseOut]:
-    raise _NAO_IMPLEMENTADO
+    return await service.list_warehouses(db, ctx.tenant_id)
 
 
 @router.get(
@@ -84,7 +110,19 @@ async def listar_saldos(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: Annotated[str | None, Query(max_length=500)] = None,
 ) -> BalancePage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_balances(
+            db,
+            ctx.tenant_id,
+            q=q,
+            product_id=product_id,
+            warehouse_id=warehouse_id,
+            only_available=only_available,
+            limit=limit,
+            cursor=cursor,
+        )
+    except service.StockError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -119,7 +157,26 @@ async def lancar_movimento(
     response: Response,
     idempotency_key: IdempotencyKey,
 ) -> MovementOut:
-    raise _NAO_IMPLEMENTADO
+    perms = ctx.permissions
+    if not isinstance(body, EntryCreate) and Permission.ESTOQUE_AJUSTAR not in perms:
+        raise SEM_PERMISSAO
+    if isinstance(body, EntryCreate) and Permission.CUSTOS_VER not in perms:
+        if any(i.unit_cost is not None for i in body.items):
+            raise SEM_PERMISSAO
+    try:
+        movement, created = await service.create_movement(
+            db,
+            ctx.tenant_id,
+            body,
+            actor=ctx.actor,
+            idempotency_key=idempotency_key,
+            show_cost=_show_cost(ctx),
+        )
+    except service.StockError as e:
+        raise _erro(e) from None
+    if not created:
+        response.status_code = 200
+    return movement
 
 
 @router.get(
@@ -137,7 +194,12 @@ async def listar_movimentos(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: Annotated[str | None, Query(max_length=500)] = None,
 ) -> MovementPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_movements(
+            db, ctx.tenant_id, variant_id=variant_id, type_=type, limit=limit, cursor=cursor
+        )
+    except service.StockError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -150,7 +212,10 @@ async def listar_movimentos(
     ),
 )
 async def ver_movimento(movement_id: UUID, ctx: Ver, db: DbDep) -> MovementOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_movement(db, ctx.tenant_id, movement_id, show_cost=_show_cost(ctx))
+    except service.StockError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -171,4 +236,14 @@ async def ver_movimento(movement_id: UUID, ctx: Ver, db: DbDep) -> MovementOut:
 async def estornar_movimento(
     movement_id: UUID, body: ReverseIn, ctx: Ajustar, db: DbDep
 ) -> MovementOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.reverse_movement(
+            db,
+            ctx.tenant_id,
+            movement_id,
+            reason=body.reason,
+            actor=ctx.actor,
+            show_cost=_show_cost(ctx),
+        )
+    except service.StockError as e:
+        raise _erro(e) from None
