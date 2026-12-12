@@ -25,6 +25,10 @@ class AuditAction(StrEnum):
     MEMBRO_PAPEL_ALTERADO = "membro.papel_alterado"
     MEMBRO_REMOVIDO = "membro.removido"
     MEMBRO_SAIU = "membro.saiu"
+    PRODUTO_CRIADO = "produto.criado"
+    PRODUTO_ALTERADO = "produto.alterado"
+    VARIANTES_CRIADAS = "produto.variantes_criadas"
+    VARIANTE_ALTERADA = "variante.alterada"
 
 
 @dataclass(frozen=True)

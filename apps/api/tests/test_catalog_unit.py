@@ -101,3 +101,37 @@ def test_modelo_vestuario_consistente() -> None:
     assert v.attributes[1].values[0].value == "34"
     assert all(x.swatch for x in v.attributes[2].values)
     assert len(set(c.casefold() for c in v.categories)) == len(v.categories)
+
+
+# ---------- funções puras do serviço ----------
+
+
+def test_trecho_do_sku() -> None:
+    from sysordem_api.catalog.service import sku_part
+
+    assert sku_part("Azul-marinho") == "AZULMARI"
+    assert sku_part("Açaí") == "ACAI"
+    assert sku_part("GG") == "GG"
+    assert sku_part("★") == ""
+
+
+def test_chave_da_combinacao_independe_da_ordem() -> None:
+    import uuid
+
+    from sysordem_api.catalog.service import option_key
+
+    a, b = uuid.uuid4(), uuid.uuid4()
+    assert option_key([a, b]) == option_key([b, a])
+    assert option_key([]) == ""
+
+
+def test_cursor_ida_e_volta_e_lixo() -> None:
+    import uuid
+
+    from sysordem_api.catalog.service import CatalogError, _decode_cursor, _encode_cursor
+
+    pid = uuid.uuid4()
+    assert _decode_cursor(_encode_cursor("calça reta", pid)) == ("calça reta", pid)
+    for lixo in ("lixo", "", "W10", "eyJ4IjoxfQ"):
+        with pytest.raises(CatalogError, match="cursor_invalido"):
+            _decode_cursor(lixo)

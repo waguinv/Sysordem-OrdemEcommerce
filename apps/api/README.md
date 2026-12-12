@@ -51,6 +51,16 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Ação nova: acrescente em `AuditAction`, no formato `<entidade>.<fato no particípio>` (ex.: `estoque.ajustado`).
 - Hoje são auditados: empresa criada e renomeada; papel de membro alterado; membro removido; membro saiu.
 
+## Catálogo (CAT-001, ADR-0018)
+- Tabelas: `catalog_attributes`, `catalog_attribute_values`, `catalog_categories`, `products`, `product_attributes`, `product_variants`, `product_variant_values` — todas com RLS.
+- **FKs compostas `(tenant_id, id)`:** a checagem de FK do Postgres ignora o RLS; só a FK composta impede uma variante de apontar para valor ou categoria de outra empresa. Tabela nova que referencia o catálogo deve seguir o mesmo padrão.
+- **Todo produto tem ao menos uma variante.** Estoque, preço e código de barras sempre por `product_variants.id`.
+- **Código do produto** sequencial por empresa (trava a linha da empresa ao criar). **SKU** automático `<código>-<valor>-<valor>`; se já existir, ganha `-2`, `-3`…
+- **Modelos de segmento** em `src/sysordem_api/catalog/templates.py`; aplicar copia para a empresa e é repetível.
+- **Dinheiro** entra e sai como string decimal (`"59.90"`); número JSON é recusado com 422.
+- Permissões: `catalogo.ver` (todos), `catalogo.editar` e `custos.ver` (dono e administrador). Sem `custos.ver`, `cost` vem `null`.
+- Auditados: produto criado/alterado, variantes criadas, variante alterada (preço, custo, SKU, código de barras, situação).
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`

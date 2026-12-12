@@ -1,4 +1,4 @@
-"""Rotas do catálogo (CAT-001, ADR-0018). Contrato publicado; respondem 501 até a parte 2.
+"""Rotas do catálogo (CAT-001, ADR-0018).
 
 Permissões: `catalogo.ver` para ler, `catalogo.editar` para alterar, `custos.ver` para ver custo.
 """
@@ -9,6 +9,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from sysordem_api.auth.csrf import require_csrf_header
+from sysordem_api.auth.deps import DbDep
+from sysordem_api.catalog import service
 from sysordem_api.catalog.schemas import (
     AttributeCreate,
     AttributeOut,
@@ -17,22 +19,61 @@ from sysordem_api.catalog.schemas import (
     AttributeValueUpdate,
     CategoryIn,
     CategoryOut,
+    GradeSelection,
     ProductCreate,
     ProductOut,
     ProductPage,
     ProductUpdate,
     SegmentApplyOut,
+    SegmentTemplateAttributeOut,
     SegmentTemplateOut,
     Status,
     VariantOut,
     VariantsAdd,
     VariantUpdate,
 )
+from sysordem_api.catalog.templates import TEMPLATES
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.tenants.deps import TenantContext, require_permission
+from sysordem_api.tenants.permissions import Permission
 
 router = APIRouter(tags=["catalogo"])
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+Ver = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_VER))]
+Editar = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_EDITAR))]
+
+_ERRORS = {
+    "atributo_nao_encontrado": (404, "Atributo não encontrado."),
+    "valor_nao_encontrado": (404, "Valor não encontrado."),
+    "categoria_nao_encontrada": (404, "Categoria não encontrada."),
+    "produto_nao_encontrado": (404, "Produto não encontrado."),
+    "variante_nao_encontrada": (404, "Variante não encontrada."),
+    "modelo_nao_encontrado": (404, "Modelo de segmento não encontrado."),
+    "atributo_ja_existe": (409, "Já existe um atributo com esse nome."),
+    "valor_ja_existe": (409, "Esse valor já existe no atributo."),
+    "categoria_ja_existe": (409, "Já existe uma categoria com esse nome."),
+    "valor_em_uso": (409, "Esse valor é usado por produtos e não pode ser apagado."),
+    "sku_em_uso": (409, "Esse SKU já é usado por outro item."),
+    "codigo_barras_em_uso": (409, "Esse código de barras já é usado por outro item."),
+    "grade_invalida": (422, "A grade tem atributo ou valor inválido."),
+    "grade_grande_demais": (422, "A grade passa de 200 combinações."),
+    "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
+}
+
+
+def _erro(e: service.CatalogError) -> AppError:
+    status_code, message = _ERRORS[e.code]
+    return AppError(status_code, e.code, message)
+
+
+def _show_cost(ctx: TenantContext) -> bool:
+    return Permission.CUSTOS_VER in ctx.permissions
+
+
+def _grade(items: list[GradeSelection]) -> list[tuple[UUID, list[UUID]]]:
+    return [(g.attribute_id, list(g.value_ids)) for g in items]
+
+
 _CSRF = [Depends(require_csrf_header)]
 _LER = error_responses(401, 403, 409)
 _EDITAR = error_responses(401, 403, 404, 409, 422)
@@ -48,8 +89,8 @@ _EDITAR = error_responses(401, 403, 404, 409, 422)
     summary="Atributos de grade da empresa (Tamanho, Cor...)",
     description="Exige `catalogo.ver`. Ordenados por nome; valores na ordem da grade.",
 )
-async def listar_atributos() -> list[AttributeOut]:
-    raise _NAO_IMPLEMENTADO
+async def listar_atributos(ctx: Ver, db: DbDep) -> list[AttributeOut]:
+    return await service.list_attributes(db, ctx.tenant_id)
 
 
 @router.post(
@@ -62,8 +103,12 @@ async def listar_atributos() -> list[AttributeOut]:
     description="Exige `catalogo.editar`. 409 `atributo_ja_existe` (nome igual, sem diferenciar "
     "maiúsculas).",
 )
-async def criar_atributo(body: AttributeCreate) -> AttributeOut:
-    raise _NAO_IMPLEMENTADO
+async def criar_atributo(body: AttributeCreate, ctx: Editar, db: DbDep) -> AttributeOut:
+    values = [(v.value, v.swatch) for v in body.values]
+    try:
+        return await service.create_attribute(db, ctx.tenant_id, body.name, values)
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -74,8 +119,13 @@ async def criar_atributo(body: AttributeCreate) -> AttributeOut:
     summary="Renomear atributo",
     description="Exige `catalogo.editar`. 404 `atributo_nao_encontrado`; 409 `atributo_ja_existe`.",
 )
-async def renomear_atributo(attribute_id: UUID, body: AttributeUpdate) -> AttributeOut:
-    raise _NAO_IMPLEMENTADO
+async def renomear_atributo(
+    attribute_id: UUID, body: AttributeUpdate, ctx: Editar, db: DbDep
+) -> AttributeOut:
+    try:
+        return await service.rename_attribute(db, ctx.tenant_id, attribute_id, body.name)
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -86,8 +136,14 @@ async def renomear_atributo(attribute_id: UUID, body: AttributeUpdate) -> Attrib
     summary="Acrescentar valores ao fim da grade do atributo",
     description="Exige `catalogo.editar`. 409 `valor_ja_existe`.",
 )
-async def acrescentar_valores(attribute_id: UUID, body: AttributeValuesAdd) -> AttributeOut:
-    raise _NAO_IMPLEMENTADO
+async def acrescentar_valores(
+    attribute_id: UUID, body: AttributeValuesAdd, ctx: Editar, db: DbDep
+) -> AttributeOut:
+    values = [(v.value, v.swatch) for v in body.values]
+    try:
+        return await service.add_values(db, ctx.tenant_id, attribute_id, values)
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -99,9 +155,13 @@ async def acrescentar_valores(attribute_id: UUID, body: AttributeValuesAdd) -> A
     description="Exige `catalogo.editar`. 404 `valor_nao_encontrado`; 409 `valor_ja_existe`.",
 )
 async def alterar_valor(
-    attribute_id: UUID, value_id: UUID, body: AttributeValueUpdate
+    attribute_id: UUID, value_id: UUID, body: AttributeValueUpdate, ctx: Editar, db: DbDep
 ) -> AttributeOut:
-    raise _NAO_IMPLEMENTADO
+    changes = body.model_dump(exclude_unset=True)
+    try:
+        return await service.update_value(db, ctx.tenant_id, attribute_id, value_id, changes)
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.delete(
@@ -112,8 +172,12 @@ async def alterar_valor(
     summary="Apagar valor que nenhuma variante usa",
     description="Exige `catalogo.editar`. 409 `valor_em_uso` se alguma variante usa o valor.",
 )
-async def apagar_valor(attribute_id: UUID, value_id: UUID) -> Response:
-    raise _NAO_IMPLEMENTADO
+async def apagar_valor(attribute_id: UUID, value_id: UUID, ctx: Editar, db: DbDep) -> Response:
+    try:
+        await service.delete_value(db, ctx.tenant_id, attribute_id, value_id)
+    except service.CatalogError as e:
+        raise _erro(e) from None
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ---------- categorias ----------
@@ -126,8 +190,8 @@ async def apagar_valor(attribute_id: UUID, value_id: UUID) -> Response:
     summary="Categorias da empresa",
     description="Exige `catalogo.ver`. Ordenadas por nome.",
 )
-async def listar_categorias() -> list[CategoryOut]:
-    raise _NAO_IMPLEMENTADO
+async def listar_categorias(ctx: Ver, db: DbDep) -> list[CategoryOut]:
+    return await service.list_categories(db, ctx.tenant_id)
 
 
 @router.post(
@@ -139,8 +203,11 @@ async def listar_categorias() -> list[CategoryOut]:
     summary="Criar categoria",
     description="Exige `catalogo.editar`. 409 `categoria_ja_existe`.",
 )
-async def criar_categoria(body: CategoryIn) -> CategoryOut:
-    raise _NAO_IMPLEMENTADO
+async def criar_categoria(body: CategoryIn, ctx: Editar, db: DbDep) -> CategoryOut:
+    try:
+        return await service.create_category(db, ctx.tenant_id, body.name)
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -153,8 +220,13 @@ async def criar_categoria(body: CategoryIn) -> CategoryOut:
         "Exige `catalogo.editar`. 404 `categoria_nao_encontrada`; 409 `categoria_ja_existe`."
     ),
 )
-async def renomear_categoria(category_id: UUID, body: CategoryIn) -> CategoryOut:
-    raise _NAO_IMPLEMENTADO
+async def renomear_categoria(
+    category_id: UUID, body: CategoryIn, ctx: Editar, db: DbDep
+) -> CategoryOut:
+    try:
+        return await service.rename_category(db, ctx.tenant_id, category_id, body.name)
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 # ---------- modelos de segmento ----------
@@ -167,8 +239,20 @@ async def renomear_categoria(category_id: UUID, body: CategoryIn) -> CategoryOut
     summary="Modelos de segmento disponíveis (Vestuário...)",
     description="Exige `catalogo.ver`.",
 )
-async def listar_modelos() -> list[SegmentTemplateOut]:
-    raise _NAO_IMPLEMENTADO
+async def listar_modelos(ctx: Ver) -> list[SegmentTemplateOut]:
+    return [
+        SegmentTemplateOut(
+            code=t.code,
+            name=t.name,
+            description=t.description,
+            attributes=[
+                SegmentTemplateAttributeOut(name=a.name, values=[v.value for v in a.values])
+                for a in t.attributes
+            ],
+            categories=list(t.categories),
+        )
+        for t in TEMPLATES.values()
+    ]
 
 
 @router.post(
@@ -183,8 +267,11 @@ async def listar_modelos() -> list[SegmentTemplateOut]:
         "maiúsculas). 404 `modelo_nao_encontrado`."
     ),
 )
-async def aplicar_modelo(code: str) -> SegmentApplyOut:
-    raise _NAO_IMPLEMENTADO
+async def aplicar_modelo(code: str, ctx: Editar, db: DbDep) -> SegmentApplyOut:
+    try:
+        return await service.apply_template(db, ctx.tenant_id, code)
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 # ---------- produtos ----------
@@ -201,13 +288,26 @@ async def aplicar_modelo(code: str) -> SegmentApplyOut:
     ),
 )
 async def listar_produtos(
+    ctx: Ver,
+    db: DbDep,
     q: Annotated[str | None, Query(max_length=80)] = None,
     category_id: UUID | None = None,
     status_: Annotated[Status | None, Query(alias="status")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> ProductPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_products(
+            db,
+            ctx.tenant_id,
+            q=q,
+            category_id=category_id,
+            status=status_,
+            limit=limit,
+            cursor=cursor,
+        )
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -224,8 +324,23 @@ async def listar_produtos(
         "`grade_grande_demais` (mais de 200 combinações)."
     ),
 )
-async def criar_produto(body: ProductCreate) -> ProductOut:
-    raise _NAO_IMPLEMENTADO
+async def criar_produto(body: ProductCreate, ctx: Editar, db: DbDep) -> ProductOut:
+    try:
+        return await service.create_product(
+            db,
+            ctx.tenant_id,
+            ctx.actor,
+            name=body.name,
+            description=body.description,
+            category_id=body.category_id,
+            unit=body.unit,
+            grade=_grade(body.grade),
+            price=body.price,
+            cost=body.cost,
+            show_cost=_show_cost(ctx),
+        )
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -235,8 +350,11 @@ async def criar_produto(body: ProductCreate) -> ProductOut:
     summary="Produto com todas as variantes",
     description="Exige `catalogo.ver`. 404 `produto_nao_encontrado`.",
 )
-async def ver_produto(product_id: UUID) -> ProductOut:
-    raise _NAO_IMPLEMENTADO
+async def ver_produto(product_id: UUID, ctx: Ver, db: DbDep) -> ProductOut:
+    try:
+        return await service.get_product(db, ctx.tenant_id, product_id, show_cost=_show_cost(ctx))
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -250,8 +368,20 @@ async def ver_produto(product_id: UUID) -> ProductOut:
         "404 `produto_nao_encontrado` ou `categoria_nao_encontrada`."
     ),
 )
-async def alterar_produto(product_id: UUID, body: ProductUpdate) -> ProductOut:
-    raise _NAO_IMPLEMENTADO
+async def alterar_produto(
+    product_id: UUID, body: ProductUpdate, ctx: Editar, db: DbDep
+) -> ProductOut:
+    try:
+        return await service.update_product(
+            db,
+            ctx.tenant_id,
+            ctx.actor,
+            product_id,
+            body.model_dump(exclude_unset=True),
+            show_cost=_show_cost(ctx),
+        )
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -265,8 +395,22 @@ async def alterar_produto(product_id: UUID, body: ProductUpdate) -> ProductOut:
         "produto (senão 422 `grade_invalida`). Combinações existentes são ignoradas."
     ),
 )
-async def acrescentar_variantes(product_id: UUID, body: VariantsAdd) -> ProductOut:
-    raise _NAO_IMPLEMENTADO
+async def acrescentar_variantes(
+    product_id: UUID, body: VariantsAdd, ctx: Editar, db: DbDep
+) -> ProductOut:
+    try:
+        return await service.add_variants(
+            db,
+            ctx.tenant_id,
+            ctx.actor,
+            product_id,
+            _grade(body.grade),
+            body.price,
+            body.cost,
+            show_cost=_show_cost(ctx),
+        )
+    except service.CatalogError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -280,5 +424,18 @@ async def acrescentar_variantes(product_id: UUID, body: VariantsAdd) -> ProductO
         "`codigo_barras_em_uso` (únicos na empresa)."
     ),
 )
-async def alterar_variante(product_id: UUID, variant_id: UUID, body: VariantUpdate) -> VariantOut:
-    raise _NAO_IMPLEMENTADO
+async def alterar_variante(
+    product_id: UUID, variant_id: UUID, body: VariantUpdate, ctx: Editar, db: DbDep
+) -> VariantOut:
+    try:
+        return await service.update_variant(
+            db,
+            ctx.tenant_id,
+            ctx.actor,
+            product_id,
+            variant_id,
+            body.model_dump(exclude_unset=True),
+            show_cost=_show_cost(ctx),
+        )
+    except service.CatalogError as e:
+        raise _erro(e) from None
