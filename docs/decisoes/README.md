@@ -20,5 +20,6 @@
 | 0016 | Isolamento entre empresas com RLS e papéis separados no banco | [ADR-0016](ADR-0016-rls-e-papeis-do-banco.md) |
 | 0017 | Papéis fixos com catálogo de permissões no código | [ADR-0017](ADR-0017-papeis-e-permissoes.md) |
 | 0018 | Catálogo com grade: produto, variante e atributos por empresa | [ADR-0018](ADR-0018-catalogo-com-grade.md) |
+| 0019 | Estoque: ledger por variante, saldo transacional e reserva com validade | [ADR-0019](ADR-0019-estoque-ledger-e-reserva.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

@@ -40,3 +40,11 @@ def test_equipe_so_consulta_o_catalogo_e_nao_ve_custo() -> None:
     assert Permission.CATALOGO_EDITAR not in equipe
     assert Permission.CUSTOS_VER not in equipe
     assert {Permission.CATALOGO_EDITAR, Permission.CUSTOS_VER} <= permissions_for("administrador")
+
+
+def test_equipe_ve_estoque_e_lanca_entrada_mas_nao_ajusta() -> None:
+    """Decisão do responsável (ADR-0019)."""
+    equipe = permissions_for("equipe")
+    assert {Permission.ESTOQUE_VER, Permission.ESTOQUE_ENTRADA} <= equipe
+    assert Permission.ESTOQUE_AJUSTAR not in equipe
+    assert Permission.ESTOQUE_AJUSTAR in permissions_for("administrador")
