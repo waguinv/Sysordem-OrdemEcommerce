@@ -623,10 +623,28 @@
         "title": "ConfirmIn",
         "type": "object"
       },
+      "ConnectIn": {
+        "properties": {
+          "provider": {
+            "description": "Identificador do provedor, como em `GET /payments/providers`.",
+            "examples": [
+              "mercadopago"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ConnectIn",
+        "type": "object"
+      },
       "ConnectOut": {
         "properties": {
           "authorization_url": {
-            "description": "Abra no navegador: o dono entra no Mercado Pago e autoriza. Vale 10 minutos e uma vez só.",
+            "description": "Abra no navegador: o dono entra no site do provedor e autoriza. Vale 10 minutos e uma vez só.",
             "title": "Authorization Url",
             "type": "string"
           }
@@ -2913,11 +2931,11 @@
                 "type": "null"
               }
             ],
-            "description": "Como o Mercado Pago identifica a conta (apelido), para conferência.",
+            "description": "Como o provedor identifica a conta (apelido), para conferência.",
             "title": "Account Label"
           },
           "configured": {
-            "description": "A plataforma tem a aplicação do Mercado Pago configurada. `false`: conectar responde 409 `pagamentos_indisponiveis`.",
+            "description": "A plataforma tem ao menos um provedor configurado. `false`: conectar responde 409 `pagamentos_indisponiveis`.",
             "title": "Configured",
             "type": "boolean"
           },
@@ -2958,12 +2976,24 @@
             "title": "Live Mode"
           },
           "provider": {
-            "const": "mercadopago",
-            "title": "Provider",
-            "type": "string"
+            "anyOf": [
+              {
+                "description": "Identificador do provedor, como em `GET /payments/providers`.",
+                "examples": [
+                  "mercadopago"
+                ],
+                "pattern": "^[a-z0-9_]{2,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Provedor escolhido; `null` se nenhum.",
+            "title": "Provider"
           },
           "status": {
-            "description": "`expirada`: a autorização venceu ou foi revogada no Mercado Pago; conecte de novo.",
+            "description": "`expirada`: a autorização venceu ou foi revogada no provedor; conecte de novo.",
             "enum": [
               "desconectada",
               "conectada",
@@ -3004,7 +3034,7 @@
                 "type": "null"
               }
             ],
-            "description": "E-mail do pagador, exigido pelo Mercado Pago. Sem ele, usa o do cliente do pedido; sem nenhum dos dois → 422 `email_pagador_obrigatorio`. Não fica gravado.",
+            "description": "E-mail do pagador (o Mercado Pago exige). Sem ele, usa o do cliente do pedido; sem nenhum dos dois → 422 `email_pagador_obrigatorio`. Não fica gravado.",
             "title": "Payer Email"
           }
         },
@@ -3078,7 +3108,11 @@
             "description": "Só enquanto `pendente`."
           },
           "provider": {
-            "const": "mercadopago",
+            "description": "Identificador do provedor, como em `GET /payments/providers`.",
+            "examples": [
+              "mercadopago"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
             "title": "Provider",
             "type": "string"
           },
@@ -3213,7 +3247,7 @@
                 "type": "null"
               }
             ],
-            "description": "Página do Mercado Pago com as instruções.",
+            "description": "Página do provedor com as instruções.",
             "title": "Ticket Url"
           }
         },
@@ -3929,6 +3963,47 @@
           }
         },
         "title": "ProductUpdate",
+        "type": "object"
+      },
+      "ProviderOut": {
+        "properties": {
+          "connect_mode": {
+            "const": "oauth",
+            "description": "`oauth`: a loja conecta em 1 clique, entrando no site do provedor.",
+            "title": "Connect Mode",
+            "type": "string"
+          },
+          "label": {
+            "description": "Nome para mostrar, ex.: \"Mercado Pago\".",
+            "title": "Label",
+            "type": "string"
+          },
+          "methods": {
+            "description": "Formas de pagamento já suportadas.",
+            "items": {
+              "const": "pix",
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "name": {
+            "description": "Identificador do provedor, como em `GET /payments/providers`.",
+            "examples": [
+              "mercadopago"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "methods",
+          "connect_mode"
+        ],
+        "title": "ProviderOut",
         "type": "object"
       },
       "QuoteIn": {
@@ -8201,7 +8276,7 @@
         ]
       },
       "post": {
-        "description": "Exige `pedidos.confirmar`. Pedido em `aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do pedido; vence junto com o pedido (`expires_at`). Enquanto houver um Pix pendente, devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o Mercado Pago avisa o pagamento (webhook conferido). 409 `conta_nao_conectada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 `provedor_indisponivel` se o Mercado Pago falhar (nada é gravado; tente de novo).",
+        "description": "Exige `pedidos.confirmar`. Usa o provedor que a loja conectou. Pedido em `aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do pedido; vence junto com o pedido (`expires_at`). Enquanto houver um Pix pendente, devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento (webhook conferido). 409 `conta_nao_conectada`, `conta_expirada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 `provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo).",
         "operationId": "pagamentos_gerar_cobranca",
         "parameters": [
           {
@@ -8333,7 +8408,7 @@
     },
     "/api/v1/orders/{order_id}/payments/{payment_id}/refund": {
       "post": {
-        "description": "Exige `pedidos.cancelar` e motivo. Só para pedido `cancelado` com pagamento `aprovado` ou `estorno_solicitado` (devolução que falhou antes): pede a devolução total ao Mercado Pago. Cancelar um pedido pago já pede a devolução sozinho; esta rota é para repetir. 409 `pedido_nao_cancelado` ou `pagamento_nao_devolvivel`; 502 `provedor_indisponivel` (fica `estorno_solicitado`).",
+        "description": "Exige `pedidos.cancelar` e motivo. Só para pedido `cancelado` com pagamento `aprovado` ou `estorno_solicitado` (devolução que falhou antes): pede a devolução total ao provedor. Cancelar um pedido pago já pede a devolução sozinho; esta rota é para repetir. 404 `pagamento_nao_encontrado`; 409 `pedido_nao_cancelado` ou `pagamento_nao_devolvivel`; 502 `provedor_fora_do_ar` (fica `estorno_solicitado`).",
         "operationId": "pagamentos_devolver",
         "parameters": [
           {
@@ -8577,7 +8652,7 @@
     },
     "/api/v1/payments/account": {
       "delete": {
-        "description": "Exige `pagamentos.configurar`. Apaga os tokens; novas cobranças passam a responder 409 `conta_nao_conectada`. Cobranças pendentes continuam sendo conferidas pelo webhook até vencerem. Repetir não muda nada.",
+        "description": "Exige `pagamentos.configurar`. Apaga os tokens; novas cobranças passam a responder 409 `conta_nao_conectada`. Pix pendente deixa de valer (vira `cancelado`): sem token não há como conferir. Repetir não muda nada.",
         "operationId": "pagamentos_desconectar",
         "parameters": [
           {
@@ -8644,7 +8719,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Desconectar o Mercado Pago",
+        "summary": "Desconectar o provedor",
         "tags": [
           "pagamentos"
         ]
@@ -8694,7 +8769,7 @@
             "description": "Conflict"
           }
         },
-        "summary": "Conta de recebimento (Mercado Pago)",
+        "summary": "Conta de recebimento da loja",
         "tags": [
           "pagamentos"
         ]
@@ -8702,7 +8777,7 @@
     },
     "/api/v1/payments/account/connect": {
       "post": {
-        "description": "Exige `pagamentos.configurar` (só o dono). Devolve o endereço de autorização do Mercado Pago (OAuth com PKCE). Depois de autorizar, o Mercado Pago volta para `/payments/mercadopago/callback`, que grava a conexão e leva o navegador para a tela de pagamentos do painel. Conectar de novo troca a conta. 409 `pagamentos_indisponiveis` se a plataforma não tem a aplicação do Mercado Pago configurada.",
+        "description": "Exige `pagamentos.configurar` (só o dono). Devolve o endereço de autorização do provedor (OAuth com PKCE). Depois de autorizar, o provedor volta para `/payments/{provider}/callback`, que grava a conexão e leva o navegador para a tela de pagamentos do painel. Conectar de novo (mesmo ou outro provedor) troca a conta; Pix pendente da conta anterior deixa de valer. 409 `pagamentos_indisponiveis` se a plataforma não tem provedor configurado; 422 `provedor_indisponivel` se o escolhido não está na lista.",
         "operationId": "pagamentos_conectar",
         "parameters": [
           {
@@ -8724,6 +8799,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -8769,24 +8854,90 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
-        "summary": "Conectar o Mercado Pago (1 clique)",
+        "summary": "Conectar o provedor escolhido (1 clique)",
         "tags": [
           "pagamentos"
         ]
       }
     },
-    "/api/v1/payments/mercadopago/callback": {
+    "/api/v1/payments/providers": {
       "get": {
-        "description": "Público (chamado pelo navegador vindo do Mercado Pago). Vale só com o `state` gerado em `connect`: uso único, 10 minutos, ligado à empresa e ao usuário que pediu (que precisa ser o da sessão). Troca o `code` pelos tokens, cifra e grava. Qualquer falha volta para o painel com `?mp=erro&motivo=<código>`, sem detalhes do provedor.",
-        "operationId": "pagamentos_retorno_mercadopago",
+        "description": "Exige `pagamentos.ver`. Só os provedores que a plataforma já configurou; lista vazia quando nenhum está disponível.",
+        "operationId": "pagamentos_provedores",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderOut"
+                  },
+                  "title": "Response Pagamentos Provedores",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Provedores de pagamento que a loja pode escolher",
+        "tags": [
+          "pagamentos"
+        ]
+      }
+    },
+    "/api/v1/payments/{provider}/callback": {
+      "get": {
+        "description": "Público (chamado pelo navegador vindo do provedor). Vale só com o `state` gerado em `connect`: uso único, 10 minutos, ligado à empresa, ao provedor e ao usuário que pediu (que precisa ser o da sessão). Troca o `code` pelos tokens, cifra e grava. Qualquer falha volta para o painel com `?mp=erro&motivo=<código>`, sem detalhes do provedor.",
+        "operationId": "pagamentos_retorno_provedor",
         "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_]{2,20}$",
+              "title": "Provider",
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "code",
@@ -8859,7 +9010,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Retorno do Mercado Pago após autorizar",
+        "summary": "Retorno do provedor após autorizar",
         "tags": [
           "pagamentos"
         ]
@@ -11845,11 +11996,21 @@
         ]
       }
     },
-    "/api/v1/webhooks/mercadopago": {
+    "/api/v1/webhooks/{provider}": {
       "post": {
-        "description": "Público; vale pela assinatura (`x-signature`, `x-request-id` e `data.id`, HMAC-SHA256 com a assinatura secreta da aplicação da SysOrdem). Repetição é ignorada. O corpo nunca é usado como verdade: a cobrança é consultada no Mercado Pago com o token da empresa dona da conta, e só então o pedido é confirmado (forma de pagamento `pix`). Pago depois de o pedido ser cancelado: devolve o dinheiro automaticamente.",
-        "operationId": "pagamentos_webhook_mercadopago",
+        "description": "Público; vale pela assinatura do provedor (no Mercado Pago: `x-signature`, `x-request-id` e `data.id`, HMAC-SHA256 com a assinatura secreta da aplicação da SysOrdem). Repetição é ignorada. O corpo nunca é usado como verdade: a cobrança é consultada no provedor com o token da empresa dona da conta, e só então o pedido é confirmado (forma de pagamento `pix`). Pago depois de o pedido ser cancelado: devolve o dinheiro automaticamente.",
+        "operationId": "pagamentos_webhook",
         "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_]{2,20}$",
+              "title": "Provider",
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "data.id",
@@ -11875,10 +12036,10 @@
                 "schema": {}
               }
             },
-            "description": "Recebido (ou repetido, ou de conta desconhecida: ignorado)."
+            "description": "Recebido (ou repetido, ou de cobrança desconhecida: ignorado)."
           },
           "401": {
-            "description": "Assinatura inválida ou fora da janela de 5 minutos."
+            "description": "Assinatura inválida, fora da janela ou provedor não configurado."
           },
           "422": {
             "content": {
@@ -11891,10 +12052,10 @@
             "description": "Validation Error"
           },
           "502": {
-            "description": "Mercado Pago indisponível ao conferir: ele reenvia depois."
+            "description": "Provedor indisponível ao conferir: ele reenvia depois."
           }
         },
-        "summary": "Notificações do Mercado Pago",
+        "summary": "Avisos do provedor de pagamento",
         "tags": [
           "pagamentos"
         ]
