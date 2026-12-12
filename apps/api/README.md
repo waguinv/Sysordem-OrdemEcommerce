@@ -71,6 +71,15 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Quantidade `NUMERIC(12,3)`, como string no JSON; unidades em peças (`un`, `par`, `cx`, `pct`) não aceitam fração.
 - Permissões: `estoque.ver` e `estoque.entrada` (todos), `estoque.ajustar` (dono e administrador); `unit_cost` exige `custos.ver`.
 
+## Preços (PRI-001, ADR-0020)
+- Tabelas: `price_lists` e `price_list_items`, com RLS e FKs compostas `(tenant_id, id)`. O varejo continua sendo `product_variants.price`.
+- **Lista `atacado`:** uma por empresa (índice único parcial), criada na primeira consulta, **inativa** e com `min_quantity = 6`. Ligada, vale para todos os itens quando o pedido soma o mínimo de peças (só unidades `un`, `par`, `cx`, `pct` contam).
+- **Listas `personalizada`:** só valem quando `price_list_id` é enviado no cálculo (o vínculo com o cliente vem no CUS-001). Nome único por empresa, sem diferenciar maiúsculas. Lista não se apaga: fica `inativa`.
+- **Cálculo:** `pricing.service.quote` (rota `POST /pricing/quote`) não grava nada e não olha permissão, para o pedido e a loja chamarem na própria transação. Prioridade por item: lista > atacado > varejo. Total da linha arredondado a centavos, meio para cima.
+- Preços em lote (`PUT /price-lists/{id}/items`, até 500; `price: null` remove) são tudo ou nada e entram na auditoria com antes/depois.
+- Permissões: `catalogo.ver` lê e calcula; `catalogo.editar` cria e altera listas e preços; custo só com `custos.ver`.
+- `catalog/listing.py` reúne o que estoque e preços usam para listar variantes (opções da grade, ordem da grade, busca, cursor).
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`

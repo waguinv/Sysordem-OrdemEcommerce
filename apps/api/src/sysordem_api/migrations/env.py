@@ -7,6 +7,7 @@ from sysordem_api.audit import models as audit_models  # noqa: F401
 from sysordem_api.auth import models  # noqa: F401  (registra as tabelas no metadata)
 from sysordem_api.catalog import models as catalog_models  # noqa: F401
 from sysordem_api.db import Base
+from sysordem_api.pricing import models as pricing_models  # noqa: F401
 from sysordem_api.stock import models as stock_models  # noqa: F401
 from sysordem_api.tenants import models as tenant_models  # noqa: F401
 
