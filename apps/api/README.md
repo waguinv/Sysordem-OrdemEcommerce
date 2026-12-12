@@ -61,6 +61,16 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Permissões: `catalogo.ver` (todos), `catalogo.editar` e `custos.ver` (dono e administrador). Sem `custos.ver`, `cost` vem `null`.
 - Auditados: produto criado/alterado, variantes criadas, variante alterada (preço, custo, SKU, código de barras, situação).
 
+## Estoque (INV-001, ADR-0019)
+- Tabelas: `stock_warehouses`, `stock_balances`, `stock_movements`, `stock_movement_items`, `stock_reservations`, `stock_reservation_items` — todas com RLS e FKs compostas `(tenant_id, id)`.
+- **Ledger somente inclusão:** movimentos e itens não aceitam UPDATE/DELETE (REVOKE no papel da API e gatilho para qualquer papel). Erro se corrige com `POST /stock/movements/{id}/reverse`.
+- **Invariante:** físico ≥ reservas ativas e não vencidas. Toda operação que reduz o disponível trava as linhas de `stock_balances` em ordem de variante antes de somar reservas; `CHECK on_hand >= 0` é a última barreira. Estoque negativo bloqueado sempre (decisão do responsável).
+- **Idempotência:** `POST /stock/movements` exige `Idempotency-Key`; reenvio devolve o original (200), mesma chave com outro corpo dá 409.
+- **Reservas** são funções do serviço (`stock.service.reserve/confirm/release/expire_due`), sem commit próprio: rodam na transação do pedido. Vencem sempre (padrão 30 min, máximo 7 dias); `confirm` lança `venda`.
+- `stock.service.reconcile` compara saldo e ledger e só aponta divergências.
+- Quantidade `NUMERIC(12,3)`, como string no JSON; unidades em peças (`un`, `par`, `cx`, `pct`) não aceitam fração.
+- Permissões: `estoque.ver` e `estoque.entrada` (todos), `estoque.ajustar` (dono e administrador); `unit_cost` exige `custos.ver`.
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`

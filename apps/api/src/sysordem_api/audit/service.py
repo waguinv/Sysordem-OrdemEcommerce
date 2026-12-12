@@ -29,6 +29,8 @@ class AuditAction(StrEnum):
     PRODUTO_ALTERADO = "produto.alterado"
     VARIANTES_CRIADAS = "produto.variantes_criadas"
     VARIANTE_ALTERADA = "variante.alterada"
+    ESTOQUE_AJUSTADO = "estoque.ajustado"
+    ESTOQUE_ESTORNADO = "estoque.estornado"
 
 
 @dataclass(frozen=True)
