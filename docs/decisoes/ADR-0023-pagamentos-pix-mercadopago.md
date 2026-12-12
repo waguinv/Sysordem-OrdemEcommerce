@@ -85,7 +85,7 @@ Interface `PaymentProvider` (ADR-0009), com o que o PAY-001 usa: `authorization_
 - O lojista não toca em chave nenhuma; a SysOrdem passa a ser responsável pela aplicação no Mercado Pago (cadastro, assinatura secreta, endereço do webhook).
 - Novas variáveis de ambiente: `API_MP_CLIENT_ID`, `API_MP_CLIENT_SECRET`, `API_MP_WEBHOOK_SECRET`, `API_MP_REDIRECT_URI`, `API_PAYMENTS_RETURN_URL`, `API_PAYMENTS_KEY`. Cada provedor novo traz as suas.
 - Duas dependências no backend: cliente HTTP (já usado nos testes) e `cryptography` (cifra dos tokens).
-- O worker (agendamento de vencimentos) também vai acionar o cancelamento da cobrança no provedor; até lá, isso acontece quando a lista ou o pedido são consultados (como no ADR-0022).
+- O worker (ADR-0024) cancela os pedidos vencidos e, com eles, o Pix pendente (no sistema). A cobrança não é cancelada no provedor: se o cliente pagar depois, o dinheiro é devolvido sozinho.
 - Limite de requisições no webhook fica para a tarefa de rate-limit dos endpoints públicos.
 
 ## Dúvidas registradas (não bloqueiam o PAY-001)
