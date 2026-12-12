@@ -17,6 +17,9 @@ class Permission(StrEnum):
     CATALOGO_VER = "catalogo.ver"
     CATALOGO_EDITAR = "catalogo.editar"
     CUSTOS_VER = "custos.ver"
+    ESTOQUE_VER = "estoque.ver"
+    ESTOQUE_ENTRADA = "estoque.entrada"
+    ESTOQUE_AJUSTAR = "estoque.ajustar"
 
 
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
@@ -24,7 +27,15 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     "administrador": frozenset(Permission),
     # Sem membros.ver: a lista traz e-mails (LGPD, menor exposição).
     # Catálogo só para consulta e sem custo (decisão do responsável, ADR-0018).
-    "equipe": frozenset({Permission.EMPRESA_VER, Permission.CATALOGO_VER}),
+    # Estoque: vê e lança entrada; saída manual, ajuste e estorno não (ADR-0019).
+    "equipe": frozenset(
+        {
+            Permission.EMPRESA_VER,
+            Permission.CATALOGO_VER,
+            Permission.ESTOQUE_VER,
+            Permission.ESTOQUE_ENTRADA,
+        }
+    ),
 }
 
 

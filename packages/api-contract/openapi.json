@@ -198,6 +198,122 @@
         "title": "AttributeValuesAdd",
         "type": "object"
       },
+      "BalanceOut": {
+        "properties": {
+          "available": {
+            "description": "Físico menos reservado; o que pode ser vendido.",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Available",
+            "type": "string"
+          },
+          "on_hand": {
+            "description": "Físico: o que está na prateleira.",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "On Hand",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/VariantOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "integer"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "reserved": {
+            "description": "Reservas válidas (não vencidas).",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Reserved",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "un",
+              "par",
+              "cx",
+              "pct",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "l",
+              "ml"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          },
+          "warehouse_id": {
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "product_id",
+          "product_code",
+          "product_name",
+          "sku",
+          "options",
+          "unit",
+          "warehouse_id",
+          "on_hand",
+          "reserved",
+          "available"
+        ],
+        "title": "BalanceOut",
+        "type": "object"
+      },
+      "BalancePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BalanceOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Envie em `cursor` para a próxima página.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "BalancePage",
+        "type": "object"
+      },
       "CategoryIn": {
         "properties": {
           "name": {
@@ -230,6 +346,155 @@
           "name"
         ],
         "title": "CategoryOut",
+        "type": "object"
+      },
+      "CountCreate": {
+        "description": "Ajuste por contagem (inventário): informa o que foi contado; o backend calcula a diferença.\n\nExige `estoque.ajustar` e motivo.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CountItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "ajuste",
+            "title": "Type",
+            "type": "string"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          }
+        },
+        "required": [
+          "type",
+          "reason",
+          "items"
+        ],
+        "title": "CountCreate",
+        "type": "object"
+      },
+      "CountItemIn": {
+        "properties": {
+          "counted": {
+            "description": "Quantidade contada na prateleira, ex.: \"7\" (zero vale).",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Counted",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "counted"
+        ],
+        "title": "CountItemIn",
+        "type": "object"
+      },
+      "EntryCreate": {
+        "description": "Entrada de mercadoria (recebimento). Exige `estoque.entrada`.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EntryItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "type": {
+            "const": "entrada",
+            "title": "Type",
+            "type": "string"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          }
+        },
+        "required": [
+          "type",
+          "items"
+        ],
+        "title": "EntryCreate",
+        "type": "object"
+      },
+      "EntryItemIn": {
+        "properties": {
+          "quantity": {
+            "description": "Maior que zero, ex.: \"2\".",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "description": "Valor em reais, ex.: \"59.90\".",
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Custo unitário desta entrada. Exige `custos.ver`.",
+            "title": "Unit Cost"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "quantity"
+        ],
+        "title": "EntryItemIn",
         "type": "object"
       },
       "ErrorBody": {
@@ -381,6 +646,371 @@
         "title": "MemberRoleUpdate",
         "type": "object"
       },
+      "MovementItemOut": {
+        "properties": {
+          "on_hand_after": {
+            "description": "Físico da variante logo após este movimento.",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "On Hand After",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Com sinal: entrada positiva, saída negativa, ex.: \"-2\".",
+            "pattern": "^-?\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "description": "Valor em reais, ex.: \"59.90\".",
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` sem `custos.ver` ou quando não informado.",
+            "title": "Unit Cost"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "sku",
+          "product_name",
+          "quantity",
+          "unit_cost",
+          "on_hand_after"
+        ],
+        "title": "MovementItemOut",
+        "type": "object"
+      },
+      "MovementOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Usuário; null quando foi o sistema.",
+            "title": "Created By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MovementItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reversed_by_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Se este movimento já foi estornado.",
+            "title": "Reversed By Id"
+          },
+          "reverses_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em um estorno: o movimento estornado.",
+            "title": "Reverses Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Origem automática, ex.: `pedido`. Manual: null.",
+            "title": "Source Type"
+          },
+          "type": {
+            "enum": [
+              "entrada",
+              "saida",
+              "ajuste",
+              "estorno",
+              "venda"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "warehouse": {
+            "$ref": "#/components/schemas/WarehouseOut"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "warehouse",
+          "reason",
+          "source_type",
+          "source_id",
+          "reverses_id",
+          "reversed_by_id",
+          "created_by",
+          "created_at",
+          "items"
+        ],
+        "title": "MovementOut",
+        "type": "object"
+      },
+      "MovementPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MovementSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Envie em `cursor` para a próxima página.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "MovementPage",
+        "type": "object"
+      },
+      "MovementSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reversed_by_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed By Id"
+          },
+          "reverses_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverses Id"
+          },
+          "type": {
+            "enum": [
+              "entrada",
+              "saida",
+              "ajuste",
+              "estorno",
+              "venda"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "warehouse_id": {
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "warehouse_id",
+          "reason",
+          "reverses_id",
+          "reversed_by_id",
+          "created_by",
+          "created_at",
+          "item_count"
+        ],
+        "title": "MovementSummary",
+        "type": "object"
+      },
+      "OutCreate": {
+        "description": "Saída manual (perda, avaria, uso interno). Exige `estoque.ajustar` e motivo.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OutItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "saida",
+            "title": "Type",
+            "type": "string"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          }
+        },
+        "required": [
+          "type",
+          "reason",
+          "items"
+        ],
+        "title": "OutCreate",
+        "type": "object"
+      },
+      "OutItemIn": {
+        "properties": {
+          "quantity": {
+            "description": "Maior que zero, ex.: \"2\".",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "quantity"
+        ],
+        "title": "OutItemIn",
+        "type": "object"
+      },
       "Permission": {
         "enum": [
           "empresa.ver",
@@ -389,7 +1019,10 @@
           "membros.gerenciar",
           "catalogo.ver",
           "catalogo.editar",
-          "custos.ver"
+          "custos.ver",
+          "estoque.ver",
+          "estoque.entrada",
+          "estoque.ajustar"
         ],
         "title": "Permission",
         "type": "string"
@@ -801,6 +1434,21 @@
           }
         },
         "title": "ProductUpdate",
+        "type": "object"
+      },
+      "ReverseIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ReverseIn",
         "type": "object"
       },
       "SegmentApplyOut": {
@@ -1278,6 +1926,31 @@
           "price"
         ],
         "title": "VariantsAdd",
+        "type": "object"
+      },
+      "WarehouseOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "description": "Depósito usado quando `warehouse_id` não é enviado.",
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_default"
+        ],
+        "title": "WarehouseOut",
         "type": "object"
       }
     }
@@ -3427,6 +4100,700 @@
         "summary": "Alterar SKU, código de barras, preço, custo ou situação de uma variante",
         "tags": [
           "catalogo"
+        ]
+      }
+    },
+    "/api/v1/stock/balances": {
+      "get": {
+        "description": "Exige `estoque.ver`. Uma linha por variante do catálogo (variante sem movimento aparece com zero), ordenada por nome do produto e ordem da grade. `q` busca em nome, SKU e código de barras. 404 `deposito_nao_encontrado`; 422 `cursor_invalido`.",
+        "operationId": "estoque_listar_saldos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouse_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "description": "Só variantes com disponível maior que zero.",
+            "in": "query",
+            "name": "only_available",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Só variantes com disponível maior que zero.",
+              "title": "Only Available",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalancePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Saldo por variante: físico, reservado e disponível",
+        "tags": [
+          "estoque"
+        ]
+      }
+    },
+    "/api/v1/stock/movements": {
+      "get": {
+        "description": "Exige `estoque.ver`. Filtros por variante e tipo. 422 `cursor_invalido`.",
+        "operationId": "estoque_listar_movimentos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "variant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variant Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "entrada",
+                    "saida",
+                    "ajuste",
+                    "estorno",
+                    "venda"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Histórico de movimentos (mais recentes primeiro)",
+        "tags": [
+          "estoque"
+        ]
+      },
+      "post": {
+        "description": "Saldo e movimento mudam na mesma transação; movimento lançado não se edita, só se estorna.\n\n- `entrada`: exige `estoque.entrada`; `unit_cost` exige `custos.ver`.\n- `saida`: exige `estoque.ajustar` e motivo. Nunca deixa o físico abaixo do reservado: 409 `saldo_insuficiente`, com `details` por variante.\n- `ajuste`: exige `estoque.ajustar` e motivo. Recebe a quantidade **contada**; o backend lança a diferença (contagem igual ao saldo não gera item). Contagem abaixo do reservado → 409 `saldo_insuficiente`.\n\nReenvio com a mesma `Idempotency-Key` devolve o movimento original (200). A mesma chave com outro conteúdo → 409 `chave_idempotencia_reutilizada`. 404 `deposito_nao_encontrado` ou `variante_nao_encontrada`; 422 `quantidade_fracionada` (unidade em peças com casas decimais).",
+        "operationId": "estoque_lancar_movimento",
+        "parameters": [
+          {
+            "description": "Obrigatório. Gere uma por operação (ex.: UUID) e reenvie a mesma em caso de falha de rede: o movimento não é lançado duas vezes.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Obrigatório. Gere uma por operação (ex.: UUID) e reenvie a mesma em caso de falha de rede: o movimento não é lançado duas vezes.",
+              "maxLength": 100,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "ajuste": "#/components/schemas/CountCreate",
+                    "entrada": "#/components/schemas/EntryCreate",
+                    "saida": "#/components/schemas/OutCreate"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EntryCreate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/OutCreate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CountCreate"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementOut"
+                }
+              }
+            },
+            "description": "Reenvio com a mesma `Idempotency-Key`."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Lançar entrada, saída manual ou ajuste por contagem",
+        "tags": [
+          "estoque"
+        ]
+      }
+    },
+    "/api/v1/stock/movements/{movement_id}": {
+      "get": {
+        "description": "Exige `estoque.ver`. `unit_cost` só com `custos.ver`. 404 `movimento_nao_encontrado`.",
+        "operationId": "estoque_ver_movimento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "movement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Movement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Movimento com seus itens",
+        "tags": [
+          "estoque"
+        ]
+      }
+    },
+    "/api/v1/stock/movements/{movement_id}/reverse": {
+      "post": {
+        "description": "Exige `estoque.ajustar` e motivo. Lança um movimento `estorno` com os itens de sinal trocado e liga os dois; o original continua no histórico. Cada movimento é estornado uma vez só: 409 `movimento_ja_estornado`. Estorno e venda não se estornam por aqui: 409 `movimento_nao_estornavel` (venda volta pelo cancelamento ou devolução do pedido). Se o estorno deixaria o físico abaixo do reservado: 409 `saldo_insuficiente`.",
+        "operationId": "estoque_estornar_movimento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "movement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Movement Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Estornar movimento",
+        "tags": [
+          "estoque"
+        ]
+      }
+    },
+    "/api/v1/stock/warehouses": {
+      "get": {
+        "description": "Exige `estoque.ver`. No MVP há um só, o *Principal*, criado automaticamente.",
+        "operationId": "estoque_listar_depositos",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WarehouseOut"
+                  },
+                  "title": "Response Estoque Listar Depositos",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Depósitos da empresa",
+        "tags": [
+          "estoque"
         ]
       }
     },
