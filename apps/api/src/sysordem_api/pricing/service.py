@@ -26,6 +26,7 @@ from sysordem_api.catalog.listing import (
 )
 from sysordem_api.catalog.models import Product, Variant
 from sysordem_api.db import utcnow
+from sysordem_api.parties.service import PartyError, customer_price_list
 from sysordem_api.pricing.models import KIND_ATACADO, KIND_PERSONALIZADA, PriceList, PriceListItem
 from sysordem_api.pricing.schemas import (
     PriceListItemOut,
@@ -452,11 +453,18 @@ async def quote(db: AsyncSession, tenant_id: uuid.UUID, body: QuoteIn) -> QuoteO
         raise PricingError("quantidade_fracionada", fractional)
 
     custom: PriceList | None = None
-    if body.price_list_id is not None:
+    list_id = body.price_list_id
+    if body.customer_id is not None:
+        # Lista desligada depois de vinculada não é erro: o cliente cai no atacado/varejo.
+        try:
+            list_id = await customer_price_list(db, tenant_id, body.customer_id)
+        except PartyError:
+            raise PricingError("cliente_nao_encontrado") from None
+    if list_id is not None:
         custom = await db.scalar(
             select(PriceList).where(
                 PriceList.tenant_id == tenant_id,
-                PriceList.id == body.price_list_id,
+                PriceList.id == list_id,
                 PriceList.kind == KIND_PERSONALIZADA,
                 PriceList.status == "ativa",
             )

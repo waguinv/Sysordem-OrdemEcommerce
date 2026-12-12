@@ -34,6 +34,11 @@ class AuditAction(StrEnum):
     LISTA_PRECO_CRIADA = "lista_preco.criada"
     LISTA_PRECO_ALTERADA = "lista_preco.alterada"
     PRECOS_ALTERADOS = "lista_preco.precos_alterados"
+    CLIENTE_CRIADO = "cliente.criado"
+    CLIENTE_ALTERADO = "cliente.alterado"
+    CLIENTE_ANONIMIZADO = "cliente.anonimizado"
+    FORNECEDOR_CRIADO = "fornecedor.criado"
+    FORNECEDOR_ALTERADO = "fornecedor.alterado"
 
 
 @dataclass(frozen=True)
