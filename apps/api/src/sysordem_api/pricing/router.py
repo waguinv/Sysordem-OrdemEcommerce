@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.pricing import service
 from sysordem_api.pricing.schemas import (
     PriceListCreate,
     PriceListItemPage,
@@ -30,7 +31,22 @@ router = APIRouter(tags=["precos"])
 Ver = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_VER))]
 Editar = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_EDITAR))]
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+_ERRORS = {
+    "lista_nao_encontrada": (404, "Lista de preço não encontrada."),
+    "variante_nao_encontrada": (404, "Item não encontrado no catálogo."),
+    "lista_ja_existe": (409, "Já existe uma lista com esse nome."),
+    "variante_inativa": (409, "Esse item está fora de venda."),
+    "campo_so_no_atacado": (422, "O mínimo de peças só existe na lista de atacado."),
+    "quantidade_fracionada": (422, "Esse item é contado em peças: use número inteiro."),
+    "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
+}
+
+
+def _erro(e: service.PricingError) -> AppError:
+    status_code, message = _ERRORS[e.code]
+    return AppError(status_code, e.code, message, e.details)
+
+
 _CSRF = [Depends(require_csrf_header)]
 
 
@@ -45,7 +61,7 @@ _CSRF = [Depends(require_csrf_header)]
     ),
 )
 async def listar_listas(ctx: Ver, db: DbDep) -> list[PriceListOut]:
-    raise _NAO_IMPLEMENTADO
+    return await service.list_price_lists(db, ctx.tenant_id)
 
 
 @router.post(
@@ -61,7 +77,10 @@ async def listar_listas(ctx: Ver, db: DbDep) -> list[PriceListOut]:
     ),
 )
 async def criar_lista(body: PriceListCreate, ctx: Editar, db: DbDep) -> PriceListOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.create_price_list(db, ctx.tenant_id, ctx.actor, body.name)
+    except service.PricingError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -72,7 +91,10 @@ async def criar_lista(body: PriceListCreate, ctx: Editar, db: DbDep) -> PriceLis
     description="Exige `catalogo.ver`. 404 `lista_nao_encontrada`.",
 )
 async def ver_lista(price_list_id: UUID, ctx: Ver, db: DbDep) -> PriceListOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_price_list(db, ctx.tenant_id, price_list_id)
+    except service.PricingError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -91,7 +113,10 @@ async def ver_lista(price_list_id: UUID, ctx: Ver, db: DbDep) -> PriceListOut:
 async def alterar_lista(
     price_list_id: UUID, body: PriceListUpdate, ctx: Editar, db: DbDep
 ) -> PriceListOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.update_price_list(db, ctx.tenant_id, ctx.actor, price_list_id, body)
+    except service.PricingError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -116,7 +141,20 @@ async def listar_precos(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: Annotated[str | None, Query(max_length=500)] = None,
 ) -> PriceListItemPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_items(
+            db,
+            ctx.tenant_id,
+            price_list_id,
+            q=q,
+            product_id=product_id,
+            only_priced=only_priced,
+            limit=limit,
+            cursor=cursor,
+            show_cost=Permission.CUSTOS_VER in ctx.permissions,
+        )
+    except service.PricingError as e:
+        raise _erro(e) from None
 
 
 @router.put(
@@ -135,7 +173,10 @@ async def listar_precos(
 async def gravar_precos(
     price_list_id: UUID, body: PriceListItemsSet, ctx: Editar, db: DbDep
 ) -> PriceListItemsResult:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.set_items(db, ctx.tenant_id, ctx.actor, price_list_id, body)
+    except service.PricingError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -159,4 +200,7 @@ async def gravar_precos(
     ),
 )
 async def calcular(body: QuoteIn, ctx: Ver, db: DbDep) -> QuoteOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.quote(db, ctx.tenant_id, body)
+    except service.PricingError as e:
+        raise _erro(e) from None

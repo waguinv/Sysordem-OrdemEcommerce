@@ -8,12 +8,10 @@ Funções de reserva não fazem commit: rodam dentro da transação de quem cham
 Lançamento manual e estorno fazem o próprio commit (precisam tratar a corrida de idempotência).
 """
 
-import base64
-import binascii
 import hashlib
 import json
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -21,8 +19,6 @@ from typing import Any
 
 from sqlalchemy import (
     ColumnElement,
-    Integer,
-    cast,
     exists,
     func,
     literal,
@@ -31,22 +27,21 @@ from sqlalchemy import (
     text,
     tuple_,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, aggregate_order_by
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from sysordem_api.audit.service import Actor, AuditAction, record
-from sysordem_api.catalog.models import (
-    Attribute,
-    AttributeValue,
-    Product,
-    ProductAttribute,
-    Variant,
-    VariantValue,
+from sysordem_api.catalog.listing import (
+    decode_cursor,
+    encode_cursor,
+    grade_array,
+    grade_order,
+    like_pattern,
+    variant_options,
 )
-from sysordem_api.catalog.schemas import VariantOption
+from sysordem_api.catalog.models import Product, Variant
 from sysordem_api.db import utcnow
 from sysordem_api.stock.models import (
     Balance,
@@ -561,18 +556,9 @@ async def get_movement(
     )
 
 
-def _encode(values: list[Any]) -> str:
-    raw = json.dumps(values, ensure_ascii=False).encode()
-    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
-
-
 def _decode(cursor: str, size: int) -> list[Any]:
-    try:
-        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
-        values = json.loads(raw)
-    except (ValueError, TypeError, binascii.Error):
-        raise StockError("cursor_invalido") from None
-    if not isinstance(values, list) or len(values) != size:
+    values = decode_cursor(cursor, size)
+    if values is None:
         raise StockError("cursor_invalido")
     return values
 
@@ -638,7 +624,7 @@ async def list_movements(
     ]
     last = page[-1][0] if page else None
     next_cursor = (
-        _encode([last.created_at.isoformat(), str(last.id)])
+        encode_cursor([last.created_at.isoformat(), str(last.id)])
         if last is not None and len(rows) > limit
         else None
     )
@@ -646,48 +632,6 @@ async def list_movements(
 
 
 # ---------- saldos ----------
-
-
-def _like(term: str) -> str:
-    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
-
-
-async def _options(
-    db: AsyncSession, tenant_id: uuid.UUID, variant_ids: Sequence[uuid.UUID]
-) -> dict[uuid.UUID, list[VariantOption]]:
-    if not variant_ids:
-        return {}
-    rows = (
-        await db.execute(
-            select(
-                VariantValue.variant_id,
-                Attribute.id,
-                Attribute.name,
-                AttributeValue.id,
-                AttributeValue.value,
-                AttributeValue.swatch,
-            )
-            .join(AttributeValue, AttributeValue.id == VariantValue.value_id)
-            .join(Attribute, Attribute.id == AttributeValue.attribute_id)
-            .join(Variant, Variant.id == VariantValue.variant_id)
-            .join(
-                ProductAttribute,
-                (ProductAttribute.product_id == Variant.product_id)
-                & (ProductAttribute.attribute_id == Attribute.id),
-            )
-            .where(VariantValue.tenant_id == tenant_id, VariantValue.variant_id.in_(variant_ids))
-            .order_by(ProductAttribute.position)
-        )
-    ).all()
-    out: dict[uuid.UUID, list[VariantOption]] = {}
-    for vid, a_id, a_name, v_id, value, swatch in rows:
-        out.setdefault(vid, []).append(
-            VariantOption(
-                attribute_id=a_id, attribute=a_name, value_id=v_id, value=value, swatch=swatch
-            )
-        )
-    return out
 
 
 async def list_balances(
@@ -705,26 +649,7 @@ async def list_balances(
     await db.commit()  # o Principal pode ter acabado de nascer
     now = utcnow()
 
-    # Ordem da grade: posições dos valores, na ordem dos atributos do produto.
-    grade = (
-        select(
-            VariantValue.variant_id.label("variant_id"),
-            func.array_agg(
-                aggregate_order_by(AttributeValue.position, ProductAttribute.position)
-            ).label("key"),
-        )
-        .join(AttributeValue, AttributeValue.id == VariantValue.value_id)
-        .join(Variant, Variant.id == VariantValue.variant_id)
-        .join(
-            ProductAttribute,
-            (ProductAttribute.product_id == Variant.product_id)
-            & (ProductAttribute.attribute_id == AttributeValue.attribute_id),
-        )
-        .where(VariantValue.tenant_id == tenant_id)
-        .group_by(VariantValue.variant_id)
-        .subquery()
-    )
-    grade_key = func.coalesce(grade.c.key, cast(literal([], ARRAY(Integer)), ARRAY(Integer)))
+    grade, grade_key = grade_order(tenant_id)
     reserved = func.coalesce(
         select(func.sum(ReservationItem.quantity))
         .join(Reservation, Reservation.id == ReservationItem.reservation_id)
@@ -766,7 +691,7 @@ async def list_balances(
     if only_available:
         query = query.where(on_hand - reserved > 0)
     if q and q.strip():
-        pattern = _like(q.strip())
+        pattern = like_pattern(q.strip())
         query = query.where(
             or_(
                 Product.name.ilike(pattern, escape="\\"),
@@ -786,13 +711,13 @@ async def list_balances(
             > tuple_(
                 literal(after[0]),
                 literal(after[1]),
-                cast(literal(after_key, ARRAY(Integer)), ARRAY(Integer)),
+                grade_array(after_key),
                 literal(after[2]),
             )
         )
     rows = (await db.execute(query)).all()
     page = rows[:limit]
-    options = await _options(db, tenant_id, [r[0] for r in page])
+    options = await variant_options(db, tenant_id, [r[0] for r in page])
     items = [
         BalanceOut(
             variant_id=vid,
@@ -812,7 +737,7 @@ async def list_balances(
     next_cursor = None
     if len(rows) > limit:
         last = page[-1]
-        next_cursor = _encode([last[8], str(last[2]), list(last[9]), str(last[0])])
+        next_cursor = encode_cursor([last[8], str(last[2]), list(last[9]), str(last[0])])
     return BalancePage(items=items, next_cursor=next_cursor)
 
 
