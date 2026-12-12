@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     login_window_s: int = 900
     login_max_failures_per_email: int = 5
     login_max_failures_per_ip: int = 20
+
+    # Worker (ADR-0024): de quanto em quanto tempo roda as rotinas (vencimentos).
+    worker_interval_s: int = Field(default=60, ge=10, le=3600)
 
     # Pagamentos (ADR-0023). Sem a aplicação do Mercado Pago e a chave de cifra, as rotas de
     # pagamento respondem 409 `pagamentos_indisponiveis` e o resto do sistema funciona.

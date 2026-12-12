@@ -25,5 +25,6 @@
 | 0021 | Clientes e fornecedores: cadastro mínimo, dado pessoal por papel e anonimização | [ADR-0021](ADR-0021-clientes-e-fornecedores.md) |
 | 0022 | Pedidos: orçamento, fechamento com reserva e estados | [ADR-0022](ADR-0022-pedidos-e-estados.md) |
 | 0023 | Pagamentos: cada loja escolhe o provedor; Pix pelo Mercado Pago primeiro, conectado em 1 clique (altera o ADR-0009) | [ADR-0023](ADR-0023-pagamentos-pix-mercadopago.md) |
+| 0024 | Worker: agendador simples no mesmo código da API (vencimentos) | [ADR-0024](ADR-0024-worker-rotinas-agendadas.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

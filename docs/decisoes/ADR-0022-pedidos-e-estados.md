@@ -43,7 +43,7 @@ rascunho ─fechar─► aguardando_pagamento ─confirmar─► confirmado ─�
 | Loja (Pix/cartão) | **30 min** | 5 min a 7 dias |
 | Balcão, WhatsApp, manual | **24 h** | 5 min a 7 dias |
 
-O limite de 7 dias vem da reserva (ADR-0019). Vencido o prazo, o pedido é **cancelado pelo sistema** (evento sem usuário, motivo "prazo de pagamento vencido") e a reserva é liberada. A regra é determinística: qualquer acesso ao pedido (ler, listar, confirmar, cancelar) aplica o vencimento antes; confirmar depois do prazo responde 409 `pedido_vencido`. Há também uma função de limpeza para o worker (agendamento junto com o `expire_due` do estoque, tarefa à parte). Pagamento online que chegar depois do cancelamento é tratado no PAY-001 (devolução ao cliente).
+O limite de 7 dias vem da reserva (ADR-0019). Vencido o prazo, o pedido é **cancelado pelo sistema** (evento sem usuário, motivo "prazo de pagamento vencido") e a reserva é liberada. A regra é determinística: qualquer acesso ao pedido (ler, listar, confirmar, cancelar) aplica o vencimento antes; confirmar depois do prazo responde 409 `pedido_vencido`. Há também uma função de limpeza que o worker roda a cada minuto, junto com o `expire_due` do estoque (ADR-0024). Pagamento online que chegar depois do cancelamento é tratado no PAY-001 (devolução ao cliente).
 
 ### 4. Desconto e custo (decisão do responsável)
 

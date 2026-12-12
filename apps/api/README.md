@@ -108,6 +108,13 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Variáveis** (sem elas, pagamentos ficam indisponíveis e o resto funciona): `API_PAYMENTS_KEY` (32 bytes em base64, gerar com `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`), `API_PAYMENTS_RETURN_URL` (tela do painel), `API_MP_CLIENT_ID`, `API_MP_CLIENT_SECRET`, `API_MP_WEBHOOK_SECRET`, `API_MP_REDIRECT_URI` (`https://<api>/api/v1/payments/mercadopago/callback`, igual ao cadastrado no Mercado Pago).
 - **Não testado no sandbox do Mercado Pago ainda** (ADR-0009): depende de a SysOrdem criar a aplicação de teste. Os testes usam um provedor falso com os formatos da documentação.
 
+## Worker (WRK-001, ADR-0024)
+- Processo à parte, mesmo código e mesma configuração da API: `uv run python -m sysordem_api.worker` (no Docker: `python -m sysordem_api.worker`).
+- A cada `API_WORKER_INTERVAL_S` segundos (padrão 60) roda `jobs.expire_due`: cancela os pedidos com prazo vencido (libera a reserva e cancela o Pix pendente) e marca como vencidas as reservas que passaram da validade, empresa por empresa, com o RLS da empresa.
+- Vários workers no ar rodam uma vez só por intervalo (trava `worker:vencimentos` no Redis).
+- A lista de empresas vem da política `empresas_rotina` (migração 0010): só leitura de `tenants`, e só na transação que liga `app.rotina_sistema`.
+- Sem o worker no ar, nada quebra: abrir o pedido ou a lista já aplica o vencimento.
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`
