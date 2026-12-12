@@ -80,6 +80,14 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Permissões: `catalogo.ver` lê e calcula; `catalogo.editar` cria e altera listas e preços; custo só com `custos.ver`.
 - `catalog/listing.py` reúne o que estoque e preços usam para listar variantes (opções da grade, ordem da grade, busca, cursor).
 
+## Clientes e fornecedores (CUS-001, ADR-0021)
+- Tabelas: `customers`, `customer_addresses` (até 5, um principal) e `suppliers`, com RLS e FKs compostas. Só o nome é obrigatório.
+- **Documento** sem pontuação, validado (CPF, CNPJ numérico e alfanumérico — `parties/documents.py`) e único por empresa quando informado (índice parcial). O banco também confere o formato.
+- **Dado pessoal por papel:** sem `clientes.documento` (equipe), o CPF sai mascarado (`***.456.789-**`) e não se troca documento já cadastrado; CNPJ sai inteiro. Fornecedores só para dono e administrador.
+- **Auditoria sem dado pessoal:** `cliente.*` e `fornecedor.*` guardam só os nomes dos campos alterados.
+- **Anonimização** (`POST /customers/{id}/anonymize`, só o dono): apaga dados pessoais e endereços, inativa e mantém o id; um CHECK no banco garante que anonimizado não guarda documento nem contato.
+- O cálculo de preço aceita `customer_id` e usa a lista ativa do cliente (`parties.service.customer_price_list`).
+
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
   `docker compose exec api python -m sysordem_api.cli criar-usuario --email voce@exemplo.com --nome "Seu Nome"`

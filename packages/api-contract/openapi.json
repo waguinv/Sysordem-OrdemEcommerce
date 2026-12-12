@@ -5419,7 +5419,7 @@
         ]
       },
       "patch": {
-        "description": "Exige `clientes.editar`. Só os campos enviados mudam; `addresses` substitui a lista. Trocar ou apagar um documento já cadastrado exige `clientes.documento` (403 `sem_permissao`). Cliente anonimizado não se altera: 409 `cliente_anonimizado`. 404 `cliente_nao_encontrado` ou `lista_nao_encontrada`; 409 `documento_ja_cadastrado`. A auditoria registra quais campos mudaram, sem os valores (dados pessoais não vão para a trilha).",
+        "description": "Exige `clientes.editar`. Só os campos enviados mudam; `addresses` substitui a lista. Trocar ou apagar um documento já cadastrado exige `clientes.documento` (403 `sem_permissao`). Cliente anonimizado não se altera: 409 `cliente_anonimizado`. 404 `cliente_nao_encontrado` ou `lista_nao_encontrada`; 409 `documento_ja_cadastrado`; 422 `dados_invalidos` (documento que não confere com o tipo de pessoa, nome fantasia em pessoa física). A auditoria registra quais campos mudaram, sem os valores (dados pessoais não vão para a trilha).",
         "operationId": "clientes_alterar_cliente",
         "parameters": [
           {

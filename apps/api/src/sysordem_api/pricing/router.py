@@ -34,6 +34,7 @@ Editar = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO
 _ERRORS = {
     "lista_nao_encontrada": (404, "Lista de preço não encontrada."),
     "variante_nao_encontrada": (404, "Item não encontrado no catálogo."),
+    "cliente_nao_encontrado": (404, "Cliente não encontrado."),
     "lista_ja_existe": (409, "Já existe uma lista com esse nome."),
     "variante_inativa": (409, "Esse item está fora de venda."),
     "campo_so_no_atacado": (422, "O mínimo de peças só existe na lista de atacado."),
@@ -202,8 +203,6 @@ async def gravar_precos(
     ),
 )
 async def calcular(body: QuoteIn, ctx: Ver, db: DbDep) -> QuoteOut:
-    if body.customer_id is not None:  # CUS-001, parte 2
-        raise AppError(501, "nao_implementado", "Ainda não implementado.")
     try:
         return await service.quote(db, ctx.tenant_id, body)
     except service.PricingError as e:

@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, Query
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.parties import service
 from sysordem_api.parties.schemas import (
     AnonymizeIn,
     CustomerCreate,
@@ -28,7 +29,7 @@ from sysordem_api.parties.schemas import (
     SupplierPage,
     SupplierUpdate,
 )
-from sysordem_api.tenants.deps import TenantContext, require_permission
+from sysordem_api.tenants.deps import SEM_PERMISSAO, TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
 router = APIRouter()
@@ -41,7 +42,28 @@ EditarFornecedor = Annotated[
     TenantContext, Depends(require_permission(Permission.FORNECEDORES_EDITAR))
 ]
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+_ERRORS = {
+    "cliente_nao_encontrado": (404, "Cliente não encontrado."),
+    "fornecedor_nao_encontrado": (404, "Fornecedor não encontrado."),
+    "lista_nao_encontrada": (404, "Lista de preço não encontrada ou desligada."),
+    "documento_ja_cadastrado": (409, "Já existe um cadastro com esse documento."),
+    "cliente_anonimizado": (409, "Este cliente foi anonimizado e não pode ser alterado."),
+    "dados_invalidos": (422, "Dados inválidos."),
+    "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
+}
+
+
+def _erro(e: service.PartyError) -> AppError:
+    if e.code == "sem_permissao":
+        return SEM_PERMISSAO
+    status_code, message = _ERRORS[e.code]
+    return AppError(status_code, e.code, message, e.details)
+
+
+def _ve_documento(ctx: TenantContext) -> bool:
+    return Permission.CLIENTES_DOCUMENTO in ctx.permissions
+
+
 _CSRF = [Depends(require_csrf_header)]
 
 Q = Annotated[
@@ -80,7 +102,18 @@ async def listar_clientes(
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> CustomerPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_customers(
+            db,
+            ctx.tenant_id,
+            q=q,
+            status=status,
+            limit=limit,
+            cursor=cursor,
+            show_document=_ve_documento(ctx),
+        )
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -100,7 +133,12 @@ async def listar_clientes(
     ),
 )
 async def criar_cliente(body: CustomerCreate, ctx: EditarCliente, db: DbDep) -> CustomerOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.create_customer(
+            db, ctx.tenant_id, ctx.actor, body, show_document=_ve_documento(ctx)
+        )
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -112,7 +150,12 @@ async def criar_cliente(body: CustomerCreate, ctx: EditarCliente, db: DbDep) -> 
     description="Exige `clientes.ver`. 404 `cliente_nao_encontrado`.",
 )
 async def ver_cliente(customer_id: UUID, ctx: VerCliente, db: DbDep) -> CustomerOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_customer(
+            db, ctx.tenant_id, customer_id, show_document=_ve_documento(ctx)
+        )
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -127,14 +170,20 @@ async def ver_cliente(customer_id: UUID, ctx: VerCliente, db: DbDep) -> Customer
         "Trocar ou apagar um documento já cadastrado exige `clientes.documento` (403 "
         "`sem_permissao`). Cliente anonimizado não se altera: 409 `cliente_anonimizado`. "
         "404 `cliente_nao_encontrado` ou `lista_nao_encontrada`; 409 "
-        "`documento_ja_cadastrado`. A auditoria registra quais campos mudaram, sem os valores "
-        "(dados pessoais não vão para a trilha)."
+        "`documento_ja_cadastrado`; 422 `dados_invalidos` (documento que não confere com o "
+        "tipo de pessoa, nome fantasia em pessoa física). A auditoria registra quais campos "
+        "mudaram, sem os valores (dados pessoais não vão para a trilha)."
     ),
 )
 async def alterar_cliente(
     customer_id: UUID, body: CustomerUpdate, ctx: EditarCliente, db: DbDep
 ) -> CustomerOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.update_customer(
+            db, ctx.tenant_id, ctx.actor, customer_id, body, can_document=_ve_documento(ctx)
+        )
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -155,7 +204,12 @@ async def alterar_cliente(
 async def anonimizar_cliente(
     customer_id: UUID, body: AnonymizeIn, ctx: Anonimizar, db: DbDep
 ) -> CustomerOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.anonymize_customer(
+            db, ctx.tenant_id, ctx.actor, customer_id, body.reason
+        )
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 # ---------- fornecedores ----------
@@ -177,7 +231,12 @@ async def listar_fornecedores(
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> SupplierPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_suppliers(
+            db, ctx.tenant_id, q=q, status=status, limit=limit, cursor=cursor
+        )
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -193,7 +252,10 @@ async def listar_fornecedores(
     ),
 )
 async def criar_fornecedor(body: SupplierCreate, ctx: EditarFornecedor, db: DbDep) -> SupplierOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.create_supplier(db, ctx.tenant_id, ctx.actor, body)
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -205,7 +267,10 @@ async def criar_fornecedor(body: SupplierCreate, ctx: EditarFornecedor, db: DbDe
     description="Exige `fornecedores.ver`. 404 `fornecedor_nao_encontrado`.",
 )
 async def ver_fornecedor(supplier_id: UUID, ctx: VerFornecedor, db: DbDep) -> SupplierOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_supplier(db, ctx.tenant_id, supplier_id)
+    except service.PartyError as e:
+        raise _erro(e) from None
 
 
 @router.patch(
@@ -223,4 +288,7 @@ async def ver_fornecedor(supplier_id: UUID, ctx: VerFornecedor, db: DbDep) -> Su
 async def alterar_fornecedor(
     supplier_id: UUID, body: SupplierUpdate, ctx: EditarFornecedor, db: DbDep
 ) -> SupplierOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.update_supplier(db, ctx.tenant_id, ctx.actor, supplier_id, body)
+    except service.PartyError as e:
+        raise _erro(e) from None
