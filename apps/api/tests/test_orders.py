@@ -149,7 +149,7 @@ def test_orcamento_editavel_e_fechado_nao(cenario: Cenario, loja: dict[str, str]
             },
         )
     )
-    assert [(i["sku"], i["quantity"]) for i in novo["items"]] == [("1-M", "3")]
+    assert [(i["sku"], i["quantity"]) for i in novo["items"]] == [("1-M", "3.000")]
     assert novo["discount"] == {"type": "amount", "value": "10.00", "amount": "10.00"}
     assert (novo["subtotal"], novo["shipping_amount"], novo["total"]) == (
         "150.00",
@@ -332,7 +332,8 @@ def test_confirmar_baixa_o_estoque_e_expedicao_so_avanca(
     cenario: Cenario, loja: dict[str, str], sync_engine: Engine
 ) -> None:
     caio = cenario.caio
-    p = _pedido(caio, (loja["1-P"], "2"), close=True)
+    entrega = {"method": "entrega", "address": ENDERECO}
+    p = _pedido(caio, (loja["1-P"], "2"), delivery=entrega, close=True)
     _erro(_acao(caio, p, "status", to="em_separacao"), 409, "transicao_invalida")  # sem pagamento
     conf = _ok(_acao(caio, p, "confirm", payment_method="pix", note="Pix recebido 14h"))
     assert (conf["status"], conf["payment_method"], conf["expires_at"]) == (
