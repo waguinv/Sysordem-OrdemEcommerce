@@ -24,5 +24,6 @@
 | 0020 | Preços: varejo, atacado por mínimo de peças e listas de preço | [ADR-0020](ADR-0020-precos-atacado-e-listas.md) |
 | 0021 | Clientes e fornecedores: cadastro mínimo, dado pessoal por papel e anonimização | [ADR-0021](ADR-0021-clientes-e-fornecedores.md) |
 | 0022 | Pedidos: orçamento, fechamento com reserva e estados | [ADR-0022](ADR-0022-pedidos-e-estados.md) |
+| 0023 | Pagamentos: Pix pelo Mercado Pago, conta conectada em 1 clique (altera o ADR-0009) | [ADR-0023](ADR-0023-pagamentos-pix-mercadopago.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).
