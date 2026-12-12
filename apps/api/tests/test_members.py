@@ -53,6 +53,13 @@ def test_permissoes_por_papel(cenario: Cenario) -> None:
             "fornecedores.ver",
             "membros.gerenciar",
             "membros.ver",
+            "pedidos.abaixo_custo",
+            "pedidos.cancelar",
+            "pedidos.confirmar",
+            "pedidos.criar",
+            "pedidos.desconto",
+            "pedidos.expedir",
+            "pedidos.ver",
         ],
     }
     assert cenario.caio.get("/api/v1/me/permissions").json() == {
@@ -64,6 +71,10 @@ def test_permissoes_por_papel(cenario: Cenario) -> None:
             "empresa.ver",
             "estoque.entrada",
             "estoque.ver",
+            "pedidos.confirmar",
+            "pedidos.criar",
+            "pedidos.expedir",
+            "pedidos.ver",
         ],
     }
 

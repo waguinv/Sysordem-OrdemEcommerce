@@ -26,16 +26,26 @@ class Permission(StrEnum):
     CLIENTES_ANONIMIZAR = "clientes.anonimizar"
     FORNECEDORES_VER = "fornecedores.ver"
     FORNECEDORES_EDITAR = "fornecedores.editar"
+    PEDIDOS_VER = "pedidos.ver"
+    PEDIDOS_CRIAR = "pedidos.criar"
+    PEDIDOS_CONFIRMAR = "pedidos.confirmar"
+    PEDIDOS_EXPEDIR = "pedidos.expedir"
+    PEDIDOS_CANCELAR = "pedidos.cancelar"
+    PEDIDOS_DESCONTO = "pedidos.desconto"
+    PEDIDOS_ABAIXO_CUSTO = "pedidos.abaixo_custo"
 
 
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     "dono": frozenset(Permission),
-    # Anonimizar cliente (LGPD) é irreversível: só o dono (ADR-0021).
-    "administrador": frozenset(Permission) - {Permission.CLIENTES_ANONIMIZAR},
+    # Só o dono: anonimizar cliente (irreversível, ADR-0021) e vender abaixo do custo (ADR-0022).
+    "administrador": frozenset(Permission)
+    - {Permission.CLIENTES_ANONIMIZAR, Permission.PEDIDOS_ABAIXO_CUSTO},
     # Sem membros.ver: a lista traz e-mails (LGPD, menor exposição).
     # Catálogo só para consulta e sem custo (decisão do responsável, ADR-0018).
     # Estoque: vê e lança entrada; saída manual, ajuste e estorno não (ADR-0019).
     # Clientes: cadastra e edita no balcão, mas vê o CPF mascarado; fornecedores não (ADR-0021).
+    # Pedidos: vende, confirma pagamento recebido e expede; desconto até o limite da empresa;
+    # cancelar não (ADR-0022).
     "equipe": frozenset(
         {
             Permission.EMPRESA_VER,
@@ -44,6 +54,10 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
             Permission.ESTOQUE_ENTRADA,
             Permission.CLIENTES_VER,
             Permission.CLIENTES_EDITAR,
+            Permission.PEDIDOS_VER,
+            Permission.PEDIDOS_CRIAR,
+            Permission.PEDIDOS_CONFIRMAR,
+            Permission.PEDIDOS_EXPEDIR,
         }
     ),
 }
