@@ -15,6 +15,7 @@ from sysordem_api.auth.router import router as auth_router
 from sysordem_api.catalog.router import router as catalog_router
 from sysordem_api.config import Settings, get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
+from sysordem_api.pricing.router import router as pricing_router
 from sysordem_api.stock.router import router as stock_router
 from sysordem_api.tenants.router import router as tenants_router
 
@@ -103,6 +104,7 @@ def api_v1() -> APIRouter:
     router.include_router(tenants_router)
     router.include_router(catalog_router)
     router.include_router(stock_router)
+    router.include_router(pricing_router)
     return router
 
 

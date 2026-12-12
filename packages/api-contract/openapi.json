@@ -1055,6 +1055,331 @@
         "title": "PermissionsOut",
         "type": "object"
       },
+      "PriceListCreate": {
+        "description": "Cria uma lista `personalizada`. A lista `atacado` já existe em toda empresa.",
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PriceListCreate",
+        "type": "object"
+      },
+      "PriceListItemIn": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "description": "Valor em reais, ex.: \"59.90\".",
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` tira a variante da lista.",
+            "title": "Price"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "price"
+        ],
+        "title": "PriceListItemIn",
+        "type": "object"
+      },
+      "PriceListItemOut": {
+        "properties": {
+          "base_price": {
+            "description": "Preço de varejo da variante (catálogo).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Base Price",
+            "type": "string"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Custo da variante; só com `custos.ver`.",
+            "title": "Cost"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/VariantOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preço nesta lista; `null` se não tem.",
+            "title": "Price"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "integer"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "un",
+              "par",
+              "cx",
+              "pct",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "l",
+              "ml"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "product_id",
+          "product_code",
+          "product_name",
+          "sku",
+          "options",
+          "unit",
+          "base_price",
+          "price",
+          "cost"
+        ],
+        "title": "PriceListItemOut",
+        "type": "object"
+      },
+      "PriceListItemPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Envie em `cursor` para a próxima página.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PriceListItemPage",
+        "type": "object"
+      },
+      "PriceListItemsResult": {
+        "properties": {
+          "removed": {
+            "description": "Variantes tiradas da lista.",
+            "title": "Removed",
+            "type": "integer"
+          },
+          "updated": {
+            "description": "Variantes com preço gravado ou alterado.",
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated",
+          "removed"
+        ],
+        "title": "PriceListItemsResult",
+        "type": "object"
+      },
+      "PriceListItemsSet": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListItemIn"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PriceListItemsSet",
+        "type": "object"
+      },
+      "PriceListOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_count": {
+            "description": "Variantes com preço nesta lista.",
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "`atacado`: a lista única da empresa, aplicada sozinha quando o pedido soma `min_quantity` peças. `personalizada`: aplicada só quando escolhida (cliente, revendedor).",
+            "enum": [
+              "atacado",
+              "personalizada"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "min_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só na lista `atacado`.",
+            "title": "Min Quantity"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ativa",
+              "inativa"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "status",
+          "min_quantity",
+          "item_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PriceListOut",
+        "type": "object"
+      },
+      "PriceListUpdate": {
+        "properties": {
+          "min_quantity": {
+            "anyOf": [
+              {
+                "description": "Peças somadas no pedido para liberar o atacado.",
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só na lista `atacado`; nas outras, 422 `campo_so_no_atacado`.",
+            "title": "Min Quantity"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ativa",
+                  "inativa"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "PriceListUpdate",
+        "type": "object"
+      },
       "ProductAttributeOut": {
         "properties": {
           "id": {
@@ -1434,6 +1759,170 @@
           }
         },
         "title": "ProductUpdate",
+        "type": "object"
+      },
+      "QuoteIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "price_list_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lista `personalizada` a aplicar (ex.: a do cliente). Lista inativa ou inexistente → 404 `lista_nao_encontrada`.",
+            "title": "Price List Id"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "QuoteIn",
+        "type": "object"
+      },
+      "QuoteItemIn": {
+        "properties": {
+          "quantity": {
+            "description": "Maior que zero, ex.: \"2\".",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "quantity"
+        ],
+        "title": "QuoteItemIn",
+        "type": "object"
+      },
+      "QuoteItemOut": {
+        "properties": {
+          "base_price": {
+            "description": "Preço de varejo, para mostrar o \"de/por\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Base Price",
+            "type": "string"
+          },
+          "price_list_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lista usada, quando `rule` não é `varejo`.",
+            "title": "Price List Id"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "rule": {
+            "description": "De onde veio o preço aplicado.",
+            "enum": [
+              "varejo",
+              "atacado",
+              "lista"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "total": {
+            "description": "`unit_price * quantity`, arredondado a centavos.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Total",
+            "type": "string"
+          },
+          "unit_price": {
+            "description": "Preço aplicado.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "sku",
+          "quantity",
+          "base_price",
+          "unit_price",
+          "rule",
+          "price_list_id",
+          "total"
+        ],
+        "title": "QuoteItemOut",
+        "type": "object"
+      },
+      "QuoteOut": {
+        "properties": {
+          "base_subtotal": {
+            "description": "Soma com o preço de varejo.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Base Subtotal",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "savings": {
+            "description": "`base_subtotal - subtotal` (nunca negativo).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Savings",
+            "type": "string"
+          },
+          "subtotal": {
+            "description": "Soma dos totais com o preço aplicado.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "wholesale": {
+            "$ref": "#/components/schemas/WholesaleStatus"
+          }
+        },
+        "required": [
+          "items",
+          "subtotal",
+          "base_subtotal",
+          "savings",
+          "wholesale"
+        ],
+        "title": "QuoteOut",
         "type": "object"
       },
       "ReverseIn": {
@@ -1951,6 +2440,51 @@
           "is_default"
         ],
         "title": "WarehouseOut",
+        "type": "object"
+      },
+      "WholesaleStatus": {
+        "properties": {
+          "active": {
+            "description": "A empresa tem atacado ligado (lista `atacado` ativa).",
+            "title": "Active",
+            "type": "boolean"
+          },
+          "counted": {
+            "description": "Peças do pedido que contam para o mínimo.",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Counted",
+            "type": "string"
+          },
+          "min_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Quantity"
+          },
+          "missing": {
+            "description": "Peças que faltam; zero se atingiu.",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Missing",
+            "type": "string"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active",
+          "min_quantity",
+          "counted",
+          "reached",
+          "missing"
+        ],
+        "title": "WholesaleStatus",
         "type": "object"
       }
     }
@@ -3425,6 +3959,715 @@
         "summary": "Empresas em que o usuário tem acesso",
         "tags": [
           "empresas"
+        ]
+      }
+    },
+    "/api/v1/price-lists": {
+      "get": {
+        "description": "Exige `catalogo.ver`. A lista `atacado` vem primeiro (é criada na primeira consulta, inativa e com mínimo de 6 peças); depois as personalizadas, por nome.",
+        "operationId": "precos_listar_listas",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceListOut"
+                  },
+                  "title": "Response Precos Listar Listas",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Listas de preço da empresa",
+        "tags": [
+          "precos"
+        ]
+      },
+      "post": {
+        "description": "Exige `catalogo.editar`. Nasce ativa e vazia. Nome repetido na empresa → 409 `lista_ja_existe`.",
+        "operationId": "precos_criar_lista",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Criar lista de preço personalizada",
+        "tags": [
+          "precos"
+        ]
+      }
+    },
+    "/api/v1/price-lists/{price_list_id}": {
+      "get": {
+        "description": "Exige `catalogo.ver`. 404 `lista_nao_encontrada`.",
+        "operationId": "precos_ver_lista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "price_list_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Price List Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lista de preço",
+        "tags": [
+          "precos"
+        ]
+      },
+      "patch": {
+        "description": "Exige `catalogo.editar`. Lista não se apaga: fica `inativa` (pedidos antigos guardam o preço que usaram). Desligar a lista `atacado` desliga o atacado da empresa. `min_quantity` só na lista `atacado`: 422 `campo_so_no_atacado`. 404 `lista_nao_encontrada`; 409 `lista_ja_existe`. Mudanças entram na auditoria.",
+        "operationId": "precos_alterar_lista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "price_list_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Price List Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Renomear, ligar/desligar ou mudar o mínimo do atacado",
+        "tags": [
+          "precos"
+        ]
+      }
+    },
+    "/api/v1/price-lists/{price_list_id}/items": {
+      "get": {
+        "description": "Exige `catalogo.ver`. Uma linha por variante ativa do catálogo, com o preço de varejo e o desta lista (`null` se não tem), ordenada por nome do produto e ordem da grade. `only_priced` mostra só as que têm preço na lista. `cost` só com `custos.ver`. 404 `lista_nao_encontrada`; 422 `cursor_invalido`.",
+        "operationId": "precos_listar_precos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "price_list_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Price List Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "only_priced",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Only Priced",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListItemPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Variantes do catálogo com o preço desta lista",
+        "tags": [
+          "precos"
+        ]
+      },
+      "put": {
+        "description": "Exige `catalogo.editar`. Até 500 variantes por chamada; `price: null` tira a variante da lista. Tudo ou nada: uma variante inexistente → 404 `variante_nao_encontrada` e nada é gravado. Variantes não enviadas ficam como estão. 404 `lista_nao_encontrada`. Mudanças entram na auditoria com o preço antes e depois.",
+        "operationId": "precos_gravar_precos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "price_list_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Price List Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListItemsSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListItemsResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Gravar preços da lista (em lote)",
+        "tags": [
+          "precos"
+        ]
+      }
+    },
+    "/api/v1/pricing/quote": {
+      "post": {
+        "description": "Exige `catalogo.ver`. O backend é a autoridade do preço: sacola, PDV e pedido usam este cálculo e nunca um preço vindo da tela. Não grava nada.\n\nPara cada item, na ordem:\n1. **lista**: `price_list_id` informado e a variante tem preço nessa lista;\n2. **atacado**: lista `atacado` ativa, o pedido soma pelo menos `min_quantity` peças e a variante tem preço de atacado;\n3. **varejo**: o preço da variante no catálogo.\n\nContam para o mínimo as quantidades de itens em unidades de peça (`un`, `par`, `cx`, `pct`); itens em kg, m, l etc. não contam, mas recebem o preço de atacado quando ele é atingido. 404 `variante_nao_encontrada` ou `lista_nao_encontrada`; 409 `variante_inativa`; 422 `quantidade_fracionada`.",
+        "operationId": "precos_calcular",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Calcular o preço de um pedido",
+        "tags": [
+          "precos"
         ]
       }
     },
