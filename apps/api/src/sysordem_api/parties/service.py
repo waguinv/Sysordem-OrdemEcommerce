@@ -9,13 +9,14 @@ import uuid
 from collections.abc import Awaitable, Sequence
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, delete, func, literal, or_, select, tuple_
+from sqlalchemy import ColumnElement, Select, delete, func, literal, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sysordem_api.audit.service import Actor, AuditAction, record
 from sysordem_api.catalog.listing import decode_cursor, encode_cursor, like_pattern
 from sysordem_api.db import utcnow
+from sysordem_api.orders.models import Order
 from sysordem_api.parties.documents import (
     cnpj_valido,
     cpf_valido,
@@ -40,6 +41,14 @@ from sysordem_api.parties.schemas import (
 from sysordem_api.pricing.models import KIND_PERSONALIZADA, PriceList
 
 ANONYMIZED_NAME = "Cliente anonimizado"
+# Pedidos que ainda usam o endereço do cliente: a anonimização espera (ADR-0022).
+ORDERS_IN_PROGRESS = (
+    "aguardando_pagamento",
+    "confirmado",
+    "em_separacao",
+    "embalado",
+    "despachado",
+)
 
 
 class PartyError(Exception):
@@ -435,6 +444,15 @@ async def anonymize_customer(
         raise PartyError("cliente_nao_encontrado")
     if c.anonymized_at is not None:
         raise PartyError("cliente_anonimizado")
+    busy = await db.scalar(
+        select(func.count()).where(
+            Order.tenant_id == tenant_id,
+            Order.customer_id == c.id,
+            Order.status.in_(ORDERS_IN_PROGRESS),
+        )
+    )
+    if busy:
+        raise PartyError("cliente_com_pedido_em_andamento", {"orders": busy})
     now = utcnow()
     _changed(
         c,
@@ -455,6 +473,29 @@ async def anonymize_customer(
     c.anonymized_at = now
     c.updated_at = now
     await db.execute(delete(CustomerAddress).where(CustomerAddress.customer_id == c.id))
+    # Pedidos guardam valores e itens; a cópia pessoal sai junto (ADR-0022, a validar).
+    await db.execute(
+        update(Order)
+        .where(Order.tenant_id == tenant_id, Order.customer_id == c.id)
+        .values(
+            customer_id=None,
+            customer_name=ANONYMIZED_NAME,
+            customer_kind=None,
+            customer_document=None,
+            customer_phone=None,
+            customer_email=None,
+            ship_label=None,
+            ship_zip_code=None,
+            ship_street=None,
+            ship_number=None,
+            ship_complement=None,
+            ship_district=None,
+            ship_city=None,
+            ship_state=None,
+            updated_at=now,
+        )
+        .execution_options(synchronize_session=False)
+    )
     record(
         db,
         tenant_id=tenant_id,

@@ -83,7 +83,7 @@ Pedido da loja (rota pública, WEB-001/PAY-001), pagamento parcial/múltiplo (`P
 ## Consequências
 
 - O pedido guarda cópias: cresce em espaço, mas mostra sempre o que foi vendido, mesmo após mudança de preço ou de cadastro (na anonimização a cópia pessoal é apagada — ver dúvida abaixo).
-- Em rascunho, a cópia do cliente e do endereço é feita a cada alteração e refeita ao fechar; o preço é recalculado a cada leitura.
+- Em rascunho, a cópia do cliente e do endereço é feita a cada alteração; ao fechar, a do cliente é refeita (o endereço fica como foi escolhido, porque os endereços do cadastro mudam de id ao serem editados). O preço é recalculado a cada leitura.
 - Fechar trava linhas de saldo (reserva) e o contador do número; concorrência coberta pelos testes do estoque e por um teste de fechamento concorrente.
 
 ## Dúvida para validação profissional
