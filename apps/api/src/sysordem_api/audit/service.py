@@ -39,6 +39,13 @@ class AuditAction(StrEnum):
     CLIENTE_ANONIMIZADO = "cliente.anonimizado"
     FORNECEDOR_CRIADO = "fornecedor.criado"
     FORNECEDOR_ALTERADO = "fornecedor.alterado"
+    PEDIDO_CRIADO = "pedido.criado"
+    PEDIDO_ALTERADO = "pedido.alterado"
+    PEDIDO_FECHADO = "pedido.fechado"
+    PEDIDO_CONFIRMADO = "pedido.confirmado"
+    PEDIDO_AVANCADO = "pedido.avancado"
+    PEDIDO_CANCELADO = "pedido.cancelado"
+    PEDIDOS_CONFIG_ALTERADA = "pedidos.configuracao_alterada"
 
 
 @dataclass(frozen=True)

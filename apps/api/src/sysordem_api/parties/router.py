@@ -48,6 +48,10 @@ _ERRORS = {
     "lista_nao_encontrada": (404, "Lista de preço não encontrada ou desligada."),
     "documento_ja_cadastrado": (409, "Já existe um cadastro com esse documento."),
     "cliente_anonimizado": (409, "Este cliente foi anonimizado e não pode ser alterado."),
+    "cliente_com_pedido_em_andamento": (
+        409,
+        "O cliente tem pedido em andamento: conclua ou cancele antes de anonimizar.",
+    ),
     "dados_invalidos": (422, "Dados inválidos."),
     "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
 }

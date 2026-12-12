@@ -889,6 +889,44 @@ async def confirm(
     return await _reservation_view(db, r)
 
 
+async def reverse_sale(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    reservation_id: uuid.UUID,
+    *,
+    reason: str,
+    actor: Actor,
+) -> uuid.UUID:
+    """Devolve ao estoque a venda de uma reserva confirmada (pedido cancelado depois do
+    pagamento): lança `estorno` da `venda`. Não faz commit; quem chama decide. Repetir devolve o
+    mesmo estorno."""
+    r = await _reservation_for_update(db, tenant_id, reservation_id)
+    if r.status != "confirmada" or r.movement_id is None:
+        raise StockError("reserva_nao_confirmada")
+    done = await _reversed_by(db, tenant_id, r.movement_id)
+    if done is not None:
+        return done
+    items = (
+        await db.scalars(select(MovementItem).where(MovementItem.movement_id == r.movement_id))
+    ).all()
+    warehouse = await _warehouse(db, tenant_id, r.warehouse_id)
+    lines = {i.variant_id: (-i.quantity, i.unit_cost) for i in items}
+    balances = await _lock_balances(db, tenant_id, warehouse.id, lines)
+    reversal = await _post(
+        db,
+        tenant_id,
+        warehouse,
+        type_="estorno",
+        lines=lines,
+        balances=balances,
+        actor=actor,
+        reason=reason,
+        source=(r.source_type, r.source_id),
+        reverses_id=r.movement_id,
+    )
+    return reversal.id
+
+
 async def expire_due(db: AsyncSession, tenant_id: uuid.UUID) -> int:
     """Marca como vencidas as reservas ativas que passaram da validade (limpeza; o disponível
     já as ignora). Devolve quantas."""

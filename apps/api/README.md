@@ -87,6 +87,16 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Auditoria sem dado pessoal:** `cliente.*` e `fornecedor.*` guardam só os nomes dos campos alterados.
 - **Anonimização** (`POST /customers/{id}/anonymize`, só o dono): apaga dados pessoais e endereços, inativa e mantém o id; um CHECK no banco garante que anonimizado não guarda documento nem contato.
 - O cálculo de preço aceita `customer_id` e usa a lista ativa do cliente (`parties.service.customer_price_list`).
+- Anonimizar espera os pedidos em andamento (409 `cliente_com_pedido_em_andamento`) e apaga a cópia pessoal dos pedidos do cliente (ADR-0022).
+
+## Pedidos (ORD-001, ADR-0022)
+- Tabelas: `orders` (com cópia do cliente e do endereço), `order_items` (cópia de SKU, nome, grade, preço e custo ao fechar), `order_events` (histórico) e `order_settings` (prazos, limite de desconto e numerador), todas com RLS e FKs compostas.
+- **Estados** em `orders/states.py` (puro, com testes): `rascunho → aguardando_pagamento → confirmado → em_separacao → embalado → despachado → entregue`, `cancelado`. Retirada pode ir direto para `entregue`.
+- **Rascunho** não reserva e recalcula o preço a cada leitura. **Fechar** calcula pelo serviço de preços, confere desconto (equipe até o limite da empresa, padrão 10%) e custo (abaixo do custo só o dono), copia tudo e reserva o estoque (`source_type = "pedido"`).
+- **Confirmar** baixa a reserva (`venda`); **cancelar** libera a reserva ou estorna a venda (`stock.service.reverse_sale`), sempre com motivo.
+- **Prazo:** loja 30 min, balcão/WhatsApp/manual 24 h (configurável). Qualquer acesso aplica o vencimento antes; `orders.service.expire_due` serve ao worker (agendamento pendente).
+- **Número** sequencial por empresa (`order_settings.last_number`, travado na transação). `POST /orders` exige `Idempotency-Key`.
+- CHECKs no banco: conta do total, cópia completa dos itens, pedido fechado com reserva, pago com forma de pagamento.
 
 ## Login (ADR-0015)
 - Criar o primeiro usuário (a senha é pedida no terminal, mínimo 10 caracteres):
