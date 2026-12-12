@@ -31,3 +31,12 @@ def test_nomes_seguem_recurso_ponto_acao() -> None:
     for p in Permission:
         recurso, _, acao = p.value.partition(".")
         assert recurso and acao and p.value == p.value.lower()
+
+
+def test_equipe_so_consulta_o_catalogo_e_nao_ve_custo() -> None:
+    """Decisão do responsável (ADR-0018)."""
+    equipe = permissions_for("equipe")
+    assert Permission.CATALOGO_VER in equipe
+    assert Permission.CATALOGO_EDITAR not in equipe
+    assert Permission.CUSTOS_VER not in equipe
+    assert {Permission.CATALOGO_EDITAR, Permission.CUSTOS_VER} <= permissions_for("administrador")

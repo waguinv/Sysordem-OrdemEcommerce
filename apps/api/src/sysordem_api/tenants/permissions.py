@@ -14,13 +14,17 @@ class Permission(StrEnum):
     EMPRESA_EDITAR = "empresa.editar"
     MEMBROS_VER = "membros.ver"
     MEMBROS_GERENCIAR = "membros.gerenciar"
+    CATALOGO_VER = "catalogo.ver"
+    CATALOGO_EDITAR = "catalogo.editar"
+    CUSTOS_VER = "custos.ver"
 
 
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     "dono": frozenset(Permission),
     "administrador": frozenset(Permission),
     # Sem membros.ver: a lista traz e-mails (LGPD, menor exposição).
-    "equipe": frozenset({Permission.EMPRESA_VER}),
+    # Catálogo só para consulta e sem custo (decisão do responsável, ADR-0018).
+    "equipe": frozenset({Permission.EMPRESA_VER, Permission.CATALOGO_VER}),
 }
 
 
