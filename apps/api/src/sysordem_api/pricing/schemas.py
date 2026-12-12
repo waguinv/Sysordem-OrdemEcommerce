@@ -2,10 +2,10 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, WithJsonSchema, field_validator
+from pydantic import BaseModel, Field, WithJsonSchema, field_validator, model_validator
 
 from sysordem_api.catalog.schemas import MONEY_PATTERN, Money, Unit, VariantOption
 from sysordem_api.stock.schemas import Quantity, QuantityOut
@@ -128,9 +128,22 @@ class QuoteIn(BaseModel):
         default=None,
         description=(
             "Lista `personalizada` a aplicar (ex.: a do cliente). Lista inativa ou inexistente "
-            "→ 404 `lista_nao_encontrada`."
+            "→ 404 `lista_nao_encontrada`. Não envie junto com `customer_id`."
         ),
     )
+    customer_id: UUID | None = Field(
+        default=None,
+        description=(
+            "Cliente do pedido: aplica a lista de preço dele, se tiver uma ativa (ADR-0021). "
+            "Cliente inexistente ou anonimizado → 404 `cliente_nao_encontrado`."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _lista_ou_cliente(self) -> Self:
+        if self.price_list_id is not None and self.customer_id is not None:
+            raise ValueError("envie price_list_id ou customer_id, não os dois")
+        return self
 
     @field_validator("items")
     @classmethod
