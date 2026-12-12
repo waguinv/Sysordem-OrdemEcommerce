@@ -33,13 +33,20 @@ class Permission(StrEnum):
     PEDIDOS_CANCELAR = "pedidos.cancelar"
     PEDIDOS_DESCONTO = "pedidos.desconto"
     PEDIDOS_ABAIXO_CUSTO = "pedidos.abaixo_custo"
+    PAGAMENTOS_VER = "pagamentos.ver"
+    PAGAMENTOS_CONFIGURAR = "pagamentos.configurar"
 
 
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     "dono": frozenset(Permission),
-    # Só o dono: anonimizar cliente (irreversível, ADR-0021) e vender abaixo do custo (ADR-0022).
+    # Só o dono: anonimizar cliente (irreversível, ADR-0021), vender abaixo do custo (ADR-0022)
+    # e ligar ou desligar a conta que recebe o dinheiro (ADR-0023).
     "administrador": frozenset(Permission)
-    - {Permission.CLIENTES_ANONIMIZAR, Permission.PEDIDOS_ABAIXO_CUSTO},
+    - {
+        Permission.CLIENTES_ANONIMIZAR,
+        Permission.PEDIDOS_ABAIXO_CUSTO,
+        Permission.PAGAMENTOS_CONFIGURAR,
+    },
     # Sem membros.ver: a lista traz e-mails (LGPD, menor exposição).
     # Catálogo só para consulta e sem custo (decisão do responsável, ADR-0018).
     # Estoque: vê e lança entrada; saída manual, ajuste e estorno não (ADR-0019).

@@ -623,6 +623,38 @@
         "title": "ConfirmIn",
         "type": "object"
       },
+      "ConnectIn": {
+        "properties": {
+          "provider": {
+            "description": "Identificador do provedor, como em `GET /payments/providers`.",
+            "examples": [
+              "mercadopago"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ConnectIn",
+        "type": "object"
+      },
+      "ConnectOut": {
+        "properties": {
+          "authorization_url": {
+            "description": "Abra no navegador: o dono entra no site do provedor e autoriza. Vale 10 minutos e uma vez só.",
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "title": "ConnectOut",
+        "type": "object"
+      },
       "CountCreate": {
         "description": "Ajuste por contagem (inventário): informa o que foi contado; o backend calcula a diferença.\n\nExige `estoque.ajustar` e motivo.",
         "properties": {
@@ -2888,6 +2920,246 @@
         "title": "OutItemIn",
         "type": "object"
       },
+      "PaymentAccountOut": {
+        "properties": {
+          "account_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Como o provedor identifica a conta (apelido), para conferência.",
+            "title": "Account Label"
+          },
+          "configured": {
+            "description": "A plataforma tem ao menos um provedor configurado. `false`: conectar responde 409 `pagamentos_indisponiveis`.",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "connected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected At"
+          },
+          "connected_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected By"
+          },
+          "live_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`false`: credenciais de teste (sandbox). Nunca aceita dinheiro de verdade.",
+            "title": "Live Mode"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "description": "Identificador do provedor, como em `GET /payments/providers`.",
+                "examples": [
+                  "mercadopago"
+                ],
+                "pattern": "^[a-z0-9_]{2,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Provedor escolhido; `null` se nenhum.",
+            "title": "Provider"
+          },
+          "status": {
+            "description": "`expirada`: a autorização venceu ou foi revogada no provedor; conecte de novo.",
+            "enum": [
+              "desconectada",
+              "conectada",
+              "expirada"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "status",
+          "account_label",
+          "live_mode",
+          "connected_at",
+          "connected_by",
+          "configured"
+        ],
+        "title": "PaymentAccountOut",
+        "type": "object"
+      },
+      "PaymentCreate": {
+        "properties": {
+          "method": {
+            "const": "pix",
+            "default": "pix",
+            "title": "Method",
+            "type": "string"
+          },
+          "payer_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 320,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "E-mail do pagador (o Mercado Pago exige). Sem ele, usa o do cliente do pedido; sem nenhum dos dois → 422 `email_pagador_obrigatorio`. Não fica gravado.",
+            "title": "Payer Email"
+          }
+        },
+        "title": "PaymentCreate",
+        "type": "object"
+      },
+      "PaymentOut": {
+        "properties": {
+          "amount": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "live_mode": {
+            "title": "Live Mode",
+            "type": "boolean"
+          },
+          "method": {
+            "const": "pix",
+            "title": "Method",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "pix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PixOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só enquanto `pendente`."
+          },
+          "provider": {
+            "description": "Identificador do provedor, como em `GET /payments/providers`.",
+            "examples": [
+              "mercadopago"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Provider",
+            "type": "string"
+          },
+          "refunded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded At"
+          },
+          "status": {
+            "description": "`aprovado` só depois de conferido no provedor. `estorno_solicitado`: o dinheiro está sendo devolvido (ou a devolução falhou e pode ser repetida).",
+            "enum": [
+              "pendente",
+              "aprovado",
+              "cancelado",
+              "expirado",
+              "estorno_solicitado",
+              "estornado",
+              "falhou"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "provider",
+          "method",
+          "status",
+          "amount",
+          "pix",
+          "expires_at",
+          "paid_at",
+          "refunded_at",
+          "live_mode",
+          "created_at"
+        ],
+        "title": "PaymentOut",
+        "type": "object"
+      },
       "Permission": {
         "enum": [
           "empresa.ver",
@@ -2912,7 +3184,9 @@
           "pedidos.expedir",
           "pedidos.cancelar",
           "pedidos.desconto",
-          "pedidos.abaixo_custo"
+          "pedidos.abaixo_custo",
+          "pagamentos.ver",
+          "pagamentos.configurar"
         ],
         "title": "Permission",
         "type": "string"
@@ -2943,6 +3217,46 @@
           "permissions"
         ],
         "title": "PermissionsOut",
+        "type": "object"
+      },
+      "PixOut": {
+        "properties": {
+          "qr_code": {
+            "description": "Pix copia e cola.",
+            "title": "Qr Code",
+            "type": "string"
+          },
+          "qr_code_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imagem PNG do QR em base64.",
+            "title": "Qr Code Base64"
+          },
+          "ticket_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Página do provedor com as instruções.",
+            "title": "Ticket Url"
+          }
+        },
+        "required": [
+          "qr_code",
+          "qr_code_base64",
+          "ticket_url"
+        ],
+        "title": "PixOut",
         "type": "object"
       },
       "PriceListCreate": {
@@ -3651,6 +3965,47 @@
         "title": "ProductUpdate",
         "type": "object"
       },
+      "ProviderOut": {
+        "properties": {
+          "connect_mode": {
+            "const": "oauth",
+            "description": "`oauth`: a loja conecta em 1 clique, entrando no site do provedor.",
+            "title": "Connect Mode",
+            "type": "string"
+          },
+          "label": {
+            "description": "Nome para mostrar, ex.: \"Mercado Pago\".",
+            "title": "Label",
+            "type": "string"
+          },
+          "methods": {
+            "description": "Formas de pagamento já suportadas.",
+            "items": {
+              "const": "pix",
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "name": {
+            "description": "Identificador do provedor, como em `GET /payments/providers`.",
+            "examples": [
+              "mercadopago"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "methods",
+          "connect_mode"
+        ],
+        "title": "ProviderOut",
+        "type": "object"
+      },
       "QuoteIn": {
         "properties": {
           "customer_id": {
@@ -3826,6 +4181,21 @@
           "wholesale"
         ],
         "title": "QuoteOut",
+        "type": "object"
+      },
+      "RefundIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RefundIn",
         "type": "object"
       },
       "ReverseIn": {
@@ -7818,6 +8188,356 @@
         ]
       }
     },
+    "/api/v1/orders/{order_id}/payments": {
+      "get": {
+        "description": "Exige `pedidos.ver`. Mais recentes primeiro. 404 `pedido_nao_encontrado`.",
+        "operationId": "pagamentos_listar_cobrancas",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentOut"
+                  },
+                  "title": "Response Pagamentos Listar Cobrancas",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cobranças do pedido",
+        "tags": [
+          "pagamentos"
+        ]
+      },
+      "post": {
+        "description": "Exige `pedidos.confirmar`. Usa o provedor que a loja conectou. Pedido em `aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do pedido; vence junto com o pedido (`expires_at`). Enquanto houver um Pix pendente, devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento (webhook conferido). 409 `conta_nao_conectada`, `conta_expirada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 `provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo).",
+        "operationId": "pagamentos_gerar_cobranca",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            },
+            "description": "Já havia um Pix pendente: o mesmo."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Gerar cobrança Pix do pedido",
+        "tags": [
+          "pagamentos"
+        ]
+      }
+    },
+    "/api/v1/orders/{order_id}/payments/{payment_id}/refund": {
+      "post": {
+        "description": "Exige `pedidos.cancelar` e motivo. Só para pedido `cancelado` com pagamento `aprovado` ou `estorno_solicitado` (devolução que falhou antes): pede a devolução total ao provedor. Cancelar um pedido pago já pede a devolução sozinho; esta rota é para repetir. 404 `pagamento_nao_encontrado`; 409 `pedido_nao_cancelado` ou `pagamento_nao_devolvivel`; 502 `provedor_fora_do_ar` (fica `estorno_solicitado`).",
+        "operationId": "pagamentos_devolver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Devolver o pagamento (pedido cancelado)",
+        "tags": [
+          "pagamentos"
+        ]
+      }
+    },
     "/api/v1/orders/{order_id}/status": {
       "post": {
         "description": "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para `entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`. As tarefas de separação e conferência (FUL-001) vão usar esta mesma regra.",
@@ -7927,6 +8647,372 @@
         "summary": "Avançar a expedição",
         "tags": [
           "pedidos"
+        ]
+      }
+    },
+    "/api/v1/payments/account": {
+      "delete": {
+        "description": "Exige `pagamentos.configurar`. Apaga os tokens; novas cobranças passam a responder 409 `conta_nao_conectada`. Pix pendente deixa de valer (vira `cancelado`): sem token não há como conferir. Repetir não muda nada.",
+        "operationId": "pagamentos_desconectar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Desconectar o provedor",
+        "tags": [
+          "pagamentos"
+        ]
+      },
+      "get": {
+        "description": "Exige `pagamentos.ver`. Nunca devolve tokens.",
+        "operationId": "pagamentos_ver_conta",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Conta de recebimento da loja",
+        "tags": [
+          "pagamentos"
+        ]
+      }
+    },
+    "/api/v1/payments/account/connect": {
+      "post": {
+        "description": "Exige `pagamentos.configurar` (só o dono). Devolve o endereço de autorização do provedor (OAuth com PKCE). Depois de autorizar, o provedor volta para `/payments/{provider}/callback`, que grava a conexão e leva o navegador para a tela de pagamentos do painel. Conectar de novo (mesmo ou outro provedor) troca a conta; Pix pendente da conta anterior deixa de valer. 409 `pagamentos_indisponiveis` se a plataforma não tem provedor configurado; 422 `provedor_indisponivel` se o escolhido não está na lista.",
+        "operationId": "pagamentos_conectar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Conectar o provedor escolhido (1 clique)",
+        "tags": [
+          "pagamentos"
+        ]
+      }
+    },
+    "/api/v1/payments/providers": {
+      "get": {
+        "description": "Exige `pagamentos.ver`. Só os provedores que a plataforma já configurou; lista vazia quando nenhum está disponível.",
+        "operationId": "pagamentos_provedores",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderOut"
+                  },
+                  "title": "Response Pagamentos Provedores",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Provedores de pagamento que a loja pode escolher",
+        "tags": [
+          "pagamentos"
+        ]
+      }
+    },
+    "/api/v1/payments/{provider}/callback": {
+      "get": {
+        "description": "Público (chamado pelo navegador vindo do provedor). Vale só com o `state` gerado em `connect`: uso único, 10 minutos, ligado à empresa, ao provedor e ao usuário que pediu (que precisa ser o da sessão). Troca o `code` pelos tokens, cifra e grava. Qualquer falha volta para o painel com `?mp=erro&motivo=<código>`, sem detalhes do provedor.",
+        "operationId": "pagamentos_retorno_provedor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_]{2,20}$",
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Volta para o painel com `?mp=conectado` ou `?mp=erro`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retorno do provedor após autorizar",
+        "tags": [
+          "pagamentos"
         ]
       }
     },
@@ -10907,6 +11993,71 @@
         "summary": "Criar empresa (o usuário vira dono e ela fica ativa)",
         "tags": [
           "empresas"
+        ]
+      }
+    },
+    "/api/v1/webhooks/{provider}": {
+      "post": {
+        "description": "Público; vale pela assinatura do provedor (no Mercado Pago: `x-signature`, `x-request-id` e `data.id`, HMAC-SHA256 com a assinatura secreta da aplicação da SysOrdem). Repetição é ignorada. O corpo nunca é usado como verdade: a cobrança é consultada no provedor com o token da empresa dona da conta, e só então o pedido é confirmado (forma de pagamento `pix`). Pago depois de o pedido ser cancelado: devolve o dinheiro automaticamente.",
+        "operationId": "pagamentos_webhook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_]{2,20}$",
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "data.id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data.Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Recebido (ou repetido, ou de cobrança desconhecida: ignorado)."
+          },
+          "401": {
+            "description": "Assinatura inválida, fora da janela ou provedor não configurado."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "Provedor indisponível ao conferir: ele reenvia depois."
+          }
+        },
+        "summary": "Avisos do provedor de pagamento",
+        "tags": [
+          "pagamentos"
         ]
       }
     },

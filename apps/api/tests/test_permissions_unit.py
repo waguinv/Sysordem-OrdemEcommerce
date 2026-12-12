@@ -95,4 +95,15 @@ def test_so_o_dono_vende_abaixo_do_custo() -> None:
     assert admin == frozenset(Permission) - {
         Permission.CLIENTES_ANONIMIZAR,
         Permission.PEDIDOS_ABAIXO_CUSTO,
+        Permission.PAGAMENTOS_CONFIGURAR,
     }
+
+
+def test_so_o_dono_liga_a_conta_de_recebimento() -> None:
+    """ADR-0023: quem recebe o dinheiro é decisão do dono; administrador só vê a situação."""
+    assert Permission.PAGAMENTOS_CONFIGURAR in permissions_for("dono")
+    assert Permission.PAGAMENTOS_CONFIGURAR not in permissions_for("administrador")
+    assert Permission.PAGAMENTOS_VER in permissions_for("administrador")
+    assert not {Permission.PAGAMENTOS_VER, Permission.PAGAMENTOS_CONFIGURAR} & permissions_for(
+        "equipe"
+    )
