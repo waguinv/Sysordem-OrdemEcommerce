@@ -197,8 +197,10 @@ async def alterar_cliente(
         "Exige `clientes.anonimizar` (só o dono). **Irreversível.** Troca o nome por "
         '"Cliente anonimizado", apaga documento, contatos, observações e endereços, retira o '
         "consentimento e a lista de preço e inativa o cadastro. O `id` continua, para os "
-        "pedidos antigos. Registra o motivo na auditoria. 404 `cliente_nao_encontrado`; 409 "
-        "`cliente_anonimizado` se já foi."
+        "pedidos antigos, que também perdem a cópia de nome, documento, contatos e endereço "
+        "(ADR-0022). Registra o motivo na auditoria. 404 `cliente_nao_encontrado`; 409 "
+        "`cliente_anonimizado` se já foi; 409 `cliente_com_pedido_em_andamento` se há pedido "
+        "entre fechado e despachado (termine ou cancele antes)."
     ),
 )
 async def anonimizar_cliente(

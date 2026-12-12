@@ -65,4 +65,34 @@ def test_so_o_dono_anonimiza_cliente() -> None:
     admin = permissions_for("administrador")
     assert Permission.CLIENTES_ANONIMIZAR not in admin
     assert Permission.CLIENTES_DOCUMENTO in admin
-    assert admin == frozenset(Permission) - {Permission.CLIENTES_ANONIMIZAR}
+    assert Permission.CLIENTES_ANONIMIZAR not in admin
+
+
+def test_equipe_vende_confirma_e_expede_mas_nao_cancela() -> None:
+    """Decisão do responsável (ADR-0022)."""
+    equipe = permissions_for("equipe")
+    assert {
+        Permission.PEDIDOS_VER,
+        Permission.PEDIDOS_CRIAR,
+        Permission.PEDIDOS_CONFIRMAR,
+        Permission.PEDIDOS_EXPEDIR,
+    } <= equipe
+    assert (
+        not {
+            Permission.PEDIDOS_CANCELAR,
+            Permission.PEDIDOS_DESCONTO,
+            Permission.PEDIDOS_ABAIXO_CUSTO,
+        }
+        & equipe
+    )
+
+
+def test_so_o_dono_vende_abaixo_do_custo() -> None:
+    admin = permissions_for("administrador")
+    assert {Permission.PEDIDOS_CANCELAR, Permission.PEDIDOS_DESCONTO} <= admin
+    assert Permission.PEDIDOS_ABAIXO_CUSTO not in admin
+    assert Permission.PEDIDOS_ABAIXO_CUSTO in permissions_for("dono")
+    assert admin == frozenset(Permission) - {
+        Permission.CLIENTES_ANONIMIZAR,
+        Permission.PEDIDOS_ABAIXO_CUSTO,
+    }

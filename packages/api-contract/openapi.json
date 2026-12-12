@@ -540,6 +540,21 @@
         "title": "BalancePage",
         "type": "object"
       },
+      "CancelIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CancelIn",
+        "type": "object"
+      },
       "CategoryIn": {
         "properties": {
           "name": {
@@ -572,6 +587,40 @@
           "name"
         ],
         "title": "CategoryOut",
+        "type": "object"
+      },
+      "ConfirmIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ex.: \"Pix recebido 14h, comprovante no WhatsApp\".",
+            "title": "Note"
+          },
+          "payment_method": {
+            "enum": [
+              "dinheiro",
+              "pix",
+              "cartao_credito",
+              "cartao_debito",
+              "boleto",
+              "outro"
+            ],
+            "title": "Payment Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_method"
+        ],
+        "title": "ConfirmIn",
         "type": "object"
       },
       "CountCreate": {
@@ -1211,6 +1260,70 @@
         "title": "CustomerUpdate",
         "type": "object"
       },
+      "DeliveryIn": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AddressIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Endereço avulso, quando não é um dos cadastrados."
+          },
+          "address_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Um dos endereços do cliente do pedido.",
+            "title": "Address Id"
+          },
+          "method": {
+            "default": "retirada",
+            "enum": [
+              "retirada",
+              "entrega"
+            ],
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "title": "DeliveryIn",
+        "type": "object"
+      },
+      "DiscountIn": {
+        "description": "Desconto no pedido todo: percentual sobre o subtotal ou valor em reais.",
+        "properties": {
+          "type": {
+            "enum": [
+              "percent",
+              "amount"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "description": "Percentual (\"10\", \"7.5\") ou valor em reais (\"15.00\").",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "DiscountIn",
+        "type": "object"
+      },
       "EntryCreate": {
         "description": "Entrada de mercadoria (recebimento). Exige `estoque.entrada`.",
         "properties": {
@@ -1744,6 +1857,972 @@
         "title": "MovementSummary",
         "type": "object"
       },
+      "OrderAddressOut": {
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "complement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complement"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "AC",
+              "AL",
+              "AM",
+              "AP",
+              "BA",
+              "CE",
+              "DF",
+              "ES",
+              "GO",
+              "MA",
+              "MG",
+              "MS",
+              "MT",
+              "PA",
+              "PB",
+              "PE",
+              "PI",
+              "PR",
+              "RJ",
+              "RN",
+              "RO",
+              "RR",
+              "RS",
+              "SC",
+              "SE",
+              "SP",
+              "TO"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "street": {
+            "title": "Street",
+            "type": "string"
+          },
+          "zip_code": {
+            "title": "Zip Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "zip_code",
+          "street",
+          "number",
+          "complement",
+          "district",
+          "city",
+          "state"
+        ],
+        "title": "OrderAddressOut",
+        "type": "object"
+      },
+      "OrderCreate": {
+        "properties": {
+          "channel": {
+            "default": "balcao",
+            "description": "Origem do pedido feito pelo painel. Loja e marketplace criam pedidos pelas próprias rotas.",
+            "enum": [
+              "balcao",
+              "whatsapp",
+              "manual"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "close": {
+            "default": false,
+            "description": "`false`: nasce como orçamento (`rascunho`). `true`: já fecha (preço travado, estoque reservado, `aguardando_pagamento`).",
+            "title": "Close",
+            "type": "boolean"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opcional no balcão.",
+            "title": "Customer Id"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryIn"
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiscountIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "shipping_amount": {
+            "default": "0",
+            "description": "Frete combinado.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Shipping Amount",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "OrderCreate",
+        "type": "object"
+      },
+      "OrderCustomerOut": {
+        "properties": {
+          "document": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CPF mascarado sem `clientes.documento`.",
+            "title": "Document"
+          },
+          "document_masked": {
+            "title": "Document Masked",
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` se o cliente foi anonimizado ou não houve.",
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "document",
+          "document_masked",
+          "phone",
+          "email"
+        ],
+        "title": "OrderCustomerOut",
+        "type": "object"
+      },
+      "OrderDeliveryOut": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderAddressOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "enum": [
+              "retirada",
+              "entrega"
+            ],
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "address"
+        ],
+        "title": "OrderDeliveryOut",
+        "type": "object"
+      },
+      "OrderDiscountOut": {
+        "properties": {
+          "amount": {
+            "description": "Desconto em reais aplicado ao subtotal.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "percent",
+              "amount"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "description": "Como foi informado: percentual ou reais.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "amount"
+        ],
+        "title": "OrderDiscountOut",
+        "type": "object"
+      },
+      "OrderEventOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Usuário; `null` quando foi o sistema (prazo vencido).",
+            "title": "By"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "rascunho",
+                  "aguardando_pagamento",
+                  "confirmado",
+                  "em_separacao",
+                  "embalado",
+                  "despachado",
+                  "entregue",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "to_status": {
+            "enum": [
+              "rascunho",
+              "aguardando_pagamento",
+              "confirmado",
+              "em_separacao",
+              "embalado",
+              "despachado",
+              "entregue",
+              "cancelado"
+            ],
+            "title": "To Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_status",
+          "to_status",
+          "at",
+          "by",
+          "reason"
+        ],
+        "title": "OrderEventOut",
+        "type": "object"
+      },
+      "OrderItemIn": {
+        "properties": {
+          "quantity": {
+            "description": "Maior que zero, ex.: \"2\".",
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "quantity"
+        ],
+        "title": "OrderItemIn",
+        "type": "object"
+      },
+      "OrderItemOut": {
+        "properties": {
+          "base_price": {
+            "description": "Varejo no momento do cálculo.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Base Price",
+            "type": "string"
+          },
+          "options": {
+            "description": "Grade em texto, ex.: \"M / Azul\".",
+            "title": "Options",
+            "type": "string"
+          },
+          "price_list_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price List Id"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "varejo",
+              "atacado",
+              "lista"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Total",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "un",
+              "par",
+              "cx",
+              "pct",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "l",
+              "ml"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "sku",
+          "product_name",
+          "options",
+          "unit",
+          "quantity",
+          "base_price",
+          "unit_price",
+          "rule",
+          "price_list_id",
+          "total"
+        ],
+        "title": "OrderItemOut",
+        "type": "object"
+      },
+      "OrderOut": {
+        "properties": {
+          "channel": {
+            "enum": [
+              "balcao",
+              "whatsapp",
+              "manual",
+              "loja",
+              "marketplace",
+              "api"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderCustomerOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/OrderDeliveryOut"
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderDiscountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em `aguardando_pagamento`: depois disso o pedido é cancelado sozinho.",
+            "title": "Expires At"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/OrderEventOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "number": {
+            "description": "Sequencial por empresa, para falar no balcão.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dinheiro",
+                  "pix",
+                  "cartao_credito",
+                  "cartao_debito",
+                  "boleto",
+                  "outro"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          },
+          "prices_locked": {
+            "description": "`false` em rascunho: preços recalculados a cada leitura.",
+            "title": "Prices Locked",
+            "type": "boolean"
+          },
+          "shipping_amount": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Shipping Amount",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "rascunho",
+              "aguardando_pagamento",
+              "confirmado",
+              "em_separacao",
+              "embalado",
+              "despachado",
+              "entregue",
+              "cancelado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Total",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "wholesale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WholesaleStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Situação do atacado no cálculo."
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "channel",
+          "prices_locked",
+          "customer",
+          "delivery",
+          "items",
+          "subtotal",
+          "discount",
+          "shipping_amount",
+          "total",
+          "wholesale",
+          "payment_method",
+          "notes",
+          "expires_at",
+          "history",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OrderOut",
+        "type": "object"
+      },
+      "OrderPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Envie em `cursor` para a próxima página.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "OrderPage",
+        "type": "object"
+      },
+      "OrderSettingsOut": {
+        "properties": {
+          "pending_minutes_manual": {
+            "description": "Prazo de pagamento de pedido de balcão, WhatsApp ou manual.",
+            "title": "Pending Minutes Manual",
+            "type": "integer"
+          },
+          "pending_minutes_online": {
+            "description": "Prazo de pagamento de pedido da loja.",
+            "title": "Pending Minutes Online",
+            "type": "integer"
+          },
+          "team_discount_limit": {
+            "description": "Desconto máximo (%) que a equipe dá sem dono/administrador.",
+            "title": "Team Discount Limit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_discount_limit",
+          "pending_minutes_online",
+          "pending_minutes_manual"
+        ],
+        "title": "OrderSettingsOut",
+        "type": "object"
+      },
+      "OrderSettingsUpdate": {
+        "properties": {
+          "pending_minutes_manual": {
+            "anyOf": [
+              {
+                "maximum": 10080.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Minutes Manual"
+          },
+          "pending_minutes_online": {
+            "anyOf": [
+              {
+                "maximum": 10080.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Minutes Online"
+          },
+          "team_discount_limit": {
+            "anyOf": [
+              {
+                "description": "Ex.: \"10\".",
+                "pattern": "^\\d{1,3}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Discount Limit"
+          }
+        },
+        "title": "OrderSettingsUpdate",
+        "type": "object"
+      },
+      "OrderSummary": {
+        "properties": {
+          "channel": {
+            "enum": [
+              "balcao",
+              "whatsapp",
+              "manual",
+              "loja",
+              "marketplace",
+              "api"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "rascunho",
+              "aguardando_pagamento",
+              "confirmado",
+              "em_separacao",
+              "embalado",
+              "despachado",
+              "entregue",
+              "cancelado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` em rascunho (preço ainda não travado).",
+            "title": "Total"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "channel",
+          "customer_name",
+          "item_count",
+          "total",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "OrderSummary",
+        "type": "object"
+      },
+      "OrderUpdate": {
+        "description": "Só em `rascunho`. Só os campos enviados mudam; `items` substitui a lista.",
+        "properties": {
+          "customer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiscountIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OrderItemIn"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "shipping_amount": {
+            "anyOf": [
+              {
+                "description": "Valor em reais, ex.: \"59.90\".",
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Amount"
+          }
+        },
+        "title": "OrderUpdate",
+        "type": "object"
+      },
       "OutCreate": {
         "description": "Saída manual (perda, avaria, uso interno). Exige `estoque.ajustar` e motivo.",
         "properties": {
@@ -1826,7 +2905,14 @@
           "clientes.documento",
           "clientes.anonimizar",
           "fornecedores.ver",
-          "fornecedores.editar"
+          "fornecedores.editar",
+          "pedidos.ver",
+          "pedidos.criar",
+          "pedidos.confirmar",
+          "pedidos.expedir",
+          "pedidos.cancelar",
+          "pedidos.desconto",
+          "pedidos.abaixo_custo"
         ],
         "title": "Permission",
         "type": "string"
@@ -2860,6 +3946,26 @@
           "expires_at"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "StatusIn": {
+        "properties": {
+          "to": {
+            "description": "Avanço da expedição: `confirmado → em_separacao → embalado → despachado → entregue`. Retirada pode ir direto de `confirmado` ou `embalado` para `entregue`.",
+            "enum": [
+              "em_separacao",
+              "embalado",
+              "despachado",
+              "entregue"
+            ],
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "title": "StatusIn",
         "type": "object"
       },
       "SupplierCreate": {
@@ -5531,7 +6637,7 @@
     },
     "/api/v1/customers/{customer_id}/anonymize": {
       "post": {
-        "description": "Exige `clientes.anonimizar` (só o dono). **Irreversível.** Troca o nome por \"Cliente anonimizado\", apaga documento, contatos, observações e endereços, retira o consentimento e a lista de preço e inativa o cadastro. O `id` continua, para os pedidos antigos. Registra o motivo na auditoria. 404 `cliente_nao_encontrado`; 409 `cliente_anonimizado` se já foi.",
+        "description": "Exige `clientes.anonimizar` (só o dono). **Irreversível.** Troca o nome por \"Cliente anonimizado\", apaga documento, contatos, observações e endereços, retira o consentimento e a lista de preço e inativa o cadastro. O `id` continua, para os pedidos antigos, que também perdem a cópia de nome, documento, contatos e endereço (ADR-0022). Registra o motivo na auditoria. 404 `cliente_nao_encontrado`; 409 `cliente_anonimizado` se já foi; 409 `cliente_com_pedido_em_andamento` se há pedido entre fechado e despachado (termine ou cancele antes).",
         "operationId": "clientes_anonimizar_cliente",
         "parameters": [
           {
@@ -5746,6 +6852,1081 @@
         "summary": "Empresas em que o usuário tem acesso",
         "tags": [
           "empresas"
+        ]
+      }
+    },
+    "/api/v1/order-settings": {
+      "get": {
+        "description": "Exige `empresa.ver`. Padrões: loja 30 min, balcão/WhatsApp/manual 24 h (1440 min), desconto da equipe até 10%.",
+        "operationId": "pedidos_ver_configuracao",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Prazos de pagamento e limite de desconto da equipe",
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "patch": {
+        "description": "Exige `empresa.editar`. Prazos de 5 min a 7 dias (limite da reserva). Vale para os próximos pedidos fechados. Entra na auditoria.",
+        "operationId": "pedidos_alterar_configuracao",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Alterar prazos e limite de desconto",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "description": "Exige `pedidos.ver`. Filtros por estado, canal e cliente; `q` busca pelo número ou pelo nome do cliente. Pedidos aguardando pagamento com prazo vencido já aparecem cancelados. 422 `cursor_invalido`.",
+        "operationId": "pedidos_listar_pedidos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "rascunho",
+                    "aguardando_pagamento",
+                    "confirmado",
+                    "em_separacao",
+                    "embalado",
+                    "despachado",
+                    "entregue",
+                    "cancelado"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "balcao",
+                    "whatsapp",
+                    "manual",
+                    "loja",
+                    "marketplace",
+                    "api"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Pedidos, mais recentes primeiro",
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "post": {
+        "description": "Exige `pedidos.criar`. Com `close: false` nasce `rascunho` (orçamento): sem reserva, preço recalculado a cada leitura. Com `close: true` fecha na hora, como em `POST /orders/{id}/close`. O preço é sempre do backend (lista do cliente, atacado, varejo; ADR-0020). Reenvio com a mesma `Idempotency-Key` devolve o pedido original (200); a mesma chave com outro conteúdo → 409 `chave_idempotencia_reutilizada`. 404 `variante_nao_encontrada`, `cliente_nao_encontrado` ou `endereco_nao_encontrado`; 409 `variante_inativa`, `saldo_insuficiente` (com `details` por variante), `desconto_acima_do_limite` (equipe passou do limite da empresa; `details.limit`), `abaixo_do_custo` (só o dono fecha abaixo do custo) ou `desconto_maior_que_subtotal`; 422 `quantidade_fracionada`.",
+        "operationId": "pedidos_criar_pedido",
+        "parameters": [
+          {
+            "description": "Obrigatório. Gere uma por pedido (ex.: UUID) e reenvie a mesma em caso de falha de rede: o pedido não é criado duas vezes.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Obrigatório. Gere uma por pedido (ex.: UUID) e reenvie a mesma em caso de falha de rede: o pedido não é criado duas vezes.",
+              "maxLength": 100,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Reenvio com a mesma `Idempotency-Key`."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Criar pedido (orçamento ou já fechado)",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/v1/orders/{order_id}": {
+      "get": {
+        "description": "Exige `pedidos.ver`. Em rascunho, os preços são recalculados na leitura. 404 `pedido_nao_encontrado`.",
+        "operationId": "pedidos_ver_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pedido com itens, valores e histórico",
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "patch": {
+        "description": "Exige `pedidos.criar`. Só em `rascunho`: 409 `pedido_fechado` nos outros estados (cancele e faça outro). `items` substitui a lista. 404 `pedido_nao_encontrado`, `cliente_nao_encontrado` ou `endereco_nao_encontrado`.",
+        "operationId": "pedidos_alterar_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Alterar orçamento",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/v1/orders/{order_id}/cancel": {
+      "post": {
+        "description": "Exige `pedidos.cancelar` (dono e administrador) e motivo. Rascunho e aguardando pagamento: libera a reserva. Confirmado, em separação ou embalado: devolve o estoque com um estorno da venda (o pagamento é devolvido fora daqui até o PAY-001). Despachado ou entregue não cancela: 409 `transicao_invalida` (devolução é P1). Cancelar de novo devolve o pedido.",
+        "operationId": "pedidos_cancelar_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Cancelar pedido",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/v1/orders/{order_id}/close": {
+      "post": {
+        "description": "Exige `pedidos.criar`. `rascunho → aguardando_pagamento`. Na mesma transação: calcula o preço, confere desconto e custo, copia cliente, endereço e itens para o pedido e reserva o estoque com o prazo do canal. Fechar de novo devolve o pedido (repetir não reserva duas vezes). 409 `pedido_fechado` se não estiver em rascunho nem já aguardando. 404 `variante_nao_encontrada`, `cliente_nao_encontrado` ou `endereco_nao_encontrado`; 409 `variante_inativa`, `saldo_insuficiente` (com `details` por variante), `desconto_acima_do_limite` (equipe passou do limite da empresa; `details.limit`), `abaixo_do_custo` (só o dono fecha abaixo do custo) ou `desconto_maior_que_subtotal`; 422 `quantidade_fracionada`.",
+        "operationId": "pedidos_fechar_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Fechar: travar preço e reservar estoque",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/v1/orders/{order_id}/confirm": {
+      "post": {
+        "description": "Exige `pedidos.confirmar`. `aguardando_pagamento → confirmado`: baixa o estoque reservado (movimento `venda`, ADR-0019) e registra a forma de pagamento. Confirmar de novo devolve o pedido. Passou de `expires_at`: o pedido é cancelado pelo sistema e a resposta é 409 `pedido_vencido`. 409 `transicao_invalida` em outros estados. Pagamento online confirma pelo webhook do PSP (PAY-001), pelo mesmo serviço.",
+        "operationId": "pedidos_confirmar_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Confirmar pagamento recebido",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/v1/orders/{order_id}/status": {
+      "post": {
+        "description": "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para `entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`. As tarefas de separação e conferência (FUL-001) vão usar esta mesma regra.",
+        "operationId": "pedidos_avancar_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Avançar a expedição",
+        "tags": [
+          "pedidos"
         ]
       }
     },
