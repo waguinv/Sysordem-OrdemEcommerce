@@ -39,19 +39,32 @@ def test_permissoes_por_papel(cenario: Cenario) -> None:
         "permissions": [
             "catalogo.editar",
             "catalogo.ver",
+            "clientes.anonimizar",
+            "clientes.documento",
+            "clientes.editar",
+            "clientes.ver",
             "custos.ver",
             "empresa.editar",
             "empresa.ver",
             "estoque.ajustar",
             "estoque.entrada",
             "estoque.ver",
+            "fornecedores.editar",
+            "fornecedores.ver",
             "membros.gerenciar",
             "membros.ver",
         ],
     }
     assert cenario.caio.get("/api/v1/me/permissions").json() == {
         "role": "equipe",
-        "permissions": ["catalogo.ver", "empresa.ver", "estoque.entrada", "estoque.ver"],
+        "permissions": [
+            "catalogo.ver",
+            "clientes.editar",
+            "clientes.ver",
+            "empresa.ver",
+            "estoque.entrada",
+            "estoque.ver",
+        ],
     }
 
 

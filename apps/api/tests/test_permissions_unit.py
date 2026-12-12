@@ -48,3 +48,21 @@ def test_equipe_ve_estoque_e_lanca_entrada_mas_nao_ajusta() -> None:
     assert {Permission.ESTOQUE_VER, Permission.ESTOQUE_ENTRADA} <= equipe
     assert Permission.ESTOQUE_AJUSTAR not in equipe
     assert Permission.ESTOQUE_AJUSTAR in permissions_for("administrador")
+
+
+def test_equipe_cadastra_cliente_mas_nao_ve_documento_nem_fornecedor() -> None:
+    """Decisão do responsável (ADR-0021)."""
+    equipe = permissions_for("equipe")
+    assert {Permission.CLIENTES_VER, Permission.CLIENTES_EDITAR} <= equipe
+    assert Permission.CLIENTES_DOCUMENTO not in equipe
+    assert Permission.CLIENTES_ANONIMIZAR not in equipe
+    assert not {Permission.FORNECEDORES_VER, Permission.FORNECEDORES_EDITAR} & equipe
+
+
+def test_so_o_dono_anonimiza_cliente() -> None:
+    """Anonimizar é irreversível (ADR-0021)."""
+    assert Permission.CLIENTES_ANONIMIZAR in permissions_for("dono")
+    admin = permissions_for("administrador")
+    assert Permission.CLIENTES_ANONIMIZAR not in admin
+    assert Permission.CLIENTES_DOCUMENTO in admin
+    assert admin == frozenset(Permission) - {Permission.CLIENTES_ANONIMIZAR}

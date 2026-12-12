@@ -189,17 +189,21 @@ async def gravar_precos(
         "Exige `catalogo.ver`. O backend é a autoridade do preço: sacola, PDV e pedido usam "
         "este cálculo e nunca um preço vindo da tela. Não grava nada.\n\n"
         "Para cada item, na ordem:\n"
-        "1. **lista**: `price_list_id` informado e a variante tem preço nessa lista;\n"
+        "1. **lista**: `price_list_id` informado (ou a lista ativa do `customer_id`) e a "
+        "variante tem preço nessa lista;\n"
         "2. **atacado**: lista `atacado` ativa, o pedido soma pelo menos `min_quantity` peças e "
         "a variante tem preço de atacado;\n"
         "3. **varejo**: o preço da variante no catálogo.\n\n"
         "Contam para o mínimo as quantidades de itens em unidades de peça (`un`, `par`, `cx`, "
         "`pct`); itens em kg, m, l etc. não contam, mas recebem o preço de atacado quando ele é "
-        "atingido. 404 `variante_nao_encontrada` ou `lista_nao_encontrada`; 409 "
+        "atingido. 404 `variante_nao_encontrada`, `lista_nao_encontrada` ou "
+        "`cliente_nao_encontrado`; 409 "
         "`variante_inativa`; 422 `quantidade_fracionada`."
     ),
 )
 async def calcular(body: QuoteIn, ctx: Ver, db: DbDep) -> QuoteOut:
+    if body.customer_id is not None:  # CUS-001, parte 2
+        raise AppError(501, "nao_implementado", "Ainda não implementado.")
     try:
         return await service.quote(db, ctx.tenant_id, body)
     except service.PricingError as e:
