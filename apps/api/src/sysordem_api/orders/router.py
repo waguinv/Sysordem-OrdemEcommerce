@@ -107,7 +107,8 @@ async def alterar_configuracao(
     summary="Pedidos, mais recentes primeiro",
     description=(
         "Exige `pedidos.ver`. Filtros por estado, canal e cliente; `q` busca pelo número ou "
-        "pelo nome do cliente. 422 `cursor_invalido`."
+        "pelo nome do cliente. Pedidos aguardando pagamento com prazo vencido já aparecem "
+        "cancelados. 422 `cursor_invalido`."
     ),
 )
 async def listar_pedidos(
@@ -209,9 +210,9 @@ async def fechar_pedido(order_id: UUID, ctx: Criar, db: DbDep) -> OrderOut:
     description=(
         "Exige `pedidos.confirmar`. `aguardando_pagamento → confirmado`: baixa o estoque "
         "reservado (movimento `venda`, ADR-0019) e registra a forma de pagamento. Confirmar de "
-        "novo devolve o pedido. Prazo vencido e estoque já vendido para outro: 409 "
-        "`saldo_insuficiente`. 409 `transicao_invalida` em outros estados. Pagamento online "
-        "confirma pelo webhook do PSP (PAY-001), pelo mesmo serviço."
+        "novo devolve o pedido. Passou de `expires_at`: o pedido é cancelado pelo sistema e a "
+        "resposta é 409 `pedido_vencido`. 409 `transicao_invalida` em outros estados. "
+        "Pagamento online confirma pelo webhook do PSP (PAY-001), pelo mesmo serviço."
     ),
 )
 async def confirmar_pedido(order_id: UUID, body: ConfirmIn, ctx: Confirmar, db: DbDep) -> OrderOut:

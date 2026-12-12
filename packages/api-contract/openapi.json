@@ -6637,7 +6637,7 @@
     },
     "/api/v1/customers/{customer_id}/anonymize": {
       "post": {
-        "description": "Exige `clientes.anonimizar` (só o dono). **Irreversível.** Troca o nome por \"Cliente anonimizado\", apaga documento, contatos, observações e endereços, retira o consentimento e a lista de preço e inativa o cadastro. O `id` continua, para os pedidos antigos. Registra o motivo na auditoria. 404 `cliente_nao_encontrado`; 409 `cliente_anonimizado` se já foi.",
+        "description": "Exige `clientes.anonimizar` (só o dono). **Irreversível.** Troca o nome por \"Cliente anonimizado\", apaga documento, contatos, observações e endereços, retira o consentimento e a lista de preço e inativa o cadastro. O `id` continua, para os pedidos antigos, que também perdem a cópia de nome, documento, contatos e endereço (ADR-0022). Registra o motivo na auditoria. 404 `cliente_nao_encontrado`; 409 `cliente_anonimizado` se já foi; 409 `cliente_com_pedido_em_andamento` se há pedido entre fechado e despachado (termine ou cancele antes).",
         "operationId": "clientes_anonimizar_cliente",
         "parameters": [
           {
@@ -6999,7 +6999,7 @@
     },
     "/api/v1/orders": {
       "get": {
-        "description": "Exige `pedidos.ver`. Filtros por estado, canal e cliente; `q` busca pelo número ou pelo nome do cliente. 422 `cursor_invalido`.",
+        "description": "Exige `pedidos.ver`. Filtros por estado, canal e cliente; `q` busca pelo número ou pelo nome do cliente. Pedidos aguardando pagamento com prazo vencido já aparecem cancelados. 422 `cursor_invalido`.",
         "operationId": "pedidos_listar_pedidos",
         "parameters": [
           {
@@ -7708,7 +7708,7 @@
     },
     "/api/v1/orders/{order_id}/confirm": {
       "post": {
-        "description": "Exige `pedidos.confirmar`. `aguardando_pagamento → confirmado`: baixa o estoque reservado (movimento `venda`, ADR-0019) e registra a forma de pagamento. Confirmar de novo devolve o pedido. Prazo vencido e estoque já vendido para outro: 409 `saldo_insuficiente`. 409 `transicao_invalida` em outros estados. Pagamento online confirma pelo webhook do PSP (PAY-001), pelo mesmo serviço.",
+        "description": "Exige `pedidos.confirmar`. `aguardando_pagamento → confirmado`: baixa o estoque reservado (movimento `venda`, ADR-0019) e registra a forma de pagamento. Confirmar de novo devolve o pedido. Passou de `expires_at`: o pedido é cancelado pelo sistema e a resposta é 409 `pedido_vencido`. 409 `transicao_invalida` em outros estados. Pagamento online confirma pelo webhook do PSP (PAY-001), pelo mesmo serviço.",
         "operationId": "pedidos_confirmar_pedido",
         "parameters": [
           {

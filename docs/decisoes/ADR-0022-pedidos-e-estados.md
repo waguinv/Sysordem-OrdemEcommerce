@@ -43,7 +43,7 @@ rascunho ─fechar─► aguardando_pagamento ─confirmar─► confirmado ─�
 | Loja (Pix/cartão) | **30 min** | 5 min a 7 dias |
 | Balcão, WhatsApp, manual | **24 h** | 5 min a 7 dias |
 
-O limite de 7 dias vem da reserva (ADR-0019). Vencido o prazo, o pedido é **cancelado pelo sistema** (evento sem usuário, motivo "prazo de pagamento vencido") e a reserva vence junto. A limpeza roda ao ler/listar e numa função para o worker (agendamento junto com o `expire_due` do estoque, tarefa à parte). Confirmar um pedido cujo prazo venceu ainda é aceito se o estoque estiver disponível sem a reserva — o pagamento pode chegar atrasado (mesma regra do `confirm` da reserva).
+O limite de 7 dias vem da reserva (ADR-0019). Vencido o prazo, o pedido é **cancelado pelo sistema** (evento sem usuário, motivo "prazo de pagamento vencido") e a reserva é liberada. A regra é determinística: qualquer acesso ao pedido (ler, listar, confirmar, cancelar) aplica o vencimento antes; confirmar depois do prazo responde 409 `pedido_vencido`. Há também uma função de limpeza para o worker (agendamento junto com o `expire_due` do estoque, tarefa à parte). Pagamento online que chegar depois do cancelamento é tratado no PAY-001 (devolução ao cliente).
 
 ### 4. Desconto e custo (decisão do responsável)
 
@@ -82,9 +82,10 @@ Pedido da loja (rota pública, WEB-001/PAY-001), pagamento parcial/múltiplo (`P
 
 ## Consequências
 
-- O pedido guarda cópias: cresce em espaço, mas mostra sempre o que foi vendido, mesmo após mudança de preço, de cadastro ou anonimização do cliente (o snapshot do cliente anonimizado é apagado junto — ver dúvida abaixo).
+- O pedido guarda cópias: cresce em espaço, mas mostra sempre o que foi vendido, mesmo após mudança de preço ou de cadastro (na anonimização a cópia pessoal é apagada — ver dúvida abaixo).
+- Em rascunho, a cópia do cliente e do endereço é feita a cada alteração e refeita ao fechar; o preço é recalculado a cada leitura.
 - Fechar trava linhas de saldo (reserva) e o contador do número; concorrência coberta pelos testes do estoque e por um teste de fechamento concorrente.
 
 ## Dúvida para validação profissional
 
-- **Anonimização x pedido:** ao anonimizar um cliente (ADR-0021), o pedido mantém nome/documento copiados? A proposta é **apagar o snapshot pessoal** e manter só valores e itens, exceto quando houver obrigação legal de guarda (fiscal) — o que só existe depois do módulo fiscal. Validar com o jurídico/contador.
+- **Anonimização x pedido:** ao anonimizar um cliente (ADR-0021), o pedido mantém nome/documento copiados? **Implementado, até validação:** a anonimização apaga a cópia pessoal (nome vira "Cliente anonimizado"; documento, contatos e endereço somem) e mantém valores e itens; é recusada (409 `cliente_com_pedido_em_andamento`) enquanto houver pedido entre fechado e despachado, para não perder o endereço de uma entrega em curso. Quando houver obrigação legal de guarda (fiscal, depois do MVP), a regra muda. Validar com o jurídico/contador.
