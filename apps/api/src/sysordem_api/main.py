@@ -11,6 +11,7 @@ from sqlalchemy import text
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from sysordem_api import errors, health, storage
+from sysordem_api.access.router import router as access_router
 from sysordem_api.auth.router import router as auth_router
 from sysordem_api.brand.router import router as brand_router
 from sysordem_api.catalog.router import router as catalog_router
@@ -121,6 +122,7 @@ def api_v1() -> APIRouter:
     router.include_router(payments_router)
     router.include_router(brand_router)
     router.include_router(messaging_router)
+    router.include_router(access_router)
     return router
 
 
