@@ -135,6 +135,14 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Entrar: `POST /api/v1/auth/login` com o cabeçalho `X-Requested-With: sysordem`. A sessão fica num cookie HttpOnly.
 - No Compose local o cookie não usa `Secure` (não há HTTPS); staging e produção recusam essa configuração.
 
+## Convites e nova senha (FND-004, ADR-0028)
+
+- **E-mail por SMTP genérico** (`mailer.py`): `API_SMTP_HOST`, `API_SMTP_PORT` (587), `API_SMTP_SECURITY` (`starttls`, `ssl` ou `none`), `API_SMTP_USER`, `API_SMTP_PASSWORD`, `API_EMAIL_FROM` e `API_APP_BASE_URL` (endereço do app web nos links). Sem host, nada é enviado: o convite sai com `email_sent=false`.
+- **Tokens de uso único** (256 bits, só o hash no banco). O link leva o token no fragmento (`/convite#token=…`, `/nova-senha#token=…`) e o app devolve no corpo, nunca na URL da API.
+- **Convite** (`tenant_invites`, RLS + política `consulta_convite` que só mostra a linha do token): 7 dias; reenviar cancela o anterior; só dono convida dono. Aceita quem tem o e-mail convidado: logado, ou criando a conta na hora.
+- **Nova senha** (`password_resets`): 202 sempre (não revela contas), link de 1 hora, e a troca encerra todas as sessões. Limite por IP e por e-mail (`API_ACCESS_MAX_PER_IP`, `API_ACCESS_MAX_PER_EMAIL`).
+- **Auditoria e logs sem e-mail nem token.**
+
 ## Configuração
 Para rodar a API **fora** do Docker, crie `apps/api/.env` com `API_DATABASE_URL` e `API_REDIS_URL` (o `.env` da raiz é do Compose e não tem essas variáveis).
 Variáveis com prefixo `API_` (ver `src/sysordem_api/config.py`). URLs com senha são `SecretStr` e nunca vão para logs.
