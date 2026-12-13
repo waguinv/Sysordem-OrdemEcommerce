@@ -1,11 +1,13 @@
-"""Tabelas da expedição (FUL-001 parte A, ADR-0030; migração 0016). Todas com RLS.
+"""Tabelas da expedição (FUL-001, ADR-0030 e ADR-0031; migrações 0016 e 0017). Todas com RLS.
 
 - `fulfillment_settings`: leitura obrigatória por empresa (sem linha: obrigatória).
 - `fulfillment_tasks`: uma por pedido confirmado; quem separa e quem confere.
 - `fulfillment_items`: linhas do pedido com separado, conferido e falta em aberto.
 - `fulfillment_scans`: toda leitura, certa ou errada (acurácia e auditoria).
 - `fulfillment_shortages`: faltas registradas e a decisão do gestor.
-- `fulfillment_packages`: volumes fechados.
+- `fulfillment_packages`: volumes fechados (código `<número do pedido>-<volume>`).
+- `fulfillment_manifests`: romaneios (o que sai com uma transportadora ou entregador).
+- `fulfillment_manifest_packages`: volumes lidos no romaneio; um volume, um romaneio ativo.
 """
 
 import uuid
@@ -58,6 +60,9 @@ class FulfillmentTask(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     picked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     packed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pickup_code: Mapped[str | None] = mapped_column(String(6))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -134,3 +139,46 @@ class FulfillmentPackage(Base):
     length_cm: Mapped[int | None] = mapped_column(Integer)
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FulfillmentManifest(Base):
+    __tablename__ = "fulfillment_manifests"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_fulfillment_manifests_tenant_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tenants.id"))
+    carrier: Mapped[str] = mapped_column(String(60))
+    note: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(12))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    dispatched_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    received_by: Mapped[str | None] = mapped_column(String(80))
+    cancelled_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FulfillmentManifestPackage(Base):
+    __tablename__ = "fulfillment_manifest_packages"
+    __table_args__ = (
+        UniqueConstraint("manifest_id", "package_id", name="uq_fulfillment_manifest_packages"),
+        ForeignKeyConstraint(
+            ["tenant_id", "manifest_id"],
+            ["fulfillment_manifests.tenant_id", "fulfillment_manifests.id"],
+            name="fk_fulfillment_manifest_packages_manifest",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tenants.id"))
+    manifest_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    package_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("fulfillment_packages.id"))
+    order_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    active: Mapped[bool] = mapped_column(Boolean)
+    scanned_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    scanned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

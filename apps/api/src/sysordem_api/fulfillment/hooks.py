@@ -7,11 +7,16 @@ circular (mesmo padrão de `payments/ledger.py`). Nada aqui faz commit.
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sysordem_api.db import utcnow
-from sysordem_api.fulfillment.models import FulfillmentItem, FulfillmentTask
+from sysordem_api.fulfillment.models import (
+    FulfillmentItem,
+    FulfillmentManifest,
+    FulfillmentManifestPackage,
+    FulfillmentTask,
+)
 from sysordem_api.orders.models import Order, OrderItem
 
 OPEN = frozenset({"a_separar", "separando", "com_falta", "a_conferir", "conferindo"})
@@ -76,13 +81,33 @@ async def has_open_task(db: AsyncSession, tenant_id: uuid.UUID, order_id: uuid.U
     return task is not None and task.status in OPEN
 
 
+async def is_packed(db: AsyncSession, tenant_id: uuid.UUID, order_id: uuid.UUID) -> bool:
+    """Embalado pela expedição: sai pelo romaneio ou pelo código de retirada (ADR-0031 §5)."""
+    task = await task_of(db, tenant_id, order_id)
+    return task is not None and task.status == "embalado"
+
+
 async def close_without_packing(
     db: AsyncSession, tenant_id: uuid.UUID, order_id: uuid.UUID
 ) -> FulfillmentTask | None:
-    """Pedido cancelado ou entregue sem expedição: a tarefa aberta é cancelada."""
+    """Pedido cancelado ou entregue sem expedição: a tarefa aberta (ou embalada) é cancelada,
+    o pedido sai do romaneio aberto e o código de retirada deixa de valer."""
     task = await task_of(db, tenant_id, order_id, lock=True)
-    if task is None or task.status not in OPEN:
+    if task is None or (task.status not in OPEN and task.status != "embalado"):
         return None
+    await db.execute(
+        delete(FulfillmentManifestPackage).where(
+            FulfillmentManifestPackage.tenant_id == tenant_id,
+            FulfillmentManifestPackage.order_id == order_id,
+            FulfillmentManifestPackage.active.is_(True),
+            FulfillmentManifestPackage.manifest_id.in_(
+                select(FulfillmentManifest.id).where(
+                    FulfillmentManifest.tenant_id == tenant_id,
+                    FulfillmentManifest.status == "aberto",
+                )
+            ),
+        )
+    )
     now = utcnow()
     task.status = "cancelado"
     task.cancelled_at = now

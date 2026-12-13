@@ -944,6 +944,10 @@ async def advance_order(
             db, tenant_id, order_id
         ):
             raise OrderError("use_a_expedicao")
+        if body.to in ("despachado", "entregue") and await fulfillment.is_packed(
+            db, tenant_id, order_id
+        ):
+            raise OrderError("use_a_expedicao")  # romaneio ou código de retirada (ADR-0031)
         await advance_locked(db, order, body.to, actor)
         await db.commit()
     return await _out(db, order, show_document)
