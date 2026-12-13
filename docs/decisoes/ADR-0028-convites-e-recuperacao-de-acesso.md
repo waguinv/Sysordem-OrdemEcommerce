@@ -42,6 +42,10 @@ ainda não escolhido.
   `Ordem+ <nao-responda@sysordemsistemas.com.br>` verificado; chave SMTP gerada e guardada pelo responsável.
   Servidor `smtp-relay.brevo.com`, porta 587 (STARTTLS). Ao subir o servidor: travar a chave pelo IP dele
   (Brevo → SMTP e API → bloqueio de IPs não autorizados).
+- **Endereço do sistema (decidido em 13/12/2026):** `https://lojavirtual.sysordemsistemas.com.br`, que vai em
+  `API_APP_BASE_URL` (links dos convites e da troca de senha). O DNS já aponta para o servidor compartilhado dos
+  sistemas SysOrdem (o mesmo de `gestor`, `central` e `app`); ainda falta o site próprio no nginx e o certificado
+  HTTPS para este nome (hoje o HTTPS responde com certificado de outro nome).
 - **Rastreamento de cliques (verificado em 13/12/2026):** o Brevo não deixa desligar o rastreamento de cliques do
   transacional no plano gratuito (só a pedido, no Enterprise). Envio real de teste pelo `mailer.py`, do computador do
   responsável, com o remetente acima: chegou na **caixa de entrada** (Gmail) e o link em texto simples veio **sem

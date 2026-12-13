@@ -137,7 +137,7 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 
 ## Convites e nova senha (FND-004, ADR-0028)
 
-- **E-mail por SMTP genérico** (`mailer.py`): `API_SMTP_HOST`, `API_SMTP_PORT` (587), `API_SMTP_SECURITY` (`starttls`, `ssl` ou `none`), `API_SMTP_USER`, `API_SMTP_PASSWORD`, `API_EMAIL_FROM` e `API_APP_BASE_URL` (endereço do app web nos links). Sem host, nada é enviado: o convite sai com `email_sent=false`. Provedor de produção: Brevo, plano gratuito (ADR-0028).
+- **E-mail por SMTP genérico** (`mailer.py`): `API_SMTP_HOST`, `API_SMTP_PORT` (587), `API_SMTP_SECURITY` (`starttls`, `ssl` ou `none`), `API_SMTP_USER`, `API_SMTP_PASSWORD`, `API_EMAIL_FROM` e `API_APP_BASE_URL` (endereço do app web nos links; em produção `https://lojavirtual.sysordemsistemas.com.br`). Sem host, nada é enviado: o convite sai com `email_sent=false`. Provedor de produção: Brevo, plano gratuito (ADR-0028).
 - **Tokens de uso único** (256 bits, só o hash no banco). O link leva o token no fragmento (`/convite#token=…`, `/nova-senha#token=…`) e o app devolve no corpo, nunca na URL da API.
 - **Convite** (`tenant_invites`, RLS + política `consulta_convite` que só mostra a linha do token): 7 dias; reenviar cancela o anterior; só dono convida dono. Aceita quem tem o e-mail convidado: logado, ou criando a conta na hora.
 - **Nova senha** (`password_resets`): 202 sempre (não revela contas), link de 1 hora, e a troca encerra todas as sessões. Limite por IP e por e-mail (`API_ACCESS_MAX_PER_IP`, `API_ACCESS_MAX_PER_EMAIL`).
