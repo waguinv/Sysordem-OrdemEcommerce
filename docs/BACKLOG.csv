@@ -19,7 +19,7 @@ PRI-001,Preços,P0,A,Tabela e regra de preço atacado/varejo,CAT-001,3
 ORD-001,Vendas,P0,A,Pedido e transições de status,INV-001;PRI-001,3
 WEB-001,E-commerce,P0,B,Loja SSR: catálogo busca sacola modo fácil com marca da empresa,ORD-001;BRD-002,3
 PAY-001,Pagamentos,P0,A,Adaptador PaymentProvider + Mercado Pago sandbox (Pix) + conexão OAuth + webhook idempotente (ADR-0023),ORD-001,4
-PAY-002,Pagamentos,P0,A,Cartão pelo Mercado Pago (token do formulário seguro; parcelas),PAY-001,5
+PAY-002,Pagamentos,P0,A,Cartão pelo Mercado Pago (token do formulário seguro; parcelas; ADR-0029),PAY-001,5
 WEB-002,E-commerce,P0,B,Checkout página do pedido e PWA por loja (manifest por empresa),WEB-001;PAY-001,4
 MSG-001,Mensagens,P0,A,Adaptador MessagingProvider modo wa.me (ADR-0027: WhatsApp da loja; mensagem do pedido ao cliente montada no servidor),ORD-001,4
 FUL-001,Expedição,P0,A,Tarefas de separação automáticas divergências conferência e romaneio,ORD-001;INV-001,5

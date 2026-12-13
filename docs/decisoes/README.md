@@ -30,5 +30,6 @@
 | 0026 | Código interno EAN-13 (prefixo 20) para toda variante, sequência por empresa que nunca se repete | [ADR-0026](ADR-0026-codigo-interno.md) |
 | 0027 | WhatsApp por link (wa.me) atrás do MessagingProvider; texto montado no servidor | [ADR-0027](ADR-0027-whatsapp-por-link.md) |
 | 0028 | Convites e recuperação de senha por e-mail (SMTP genérico com Brevo no plano gratuito, token de uso único fora da URL) | [ADR-0028](ADR-0028-convites-e-recuperacao-de-acesso.md) |
+| 0029 | Cartão de crédito pelo Mercado Pago: token do formulário seguro, parcelas, recusa com motivo resumido | [ADR-0029](ADR-0029-cartao-mercadopago.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).
