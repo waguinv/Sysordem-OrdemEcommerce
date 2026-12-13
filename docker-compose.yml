@@ -1,6 +1,6 @@
 # Ambiente local. Uso:
 #   copie .env.example para .env (e troque as senhas)
-#   docker compose up --build                 -> api + worker + postgres + redis
+#   docker compose up --build                 -> api + worker + postgres + redis + armazenamento
 #   docker compose --profile n8n up --build   -> inclui n8n em modo fila (main + worker)
 # O frontend (apps/web) entra aqui pela faixa B.
 # Portas publicadas só em 127.0.0.1: nada fica exposto na rede local.
@@ -33,6 +33,49 @@ services:
       interval: 5s
       retries: 10
 
+  # Armazenamento de arquivos compatível com S3 (ADR-0025): logos e ícones da marca.
+  # SeaweedFS no lugar do MinIO, que deixou de publicar imagem Docker. A API fala S3 puro,
+  # então dá para trocar por Cloudflare R2, Backblaze ou AWS só mudando API_STORAGE_*.
+  storage:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION:?defina no .env}
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333"]
+    environment:
+      # Chave de administrador do S3 (o SeaweedFS lê estas duas variáveis ao subir).
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY:?defina no .env}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY:?defina no .env}
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: [storagedata:/data]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      retries: 20
+
+  # Cria o bucket uma vez (não faz nada se ele já existe). Usa a imagem da API, que já tem o cliente S3.
+  storage-init:
+    build: ./apps/api
+    command:
+      - python
+      - -c
+      - |
+        import os, boto3
+        from botocore.config import Config
+        s3 = boto3.client("s3", endpoint_url="http://storage:8333", region_name="us-east-1",
+                          aws_access_key_id=os.environ["KEY"], aws_secret_access_key=os.environ["SECRET"],
+                          config=Config(s3={"addressing_style": "path"}))
+        nome = os.environ["BUCKET"]
+        if nome not in [b["Name"] for b in s3.list_buckets().get("Buckets", [])]:
+            s3.create_bucket(Bucket=nome)
+        print("bucket pronto:", nome)
+    environment:
+      KEY: ${STORAGE_ACCESS_KEY:?defina no .env}
+      SECRET: ${STORAGE_SECRET_KEY:?defina no .env}
+      BUCKET: ${STORAGE_BUCKET:?defina no .env}
+    healthcheck:
+      disable: true
+    restart: "no"
+    depends_on:
+      storage: { condition: service_healthy }
+
   # Migrações em etapa própria (ADR-0016): só este contêiner recebe a credencial do dono.
   migrate:
     build: ./apps/api
@@ -58,6 +101,11 @@ services:
       # Só o app web (faixa B) pode informar o IP real do visitante via X-Forwarded-For.
       # Reservado: o serviço web deve usar ipv4_address 172.30.0.10 na rede padrão (sysordem_interna).
       API_TRUSTED_PROXIES: 172.30.0.10
+      # Imagens da marca (ADR-0025). Sem estas variáveis o envio de imagem responde 503.
+      API_STORAGE_ENDPOINT_URL: http://storage:8333
+      API_STORAGE_BUCKET: ${STORAGE_BUCKET:?defina no .env}
+      API_STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?defina no .env}
+      API_STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?defina no .env}
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
@@ -68,6 +116,7 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
 
   # Worker (ADR-0024): mesma imagem e mesma credencial da API (sujeito ao RLS); roda as rotinas
   # do sistema a cada minuto (vencimento de pedidos e reservas). Sem porta publicada.
@@ -128,4 +177,5 @@ networks:
 
 volumes:
   pgdata:
+  storagedata:
   n8ndata:

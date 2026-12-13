@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     # Worker (ADR-0024): de quanto em quanto tempo roda as rotinas (vencimentos).
     worker_interval_s: int = Field(default=60, ge=10, le=3600)
 
-    # Arquivos (ADR-0025): armazenamento S3 (MinIO no servidor; R2, Backblaze ou AWS por
+    # Arquivos (ADR-0025): armazenamento S3 (SeaweedFS no servidor; R2, Backblaze ou AWS por
     # configuração). Sem bucket, o envio de imagens responde 503 e o resto funciona.
     storage_endpoint_url: str | None = None  # vazio = AWS
     storage_bucket: str | None = None

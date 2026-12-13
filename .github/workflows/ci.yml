@@ -63,6 +63,20 @@ jobs:
         run: docker compose --env-file .env.example up -d --build --wait --wait-timeout 180 api
       - name: Prontidão responde 200
         run: curl -fsS http://127.0.0.1:8000/health/ready
+      - name: Armazenamento grava e devolve um arquivo pela configuração da API
+        run: |
+          docker compose --env-file .env.example exec -T api python -c '
+          import asyncio, uuid
+          from sysordem_api import storage
+          from sysordem_api.config import Settings
+          s = storage.build(Settings())
+          assert s is not None, "armazenamento não configurado na API"
+          chave = storage.tenant_key(uuid.uuid4(), "ci", "teste.bin")
+          dados = uuid.uuid4().bytes * 64
+          asyncio.run(s.put(chave, dados, "application/octet-stream"))
+          assert asyncio.run(s.get(chave)) == dados, "arquivo voltou diferente"
+          print("armazenamento ok")
+          '
       - name: Worker sobe e roda a primeira rodada sem erro
         run: |
           docker compose --env-file .env.example up -d --build worker

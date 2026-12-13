@@ -243,7 +243,7 @@ def test_sem_bucket_ou_chaves_nao_ha_armazenamento() -> None:
     base: dict[str, Any] = {
         "database_url": "postgresql://x@y/z",
         "redis_url": "redis://y",
-        "storage_endpoint_url": "http://minio:9000",
+        "storage_endpoint_url": "http://storage:8333",
     }
     assert storage.build(Settings.model_validate(base)) is None
     assert storage.build(Settings.model_validate(base | {"storage_bucket": "m"})) is None
