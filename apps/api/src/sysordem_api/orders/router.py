@@ -300,7 +300,8 @@ async def confirmar_pedido(order_id: UUID, body: ConfirmIn, ctx: Confirmar, db: 
         "despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para "
         "`entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`; 409 "
         "`use_a_expedicao` para `em_separacao`/`embalado` com tarefa de expedição aberta "
-        "(ADR-0030); entregue direto cancela a tarefa aberta."
+        "(ADR-0030) e para `despachado`/`entregue` com a tarefa embalada (romaneio ou código "
+        "de retirada, ADR-0031); entregue direto cancela a tarefa aberta."
     ),
 )
 async def avancar_pedido(order_id: UUID, body: StatusIn, ctx: Expedir, db: DbDep) -> OrderOut:

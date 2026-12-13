@@ -1,8 +1,8 @@
-"""Rotas da expedição (FUL-001 parte A, ADR-0030).
+"""Rotas da expedição (FUL-001, ADR-0030 e ADR-0031).
 
 Permissões:
 - `pedidos.expedir` (todos os papéis): fila, separar, ler, registrar falta, conferir, devolver à
-  separação e fechar volumes; ver a configuração;
+  separação e fechar volumes; ver a configuração; romaneio e entrega por código de retirada;
 - `pedidos.cancelar` (dono e administrador): decidir a falta;
 - `empresa.editar`: ligar ou desligar a leitura obrigatória.
 """
@@ -17,11 +17,19 @@ from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
 from sysordem_api.fulfillment import service
 from sysordem_api.fulfillment.schemas import (
+    CancelManifestIn,
     ConfirmItemIn,
     DecisionIn,
+    DispatchIn,
     FulfillmentSettingsOut,
     FulfillmentSettingsUpdate,
+    ManifestCreate,
+    ManifestOut,
+    ManifestScanIn,
+    ManifestStatus,
+    ManifestSummary,
     PackIn,
+    PickupIn,
     ReturnIn,
     ScanIn,
     ShortageIn,
@@ -52,7 +60,16 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "leitura_obrigatoria": (409, "Leia o código do item: a leitura é obrigatória nesta loja."),
     "separacao_incompleta": (409, "Separe ou registre a falta de todos os itens antes."),
     "conferencia_incompleta": (409, "Confira todos os itens antes de fechar os volumes."),
+    "romaneio_nao_encontrado": (404, "Romaneio não encontrado."),
+    "volume_nao_encontrado": (409, "Este código não é de nenhum volume embalado desta loja."),
+    "pedido_de_retirada": (409, "Pedido de retirada não sai em romaneio."),
+    "pedido_nao_embalado": (409, "Este pedido não está embalado."),
+    "volume_em_outro_romaneio": (409, "Este volume já está em outro romaneio."),
+    "romaneio_vazio": (409, "Leia ao menos um volume antes de confirmar a saída."),
+    "volumes_faltando": (409, "Faltam volumes de pedidos deste romaneio."),
+    "codigo_nao_encontrado": (404, "Código de retirada não encontrado ou já usado."),
 }
+_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 
 
 def _erro(e: service.FulfillmentError) -> AppError:
@@ -97,7 +114,8 @@ async def alterar_configuracao(
     description=(
         "Exige `pedidos.expedir`. Tarefas abertas, retirada primeiro e depois a confirmação mais "
         "antiga. `stage`: `separar` (a_separar, separando), `conferir` (a_conferir, conferindo), "
-        "`decidir` (com_falta). Sem `stage`: todas as abertas. Até 200."
+        "`decidir` (com_falta), `despachar` (embalado: esperando romaneio ou o cliente). Sem "
+        "`stage`: todas em andamento (separar, conferir, decidir). Até 200."
     ),
 )
 async def fila(
@@ -316,3 +334,123 @@ async def fechar_volumes(task_id: UUID, body: PackIn, ctx: Expedir, db: DbDep) -
         return await service.pack(db, ctx.tenant_id, ctx.actor, task_id, body)
     except service.FulfillmentError as e:
         raise _erro(e) from None
+
+
+# ---------- romaneio (ADR-0031 §2) ----------
+
+_M = "/fulfillment/manifests/{manifest_id}"
+
+
+@router.post(
+    "/fulfillment/manifests",
+    status_code=201,
+    response_model=ManifestOut,
+    dependencies=_CSRF,
+    responses=error_responses(401, 403, 422),
+    summary="Abrir romaneio",
+    description="Lista do que sai com uma transportadora ou entregador. Exige `pedidos.expedir`.",
+)
+async def abrir_romaneio(body: ManifestCreate, ctx: Expedir, db: DbDep) -> ManifestOut:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.get(
+    "/fulfillment/manifests",
+    response_model=list[ManifestSummary],
+    responses=error_responses(401, 403, 422),
+    summary="Romaneios",
+    description="Mais recentes primeiro (até 100). Filtro por estado. Exige `pedidos.expedir`.",
+)
+async def romaneios(
+    ctx: Expedir, db: DbDep, status: Annotated[ManifestStatus | None, Query()] = None
+) -> list[ManifestSummary]:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.get(
+    _M,
+    response_model=ManifestOut,
+    responses=error_responses(401, 403, 404),
+    summary="Ver romaneio",
+    description="Pedidos e volumes lidos. Exige `pedidos.expedir`.",
+)
+async def ver_romaneio(manifest_id: UUID, ctx: Expedir, db: DbDep) -> ManifestOut:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.post(
+    f"{_M}/scans",
+    response_model=ManifestOut,
+    dependencies=_CSRF,
+    responses=_ACAO,
+    summary="Ler volume no romaneio",
+    description=(
+        "Coloca o volume (e o pedido) no romaneio aberto. Ler de novo não muda nada. Recusa "
+        "`volume_nao_encontrado`, `pedido_de_retirada`, `pedido_nao_embalado` e "
+        "`volume_em_outro_romaneio` (409). Exige `pedidos.expedir`."
+    ),
+)
+async def ler_volume(
+    manifest_id: UUID, body: ManifestScanIn, ctx: Expedir, db: DbDep
+) -> ManifestOut:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.delete(
+    f"{_M}/orders/{{order_id}}",
+    response_model=ManifestOut,
+    dependencies=_CSRF,
+    responses=_ACAO,
+    summary="Tirar pedido do romaneio",
+    description="Só com o romaneio aberto. Exige `pedidos.expedir`.",
+)
+async def tirar_pedido(manifest_id: UUID, order_id: UUID, ctx: Expedir, db: DbDep) -> ManifestOut:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.post(
+    f"{_M}/dispatch",
+    response_model=ManifestOut,
+    dependencies=_CSRF,
+    responses=_ACAO,
+    summary="Confirmar a saída",
+    description=(
+        "Exige todos os volumes de cada pedido lidos (`volumes_faltando`) e ao menos um pedido "
+        "(`romaneio_vazio`). Os pedidos vão para `despachado`. Exige `pedidos.expedir`."
+    ),
+)
+async def despachar(manifest_id: UUID, body: DispatchIn, ctx: Expedir, db: DbDep) -> ManifestOut:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.post(
+    f"{_M}/cancel",
+    response_model=ManifestOut,
+    dependencies=_CSRF,
+    responses=_ACAO,
+    summary="Cancelar romaneio",
+    description="Só aberto. Os volumes ficam livres para outro romaneio. Exige `pedidos.expedir`.",
+)
+async def cancelar_romaneio(
+    manifest_id: UUID, body: CancelManifestIn, ctx: Expedir, db: DbDep
+) -> ManifestOut:
+    raise _NAO_IMPLEMENTADO
+
+
+# ---------- retirada (ADR-0031 §3) ----------
+
+
+@router.post(
+    "/fulfillment/pickups",
+    response_model=TaskOut,
+    dependencies=_CSRF,
+    responses=error_responses(401, 403, 404, 422),
+    summary="Entregar pelo código de retirada",
+    description=(
+        "Acha o pedido de retirada embalado pelo código e entrega: pedido `entregue`, tarefa "
+        "`retirado`. Código inexistente ou usado: 404 `codigo_nao_encontrado` (fica na "
+        "auditoria). Exige `pedidos.expedir`."
+    ),
+)
+async def retirar(body: PickupIn, ctx: Expedir, db: DbDep) -> TaskOut:
+    raise _NAO_IMPLEMENTADO

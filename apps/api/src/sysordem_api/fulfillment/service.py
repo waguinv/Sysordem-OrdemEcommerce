@@ -50,6 +50,7 @@ STAGES: dict[str, tuple[str, ...]] = {
     "separar": ("a_separar", "separando"),
     "conferir": ("a_conferir", "conferindo"),
     "decidir": ("com_falta",),
+    "despachar": ("embalado",),
 }
 QUEUE_LIMIT = 200
 REASONS = {"sem_saldo": "sem saldo", "avariado": "avariado", "nao_encontrado": "não encontrado"}
@@ -221,6 +222,7 @@ async def _out(db: AsyncSession, task: FulfillmentTask, order: Order) -> TaskOut
         ],
         packages=[
             PackageOut(
+                code=f"{order.number}-{p.number}",
                 number=p.number,
                 total=p.total,
                 weight_grams=p.weight_grams,
@@ -233,6 +235,10 @@ async def _out(db: AsyncSession, task: FulfillmentTask, order: Order) -> TaskOut
         wrong_scans=wrong or 0,
         picked_at=task.picked_at,
         packed_at=task.packed_at,
+        pickup_code=None,
+        manifest_id=None,
+        finished_at=None,
+        finished_by=None,
     )
 
 

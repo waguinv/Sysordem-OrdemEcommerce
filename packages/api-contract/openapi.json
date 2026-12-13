@@ -1201,6 +1201,21 @@
         "title": "CancelIn",
         "type": "object"
       },
+      "CancelManifestIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CancelManifestIn",
+        "type": "object"
+      },
       "CardIn": {
         "properties": {
           "installments": {
@@ -2218,6 +2233,25 @@
         "title": "DiscountIn",
         "type": "object"
       },
+      "DispatchIn": {
+        "properties": {
+          "received_by": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received By"
+          }
+        },
+        "title": "DispatchIn",
+        "type": "object"
+      },
       "EntryCreate": {
         "description": "Entrada de mercadoria (recebimento). Exige `estoque.entrada`.",
         "properties": {
@@ -2638,6 +2672,301 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "ManifestCreate": {
+        "properties": {
+          "carrier": {
+            "description": "Transportadora ou entregador, ex.: \"Motoboy João\".",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Carrier",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "carrier"
+        ],
+        "title": "ManifestCreate",
+        "type": "object"
+      },
+      "ManifestOrderOut": {
+        "properties": {
+          "complete": {
+            "description": "Todos os volumes do pedido foram lidos.",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "order_number": {
+            "title": "Order Number",
+            "type": "integer"
+          },
+          "packages_scanned": {
+            "description": "Números dos volumes já lidos.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Packages Scanned",
+            "type": "array"
+          },
+          "packages_total": {
+            "title": "Packages Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "order_number",
+          "customer_name",
+          "packages_total",
+          "packages_scanned",
+          "complete"
+        ],
+        "title": "ManifestOrderOut",
+        "type": "object"
+      },
+      "ManifestOut": {
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "carrier": {
+            "title": "Carrier",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "dispatched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatched At"
+          },
+          "dispatched_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatched By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/ManifestOrderOut"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "orders_count": {
+            "title": "Orders Count",
+            "type": "integer"
+          },
+          "packages_count": {
+            "title": "Packages Count",
+            "type": "integer"
+          },
+          "received_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem recebeu os volumes (informado na saída).",
+            "title": "Received By"
+          },
+          "status": {
+            "enum": [
+              "aberto",
+              "despachado",
+              "cancelado"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "carrier",
+          "status",
+          "orders_count",
+          "packages_count",
+          "created_at",
+          "dispatched_at",
+          "note",
+          "created_by",
+          "orders",
+          "dispatched_by",
+          "received_by",
+          "cancelled_at",
+          "cancel_reason"
+        ],
+        "title": "ManifestOut",
+        "type": "object"
+      },
+      "ManifestScanIn": {
+        "properties": {
+          "code": {
+            "description": "Código do volume lido na etiqueta, ex.: `1042-2`.",
+            "maxLength": 20,
+            "minLength": 3,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "ManifestScanIn",
+        "type": "object"
+      },
+      "ManifestSummary": {
+        "properties": {
+          "carrier": {
+            "title": "Carrier",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dispatched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatched At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "orders_count": {
+            "title": "Orders Count",
+            "type": "integer"
+          },
+          "packages_count": {
+            "title": "Packages Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "aberto",
+              "despachado",
+              "cancelado"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "carrier",
+          "status",
+          "orders_count",
+          "packages_count",
+          "created_at",
+          "dispatched_at"
+        ],
+        "title": "ManifestSummary",
         "type": "object"
       },
       "MemberOut": {
@@ -4163,6 +4492,11 @@
       },
       "PackageOut": {
         "properties": {
+          "code": {
+            "description": "Etiqueta do volume: `<número do pedido>-<volume>`, ex.: `1042-2`.",
+            "title": "Code",
+            "type": "string"
+          },
           "height_cm": {
             "anyOf": [
               {
@@ -4218,6 +4552,7 @@
           }
         },
         "required": [
+          "code",
           "number",
           "total",
           "weight_grams",
@@ -4656,6 +4991,21 @@
           "permissions"
         ],
         "title": "PermissionsOut",
+        "type": "object"
+      },
+      "PickupIn": {
+        "properties": {
+          "code": {
+            "description": "Código de retirada de 6 dígitos apresentado pelo cliente.",
+            "pattern": "^\\s*\\d{6}\\s*$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "PickupIn",
         "type": "object"
       },
       "PixOut": {
@@ -6532,6 +6882,31 @@
             "title": "Delivery Method",
             "type": "string"
           },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando saiu no romaneio ou foi retirado.",
+            "title": "Finished At"
+          },
+          "finished_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished By"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -6548,6 +6923,19 @@
             "description": "Peças no pedido (soma das quantidades, arredondada).",
             "title": "Items Count",
             "type": "integer"
+          },
+          "manifest_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Romaneio ativo em que o pedido está.",
+            "title": "Manifest Id"
           },
           "order_id": {
             "format": "uuid",
@@ -6615,6 +7003,18 @@
             "description": "Quem está separando (ou separou).",
             "title": "Picker Id"
           },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Retirada embalada: código de 6 dígitos para o cliente apresentar no balcão. Some depois de usado ou se o pedido for cancelado.",
+            "title": "Pickup Code"
+          },
           "shortages": {
             "items": {
               "$ref": "#/components/schemas/ShortageOut"
@@ -6630,6 +7030,8 @@
               "a_conferir",
               "conferindo",
               "embalado",
+              "despachado",
+              "retirado",
               "cancelado"
             ],
             "title": "Status",
@@ -6657,7 +7059,11 @@
           "packages",
           "wrong_scans",
           "picked_at",
-          "packed_at"
+          "packed_at",
+          "pickup_code",
+          "manifest_id",
+          "finished_at",
+          "finished_by"
         ],
         "title": "TaskOut",
         "type": "object"
@@ -6738,6 +7144,8 @@
               "a_conferir",
               "conferindo",
               "embalado",
+              "despachado",
+              "retirado",
               "cancelado"
             ],
             "title": "Status",
@@ -10203,9 +10611,782 @@
         ]
       }
     },
+    "/api/v1/fulfillment/manifests": {
+      "get": {
+        "description": "Mais recentes primeiro (até 100). Filtro por estado. Exige `pedidos.expedir`.",
+        "operationId": "expedicao_romaneios",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "aberto",
+                    "despachado",
+                    "cancelado"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManifestSummary"
+                  },
+                  "title": "Response Expedicao Romaneios",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Romaneios",
+        "tags": [
+          "expedicao"
+        ]
+      },
+      "post": {
+        "description": "Lista do que sai com uma transportadora ou entregador. Exige `pedidos.expedir`.",
+        "operationId": "expedicao_abrir_romaneio",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManifestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Abrir romaneio",
+        "tags": [
+          "expedicao"
+        ]
+      }
+    },
+    "/api/v1/fulfillment/manifests/{manifest_id}": {
+      "get": {
+        "description": "Pedidos e volumes lidos. Exige `pedidos.expedir`.",
+        "operationId": "expedicao_ver_romaneio",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "manifest_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Manifest Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver romaneio",
+        "tags": [
+          "expedicao"
+        ]
+      }
+    },
+    "/api/v1/fulfillment/manifests/{manifest_id}/cancel": {
+      "post": {
+        "description": "Só aberto. Os volumes ficam livres para outro romaneio. Exige `pedidos.expedir`.",
+        "operationId": "expedicao_cancelar_romaneio",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "manifest_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Manifest Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelManifestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Cancelar romaneio",
+        "tags": [
+          "expedicao"
+        ]
+      }
+    },
+    "/api/v1/fulfillment/manifests/{manifest_id}/dispatch": {
+      "post": {
+        "description": "Exige todos os volumes de cada pedido lidos (`volumes_faltando`) e ao menos um pedido (`romaneio_vazio`). Os pedidos vão para `despachado`. Exige `pedidos.expedir`.",
+        "operationId": "expedicao_despachar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "manifest_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Manifest Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Confirmar a saída",
+        "tags": [
+          "expedicao"
+        ]
+      }
+    },
+    "/api/v1/fulfillment/manifests/{manifest_id}/orders/{order_id}": {
+      "delete": {
+        "description": "Só com o romaneio aberto. Exige `pedidos.expedir`.",
+        "operationId": "expedicao_tirar_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "manifest_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Manifest Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Tirar pedido do romaneio",
+        "tags": [
+          "expedicao"
+        ]
+      }
+    },
+    "/api/v1/fulfillment/manifests/{manifest_id}/scans": {
+      "post": {
+        "description": "Coloca o volume (e o pedido) no romaneio aberto. Ler de novo não muda nada. Recusa `volume_nao_encontrado`, `pedido_de_retirada`, `pedido_nao_embalado` e `volume_em_outro_romaneio` (409). Exige `pedidos.expedir`.",
+        "operationId": "expedicao_ler_volume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "manifest_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Manifest Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManifestScanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Ler volume no romaneio",
+        "tags": [
+          "expedicao"
+        ]
+      }
+    },
+    "/api/v1/fulfillment/pickups": {
+      "post": {
+        "description": "Acha o pedido de retirada embalado pelo código e entrega: pedido `entregue`, tarefa `retirado`. Código inexistente ou usado: 404 `codigo_nao_encontrado` (fica na auditoria). Exige `pedidos.expedir`.",
+        "operationId": "expedicao_retirar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Entregar pelo código de retirada",
+        "tags": [
+          "expedicao"
+        ]
+      }
+    },
     "/api/v1/fulfillment/tasks": {
       "get": {
-        "description": "Exige `pedidos.expedir`. Tarefas abertas, retirada primeiro e depois a confirmação mais antiga. `stage`: `separar` (a_separar, separando), `conferir` (a_conferir, conferindo), `decidir` (com_falta). Sem `stage`: todas as abertas. Até 200.",
+        "description": "Exige `pedidos.expedir`. Tarefas abertas, retirada primeiro e depois a confirmação mais antiga. `stage`: `separar` (a_separar, separando), `conferir` (a_conferir, conferindo), `decidir` (com_falta), `despachar` (embalado: esperando romaneio ou o cliente). Sem `stage`: todas em andamento (separar, conferir, decidir). Até 200.",
         "operationId": "expedicao_fila",
         "parameters": [
           {
@@ -10218,7 +11399,8 @@
                   "enum": [
                     "separar",
                     "conferir",
-                    "decidir"
+                    "decidir",
+                    "despachar"
                   ],
                   "type": "string"
                 },
@@ -13207,7 +14389,7 @@
     },
     "/api/v1/orders/{order_id}/status": {
       "post": {
-        "description": "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para `entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`; 409 `use_a_expedicao` para `em_separacao`/`embalado` com tarefa de expedição aberta (ADR-0030); entregue direto cancela a tarefa aberta.",
+        "description": "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para `entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`; 409 `use_a_expedicao` para `em_separacao`/`embalado` com tarefa de expedição aberta (ADR-0030) e para `despachado`/`entregue` com a tarefa embalada (romaneio ou código de retirada, ADR-0031); entregue direto cancela a tarefa aberta.",
         "operationId": "pedidos_avancar_pedido",
         "parameters": [
           {
