@@ -42,7 +42,7 @@ def produto(cenario: Cenario) -> str:
     variante: str = p["variants"][0]["id"]
     entrada = {"type": "entrada", "items": [{"variant_id": variante, "quantity": "10"}]}
     r = cenario.bia.post(
-        "/api/v1/stock/movements", json=entrada, headers={"Idempotency-Key": "carga"}
+        "/api/v1/stock/movements", json=entrada, headers={"Idempotency-Key": "carga-inicial"}
     )
     _ok(r, 201)
     return variante
