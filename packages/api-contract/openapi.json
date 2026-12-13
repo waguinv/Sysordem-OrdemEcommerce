@@ -2291,6 +2291,62 @@
         "title": "MemberRoleUpdate",
         "type": "object"
       },
+      "MessagingSettingsOut": {
+        "properties": {
+          "mode": {
+            "const": "link",
+            "description": "Como a mensagem sai. `link`: abre a conversa no WhatsApp com o texto pronto e a pessoa toca em enviar (wa.me, gratuito). É o único modo por enquanto.",
+            "title": "Mode",
+            "type": "string"
+          },
+          "official_api_available": {
+            "description": "Se a API oficial do WhatsApp Business pode ser ligada. Falso até ela ser homologada (ADR-0011): sem ela, tudo funciona por link.",
+            "title": "Official Api Available",
+            "type": "boolean"
+          },
+          "whatsapp_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "WhatsApp da loja com DDD, só dígitos (10 ou 11). Nulo enquanto não informado.",
+            "examples": [
+              "11987654321"
+            ],
+            "title": "Whatsapp Number"
+          }
+        },
+        "required": [
+          "whatsapp_number",
+          "mode",
+          "official_api_available"
+        ],
+        "title": "MessagingSettingsOut",
+        "type": "object"
+      },
+      "MessagingSettingsUpdate": {
+        "properties": {
+          "whatsapp_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Com DDD, ex.: \"(11) 98765-4321\"; aceita +55. Sai só com dígitos. `null` apaga o número.",
+            "title": "Whatsapp Number"
+          }
+        },
+        "title": "MessagingSettingsUpdate",
+        "type": "object"
+      },
       "MovementItemOut": {
         "properties": {
           "on_hand_after": {
@@ -5907,6 +5963,45 @@
         "title": "WarehouseOut",
         "type": "object"
       },
+      "WhatsappMessageOut": {
+        "properties": {
+          "mode": {
+            "const": "link",
+            "description": "Modo usado. `link`: abrir `url`; nada é enviado sozinho.",
+            "title": "Mode",
+            "type": "string"
+          },
+          "text": {
+            "description": "Texto pronto da mensagem, montado no servidor com os dados do pedido.",
+            "title": "Text",
+            "type": "string"
+          },
+          "to": {
+            "description": "Número de destino no formato internacional, só dígitos.",
+            "examples": [
+              "5511987654321"
+            ],
+            "title": "To",
+            "type": "string"
+          },
+          "url": {
+            "description": "Link que abre a conversa com o texto já escrito.",
+            "examples": [
+              "https://wa.me/5511987654321?text=Ol%C3%A1"
+            ],
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "to",
+          "text",
+          "url"
+        ],
+        "title": "WhatsappMessageOut",
+        "type": "object"
+      },
       "WholesaleStatus": {
         "properties": {
           "active": {
@@ -8727,6 +8822,148 @@
         ]
       }
     },
+    "/api/v1/messaging-settings": {
+      "get": {
+        "description": "Exige `empresa.ver`. Sem configuração: sem número e modo `link`.",
+        "operationId": "mensagens_ver_configuracao",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "WhatsApp da loja e modo de envio",
+        "tags": [
+          "mensagens"
+        ]
+      },
+      "patch": {
+        "description": "Exige `empresa.editar`. Número com DDD (10 ou 11 dígitos, aceita +55); `null` apaga. Entra na auditoria. 422 `dados_invalidos` para número inválido.",
+        "operationId": "mensagens_alterar_configuracao",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagingSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Alterar o WhatsApp da loja",
+        "tags": [
+          "mensagens"
+        ]
+      }
+    },
     "/api/v1/order-settings": {
       "get": {
         "description": "Exige `empresa.ver`. Padrões: loja 30 min, balcão/WhatsApp/manual 24 h (1440 min), desconto da equipe até 10%.",
@@ -10149,6 +10386,90 @@
         "summary": "Avançar a expedição",
         "tags": [
           "pedidos"
+        ]
+      }
+    },
+    "/api/v1/orders/{order_id}/whatsapp": {
+      "get": {
+        "description": "Exige `pedidos.ver`. Monta no servidor o texto com número, itens, total e situação do pedido, em nome da loja (nome da marca publicada ou da empresa), e devolve o link wa.me para o WhatsApp do cliente. Nada é enviado sozinho: quem usa abre o link e toca em enviar. 404 `pedido_nao_encontrado`; 409 `cliente_sem_telefone` (pedido sem telefone do cliente).",
+        "operationId": "mensagens_mensagem_do_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsappMessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mensagem pronta para falar com o cliente sobre o pedido",
+        "tags": [
+          "mensagens"
         ]
       }
     },
