@@ -13207,7 +13207,7 @@
     },
     "/api/v1/orders/{order_id}/status": {
       "post": {
-        "description": "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para `entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`. As tarefas de separação e conferência (FUL-001) vão usar esta mesma regra.",
+        "description": "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para `entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`; 409 `use_a_expedicao` para `em_separacao`/`embalado` com tarefa de expedição aberta (ADR-0030); entregue direto cancela a tarefa aberta.",
         "operationId": "pedidos_avancar_pedido",
         "parameters": [
           {

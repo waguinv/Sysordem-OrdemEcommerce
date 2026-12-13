@@ -116,6 +116,16 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Variáveis** (sem elas, pagamentos ficam indisponíveis e o resto funciona): `API_PAYMENTS_KEY` (32 bytes em base64, gerar com `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`), `API_PAYMENTS_RETURN_URL` (tela do painel), `API_MP_CLIENT_ID`, `API_MP_CLIENT_SECRET`, `API_MP_WEBHOOK_SECRET`, `API_MP_REDIRECT_URI` (`https://<api>/api/v1/payments/mercadopago/callback`, igual ao cadastrado no Mercado Pago).
 - **Não testado no sandbox do Mercado Pago ainda** (ADR-0009): depende de a SysOrdem criar a aplicação de teste. Os testes usam um provedor falso com os formatos da documentação.
 
+## Expedição: separação e conferência (FUL-001 parte A, ADR-0030)
+- **Tarefa automática:** confirmar o pedido (à mão, Pix ou cartão) cria a tarefa de separação na mesma transação (`fulfillment/hooks.py`), uma por pedido.
+- **Fila** (`GET /fulfillment/tasks?stage=separar|conferir|decidir`): retirada primeiro, depois a confirmação mais antiga.
+- **Leitura** (`POST /fulfillment/tasks/{id}/scans`): EAN, código interno ou SKU de um item da tarefa; serve para separar e para conferir. Código errado ou quantidade a mais: 409, e a leitura fica gravada em `fulfillment_scans`. Leitura obrigatória por loja (`/fulfillment-settings`); desligada, `items/{id}/confirm` confirma sem ler.
+- **Uma pessoa por vez:** começar a separar/conferir atribui a tarefa; outra pessoa só com `take_over: true` (auditado). Trava sempre pedido e depois tarefa.
+- **Falta:** registrada com motivo; o estoque não muda até o gestor decidir (`/decision`): `aguardar_reposicao` (volta a separar) ou `cancelar_pedido` (cancela pelas regras do pedido e lança saída do que faltou, origem `divergencia`).
+- **Conferência e volumes:** só fecha volumes (1 a 20, peso e medidas opcionais) com 100% conferido; o pedido vai para `embalado`. Divergência na conferência: `return-to-picking`.
+- O avanço manual para `em_separacao`/`embalado` é recusado (`use_a_expedicao`) quando há tarefa aberta; retirada entregue direto e cancelamento fecham a tarefa.
+- Romaneio e código de retirada: parte B.
+
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.

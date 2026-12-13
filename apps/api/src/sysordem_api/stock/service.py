@@ -927,6 +927,43 @@ async def reverse_sale(
     return reversal.id
 
 
+async def write_off_shortage(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    reservation_id: uuid.UUID,
+    quantities: dict[uuid.UUID, Decimal],
+    *,
+    reason: str,
+    source_id: uuid.UUID,
+    actor: Actor,
+) -> uuid.UUID | None:
+    """Saída do que faltou na separação (ADR-0030 §5), no depósito da reserva do pedido, depois
+    do estorno da venda. O físico manda: não confere disponível; nunca deixa o saldo negativo.
+    Não faz commit. Devolve o movimento (ou None se não havia o que baixar)."""
+    r = await _reservation_for_update(db, tenant_id, reservation_id)
+    warehouse = await _warehouse(db, tenant_id, r.warehouse_id)
+    balances = await _lock_balances(db, tenant_id, warehouse.id, quantities)
+    lines: dict[uuid.UUID, tuple[Decimal, Decimal | None]] = {}
+    for v, q in quantities.items():
+        out = min(q, max(balances[v].on_hand, ZERO))
+        if out > 0:
+            lines[v] = (-out, None)
+    if not lines:
+        return None
+    movement = await _post(
+        db,
+        tenant_id,
+        warehouse,
+        type_="saida",
+        lines=lines,
+        balances=balances,
+        actor=actor,
+        reason=reason,
+        source=("divergencia", source_id),
+    )
+    return movement.id
+
+
 async def expire_due(db: AsyncSession, tenant_id: uuid.UUID) -> int:
     """Marca como vencidas as reservas ativas que passaram da validade (limpeza; o disponível
     já as ignora). Devolve quantas."""

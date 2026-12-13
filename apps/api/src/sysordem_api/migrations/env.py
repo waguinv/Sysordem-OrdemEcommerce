@@ -9,6 +9,7 @@ from sysordem_api.auth import models  # noqa: F401  (registra as tabelas no meta
 from sysordem_api.brand import models as brand_models  # noqa: F401
 from sysordem_api.catalog import models as catalog_models  # noqa: F401
 from sysordem_api.db import Base
+from sysordem_api.fulfillment import models as fulfillment_models  # noqa: F401
 from sysordem_api.messaging import models as messaging_models  # noqa: F401
 from sysordem_api.orders import models as orders_models  # noqa: F401
 from sysordem_api.parties import models as parties_models  # noqa: F401
