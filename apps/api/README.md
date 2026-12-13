@@ -112,7 +112,7 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.
 - Imagens (`POST /brand/assets?kind=`, corpo = a imagem): só PNG, JPEG e WebP até 2 MB. O tipo vale pelo conteúdo, as medidas são conferidas antes de decodificar e a imagem é regravada sem metadados (`brand/images.py`).
-- Os arquivos ficam no armazenamento S3 (`storage.py`), com chave `tenants/{empresa}/brand/{id}.{ext}`, e passam pela API. Variáveis: `API_STORAGE_ENDPOINT_URL` (vazio = AWS), `API_STORAGE_BUCKET`, `API_STORAGE_REGION`, `API_STORAGE_ACCESS_KEY`, `API_STORAGE_SECRET_KEY`. Sem bucket, o envio responde 503 e o resto funciona. O bucket precisa existir antes.
+- Os arquivos ficam no armazenamento S3 (`storage.py`), com chave `tenants/{empresa}/brand/{id}.{ext}`, e passam pela API. Variáveis: `API_STORAGE_ENDPOINT_URL` (vazio = AWS), `API_STORAGE_BUCKET`, `API_STORAGE_REGION`, `API_STORAGE_ACCESS_KEY`, `API_STORAGE_SECRET_KEY`. Sem bucket, o envio responde 503 e o resto funciona. O bucket precisa existir antes. No Docker Compose isso já vem pronto: o serviço `storage` (SeaweedFS, porta 8333 só em 127.0.0.1) guarda os arquivos e o `storage-init` cria o bucket antes de a API subir.
 - O papel da API não altera nem apaga versões publicadas e imagens (migração 0011).
 
 ## Worker (WRK-001, ADR-0024)

@@ -1,6 +1,6 @@
 """Armazenamento de arquivos (ADR-0025): adaptador com interface S3.
 
-No começo, MinIO no próprio servidor; trocar por Cloudflare R2, Backblaze ou AWS é só mudar
+No começo, SeaweedFS no próprio servidor; trocar por Cloudflare R2, Backblaze ou AWS é só mudar
 `API_STORAGE_*`. O bucket é privado: os arquivos passam pela API, que confere a empresa.
 Toda chave começa por `tenants/{tenant_id}/`.
 
@@ -81,7 +81,7 @@ def build(cfg: Settings) -> S3Storage | None:
         aws_access_key_id=cfg.storage_access_key.get_secret_value(),
         aws_secret_access_key=cfg.storage_secret_key.get_secret_value(),
         config=Config(
-            s3={"addressing_style": "path"},  # MinIO e compatíveis
+            s3={"addressing_style": "path"},  # SeaweedFS, MinIO e compatíveis
             connect_timeout=5,
             read_timeout=10,
             retries={"max_attempts": 3, "mode": "standard"},

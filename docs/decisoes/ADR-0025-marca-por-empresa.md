@@ -32,7 +32,7 @@ Decisões do responsável (12/12/2026): **armazenamento S3** e **só PNG, JPG e 
    - SVG é recusado (415) até existir uma limpeza própria e testada.
 4. **Imagens em armazenamento S3**, atrás de um adaptador (`FileStorage`).
    - Chave com o prefixo da empresa: `tenants/{tenant_id}/brand/{asset_id}.{ext}`.
-   - No começo, um MinIO no próprio servidor. Depois dá para trocar por Cloudflare R2, Backblaze ou AWS só pela configuração (`API_STORAGE_*`).
+   - No começo, um SeaweedFS no próprio servidor (o MinIO estava previsto, mas em 13/12/2026 já não publicava imagem Docker, só código-fonte; o responsável escolheu o SeaweedFS). Depois dá para trocar por Cloudflare R2, Backblaze ou AWS só pela configuração (`API_STORAGE_*`).
    - O bucket é privado. As imagens passam pela API (`GET /brand/assets/{id}`), que confere a empresa pelo RLS.
    - Sem armazenamento configurado, o envio responde 503 `armazenamento_indisponivel` e o resto da marca funciona.
    - O registro da imagem (`brand_assets`) guarda tamanho, medidas e hash. Imagens não são apagadas nesta etapa, porque uma versão antiga pode usá-las.
@@ -56,10 +56,10 @@ Vêm dos tokens do protótipo da loja (`prototipo/loja.html`):
 - **Loja pública:** tokens e imagens por endereço da loja, cache por empresa e versão, manifest do PWA e favicons. Isso entra com a API pública da loja (semana 3), lendo as mesmas versões.
 - **Planos:** fonte e banners múltiplos ficam restritos a planos superiores; o controle entra com o SUB-001. Até lá, todas as fontes da lista estão liberadas.
 - **SVG** sanitizado, banners e paletas prontas por segmento.
-- **MinIO no Docker Compose:** arquivo compartilhado, vai em PR dedicado.
+- **Armazenamento no Docker Compose:** feito em PR dedicado (serviços `storage` e `storage-init`, que cria o bucket).
 
 ## Consequências
 
 - Nova dependência de execução: Pillow (imagens) e um cliente S3.
-- Mais um serviço (MinIO) no ambiente e, mais tarde, no servidor. O backup precisa incluir o bucket.
+- Mais um serviço (SeaweedFS) no ambiente e, mais tarde, no servidor. O backup precisa incluir o bucket.
 - Fotos de produto vão usar o mesmo adaptador.
