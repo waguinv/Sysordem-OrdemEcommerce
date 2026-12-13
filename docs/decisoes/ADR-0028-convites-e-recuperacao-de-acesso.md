@@ -10,8 +10,7 @@ ainda não escolhido.
 ## Decisão
 1. **E-mail por SMTP genérico**, atrás de uma interface `EmailProvider`. Qualquer provedor transacional com SMTP
    serve (Brevo, Amazon SES, Mailgun, Google Workspace…): trocar de provedor é só configuração
-   (`API_SMTP_*`, `API_EMAIL_FROM`). A escolha do provedor de produção fica para antes do lançamento **[verificar]**
-   preço, limites e reputação de entrega. Sem SMTP configurado, nada é enviado e as respostas dizem isso.
+   (`API_SMTP_*`, `API_EMAIL_FROM`). Sem SMTP configurado, nada é enviado e as respostas dizem isso.
 2. **Tokens de uso único:** 256 bits aleatórios; o banco guarda só o hash SHA-256 (como as sessões, ADR-0015).
    O link vai para o app web com o token no fragmento (`/convite#token=…`, `/nova-senha#token=…`), que o navegador
    não envia a servidores nem a logs; o app devolve o token no **corpo** da requisição, nunca na URL da API.
@@ -27,6 +26,19 @@ ainda não escolhido.
 6. **Envio na própria requisição**, com tempo-limite curto: o convite informa `email_sent` para a pessoa reenviar se
    falhar; o pedido de senha envia em segundo plano para o tempo de resposta não revelar se a conta existe. Uma fila
    de saída com novas tentativas pode vir depois, se o volume pedir.
+
+## Provedor escolhido: Brevo, plano gratuito (decisão do responsável, 13/12/2026)
+- **Por quê:** grátis sem prazo e sem cartão, com SMTP incluído; cerca de 300 e-mails por dia (≈ 9 mil por mês),
+  folga grande para convites e troca de senha no início. Plano pago a partir de cerca de US$ 9/mês. Valores tirados
+  de comparativos de terceiros em 13/12/2026 **[verificar]** na página de preços do Brevo ao contratar.
+- **Limites a acompanhar:** a conta nova passa por liberação do Brevo antes de enviar; no plano gratuito, os e-mails
+  podem levar um rodapé do Brevo; passando de 300 no dia, o excedente fica numa fila limitada e o resto não sai.
+  Quando o volume crescer (pedidos, avisos), comparar o plano pago com o Amazon SES (≈ US$ 0,10 por mil e-mails).
+- **Configuração:** domínio remetente verificado no Brevo (registros SPF e DKIM no DNS, feitos pelo responsável);
+  servidor, porta e usuário SMTP conforme o painel do Brevo em `API_SMTP_HOST`, `API_SMTP_PORT`, `API_SMTP_USER`;
+  a **chave SMTP** só em `API_SMTP_PASSWORD` no `.env.producao` do servidor (`chmod 600`), nunca no Git nem no chat.
+- **Alternativas consideradas:** Resend (grátis 3 mil/mês, até 100 por dia; pago a partir de US$ 20/mês) e Amazon
+  SES (mais barato em volume, configuração mais trabalhosa; condições do nível gratuito divergem entre as fontes).
 
 ## Alternativas rejeitadas
 - **SDK de um provedor específico:** prende a um fornecedor antes de comparar preço e entrega.
