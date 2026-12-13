@@ -61,6 +61,10 @@ class AuditAction(StrEnum):
     EXPEDICAO_FALTA_DECIDIDA = "expedicao.falta_decidida"
     EXPEDICAO_DEVOLVIDA = "expedicao.devolvida_a_separacao"
     EXPEDICAO_EMBALADA = "expedicao.embalada"
+    EXPEDICAO_ROMANEIO_DESPACHADO = "expedicao.romaneio_despachado"
+    EXPEDICAO_ROMANEIO_CANCELADO = "expedicao.romaneio_cancelado"
+    EXPEDICAO_RETIRADA = "expedicao.retirada_por_codigo"
+    EXPEDICAO_RETIRADA_CODIGO_ERRADO = "expedicao.codigo_de_retirada_errado"
 
 
 @dataclass(frozen=True)

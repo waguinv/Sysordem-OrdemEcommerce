@@ -4,6 +4,7 @@ Ordem de trava: sempre o pedido primeiro (`orders.lock_fresh`), depois a tarefa.
 fica gravada mesmo quando a resposta é erro (commit antes de recusar).
 """
 
+import secrets
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from sysordem_api.db import utcnow
 from sysordem_api.fulfillment.hooks import OPEN, ZERO
 from sysordem_api.fulfillment.models import (
     FulfillmentItem,
+    FulfillmentManifestPackage,
     FulfillmentPackage,
     FulfillmentScan,
     FulfillmentSettings,
@@ -181,6 +183,15 @@ async def _out(db: AsyncSession, task: FulfillmentTask, order: Order) -> TaskOut
             .order_by(FulfillmentPackage.number)
         )
     ).all()
+    manifest_id = await db.scalar(
+        select(FulfillmentManifestPackage.manifest_id)
+        .where(
+            FulfillmentManifestPackage.tenant_id == task.tenant_id,
+            FulfillmentManifestPackage.order_id == task.order_id,
+            FulfillmentManifestPackage.active.is_(True),
+        )
+        .limit(1)
+    )
     wrong = await db.scalar(
         select(func.count())
         .select_from(FulfillmentScan)
@@ -235,10 +246,10 @@ async def _out(db: AsyncSession, task: FulfillmentTask, order: Order) -> TaskOut
         wrong_scans=wrong or 0,
         picked_at=task.picked_at,
         packed_at=task.packed_at,
-        pickup_code=None,
-        manifest_id=None,
-        finished_at=None,
-        finished_by=None,
+        pickup_code=task.pickup_code if task.status == "embalado" else None,
+        manifest_id=manifest_id,
+        finished_at=task.finished_at,
+        finished_by=task.finished_by,
     )
 
 
@@ -628,6 +639,22 @@ async def return_to_picking(
     return await _out(db, task, order)
 
 
+async def _new_pickup_code(db: AsyncSession, tenant_id: uuid.UUID) -> str:
+    """6 dígitos, único entre as retiradas pendentes da empresa (ADR-0031 §3)."""
+    for _ in range(20):
+        code = f"{secrets.randbelow(10**6):06d}"
+        taken = await db.scalar(
+            select(FulfillmentTask.id).where(
+                FulfillmentTask.tenant_id == tenant_id,
+                FulfillmentTask.status == "embalado",
+                FulfillmentTask.pickup_code == code,
+            )
+        )
+        if taken is None:
+            return code
+    raise FulfillmentError("transicao_invalida")  # pragma: no cover  (1 milhão de códigos)
+
+
 async def pack(
     db: AsyncSession, tenant_id: uuid.UUID, actor: Actor, task_id: uuid.UUID, body: PackIn
 ) -> TaskOut:
@@ -658,6 +685,8 @@ async def pack(
         )
     task.status = "embalado"
     task.packed_at = now
+    if order.delivery_method == "retirada":
+        task.pickup_code = await _new_pickup_code(db, tenant_id)
     task.updated_at = now
     try:
         await orders.advance_locked(db, order, "embalado", actor)

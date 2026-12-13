@@ -303,3 +303,239 @@ def test_migracao_0016_desce_e_sobe(
     # Subiu de novo: confirmar volta a criar tarefa.
     p = _pedido(cenario.caio, [(produtos[0]["id"], "1")])
     assert _tarefa(cenario.caio, p)["status"] == "a_separar"
+
+
+# ---------- parte B: romaneio e retirada (ADR-0031) ----------
+
+ROM = "/api/v1/fulfillment/manifests"
+
+
+def _entrega(engine: Engine, pedido: dict[str, Any]) -> None:
+    """O teste não cadastra endereço: vira entrega direto no banco, depois da confirmação."""
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE orders SET delivery_method = 'entrega' WHERE id = :o"), {"o": pedido["id"]}
+        )
+
+
+def _embalar(c: TestClient, pedido: dict[str, Any], volumes: int = 1) -> dict[str, Any]:
+    t = _ok(c.post(f"{TAR}/{_tarefa(c, pedido)['id']}/start-picking", json={}))
+    for item in t["items"]:
+        t = _ler(c, t, item["internal_code"], item["quantity"])
+    t = _ok(c.post(f"{TAR}/{t['id']}/finish-picking"))
+    t = _ok(c.post(f"{TAR}/{t['id']}/start-checking", json={}))
+    for item in t["items"]:
+        t = _ler(c, t, item["internal_code"], item["quantity"])
+    return _ok(  # type: ignore[no-any-return]
+        c.post(f"{TAR}/{t['id']}/pack", json={"packages": [{}] * volumes})
+    )
+
+
+def _volume(c: TestClient, m: dict[str, Any], code: str, status: int = 200) -> dict[str, Any]:
+    return _ok(c.post(f"{ROM}/{m['id']}/scans", json={"code": code}), status)  # type: ignore[no-any-return]
+
+
+def test_romaneio_le_volumes_e_despacha(
+    cenario: Cenario, produtos: list[dict[str, Any]], sync_engine: Engine
+) -> None:
+    bia, caio, dani = cenario.bia, cenario.caio, cenario.dani
+    camiseta, bone = produtos
+    p1 = _pedido(caio, [(camiseta["id"], "2")])
+    p2 = _pedido(caio, [(bone["id"], "1")])
+    balcao = _pedido(caio, [(bone["id"], "1")])
+    nao_embalado = _pedido(caio, [(camiseta["id"], "1")])
+    for p in (p1, p2, nao_embalado):
+        _entrega(sync_engine, p)
+    t1 = _embalar(caio, p1, volumes=2)
+    assert [v["code"] for v in t1["packages"]] == [f"{p1['number']}-1", f"{p1['number']}-2"]
+    assert t1["pickup_code"] is None  # entrega não tem código de retirada
+    _embalar(caio, p2)
+    _embalar(caio, balcao)
+    _erro(caio.post(f"{PED}/{p1['id']}/status", json={"to": "despachado"}), 409, "use_a_expedicao")
+    despachar = _ok(caio.get(TAR, params={"stage": "despachar"}))
+    assert {f["order_id"] for f in despachar} == {p1["id"], p2["id"], balcao["id"]}
+
+    m1 = _ok(caio.post(ROM, json={"carrier": "Motoboy João"}), 201)
+    assert (m1["status"], m1["orders"]) == ("aberto", [])
+    m1 = _volume(caio, m1, f" {p1['number']}-1 ")
+    m1 = _volume(caio, m1, f"{p1['number']}-1")  # ler de novo não duplica
+    assert m1["orders"] == [
+        {
+            "order_id": p1["id"],
+            "order_number": p1["number"],
+            "customer_name": None,
+            "packages_total": 2,
+            "packages_scanned": [1],
+            "complete": False,
+        }
+    ]
+    for code, erro in (
+        ("abc", "volume_nao_encontrado"),
+        (f"{p1['number']}-9", "volume_nao_encontrado"),
+        (f"{nao_embalado['number']}-1", "volume_nao_encontrado"),
+        (f"{balcao['number']}-1", "pedido_de_retirada"),
+    ):
+        _erro(caio.post(f"{ROM}/{m1['id']}/scans", json={"code": code}), 409, erro)
+    falta = caio.post(f"{ROM}/{m1['id']}/dispatch", json={})
+    _erro(falta, 409, "volumes_faltando")
+    assert falta.json()["details"] == [{"order_number": p1["number"], "faltando": [2]}]
+
+    # Segundo romaneio: o mesmo volume não entra; tirar pedido e cancelar soltam os volumes.
+    m2 = _ok(caio.post(ROM, json={"carrier": "Correios"}), 201)
+    _erro(caio.post(f"{ROM}/{m2['id']}/dispatch", json={}), 409, "romaneio_vazio")
+    _erro(
+        caio.post(f"{ROM}/{m2['id']}/scans", json={"code": f"{p1['number']}-1"}),
+        409,
+        "volume_em_outro_romaneio",
+    )
+    m2 = _volume(caio, m2, f"{p2['number']}-1")
+    m2 = _ok(caio.delete(f"{ROM}/{m2['id']}/orders/{p2['id']}"))
+    assert m2["orders"] == []
+    m2 = _volume(caio, m2, f"{p2['number']}-1")
+    m2 = _ok(caio.post(f"{ROM}/{m2['id']}/cancel", json={"reason": "Coleta remarcada"}))
+    assert (m2["status"], m2["cancel_reason"]) == ("cancelado", "Coleta remarcada")
+    _erro(caio.post(f"{ROM}/{m2['id']}/scans", json={"code": "1-1"}), 409, "transicao_invalida")
+
+    m1 = _volume(caio, m1, f"{p1['number']}-2")
+    m1 = _volume(caio, m1, f"{p2['number']}-1")
+    assert _tarefa(caio, p2)["manifest_id"] == m1["id"]
+    m1 = _ok(bia.post(f"{ROM}/{m1['id']}/dispatch", json={"received_by": "João Silva"}))
+    assert (m1["status"], m1["received_by"], m1["orders_count"], m1["packages_count"]) == (
+        "despachado",
+        "João Silva",
+        2,
+        3,
+    )
+    for p in (p1, p2):
+        assert _ok(caio.get(f"{PED}/{p['id']}"))["status"] == "despachado"
+        t = _tarefa(caio, p)
+        assert (t["status"], t["finished_by"]) == ("despachado", cenario.ids["bia"])
+    _erro(
+        caio.post(f"{ROM}/{m1['id']}/cancel", json={"reason": "Tarde"}), 409, "transicao_invalida"
+    )
+    m3 = _ok(caio.post(ROM, json={"carrier": "Outro"}), 201)
+    _erro(
+        caio.post(f"{ROM}/{m3['id']}/scans", json={"code": f"{p1['number']}-1"}),
+        409,
+        "pedido_nao_embalado",
+    )
+    # Depois do despacho, a entrega ao cliente segue à mão.
+    assert (
+        _ok(caio.post(f"{PED}/{p1['id']}/status", json={"to": "entregue"}))["status"] == "entregue"
+    )
+    lista = _ok(caio.get(ROM, params={"status": "despachado"}))
+    assert [(r["id"], r["orders_count"], r["packages_count"]) for r in lista] == [(m1["id"], 2, 3)]
+    assert len(_ok(caio.get(ROM))) == 3
+
+    # Outra empresa não vê nem lê.
+    _erro(dani.get(f"{ROM}/{m1['id']}"), 404, "romaneio_nao_encontrado")
+    _erro(dani.post(f"{ROM}/{m1['id']}/dispatch", json={}), 404, "romaneio_nao_encontrado")
+    assert _ok(dani.get(ROM)) == []
+    md = _ok(dani.post(ROM, json={"carrier": "Motoboy B"}), 201)
+    _erro(
+        dani.post(f"{ROM}/{md['id']}/scans", json={"code": f"{p2['number']}-1"}),
+        409,
+        "volume_nao_encontrado",
+    )
+    with sync_engine.connect() as conn:
+        acoes = (
+            conn.execute(
+                text(
+                    "SELECT action FROM audit_log "
+                    "WHERE action LIKE 'expedicao.romaneio%' ORDER BY 1"
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert acoes == ["expedicao.romaneio_cancelado", "expedicao.romaneio_despachado"]
+
+
+def test_retirada_pelo_codigo(
+    cenario: Cenario, produtos: list[dict[str, Any]], sync_engine: Engine
+) -> None:
+    caio, dani = cenario.caio, cenario.dani
+    p = _pedido(caio, [(produtos[0]["id"], "1")])
+    t = _embalar(caio, p)
+    codigo = t["pickup_code"]
+    assert codigo is not None and len(codigo) == 6 and codigo.isdigit()
+    assert _tarefa(caio, p)["pickup_code"] == codigo  # a loja pode reenviar ao cliente
+    _erro(caio.post(f"{PED}/{p['id']}/status", json={"to": "entregue"}), 409, "use_a_expedicao")
+
+    errado = f"{(int(codigo) + 1) % 10**6:06d}"
+    _erro(
+        caio.post("/api/v1/fulfillment/pickups", json={"code": errado}),
+        404,
+        "codigo_nao_encontrado",
+    )
+    _erro(caio.post("/api/v1/fulfillment/pickups", json={"code": "12ab"}), 422, "dados_invalidos")
+    _erro(
+        dani.post("/api/v1/fulfillment/pickups", json={"code": codigo}),
+        404,
+        "codigo_nao_encontrado",
+    )
+    t = _ok(caio.post("/api/v1/fulfillment/pickups", json={"code": f" {codigo} "}))
+    assert (t["status"], t["pickup_code"], t["finished_by"]) == (
+        "retirado",
+        None,
+        cenario.ids["caio"],
+    )
+    assert _ok(caio.get(f"{PED}/{p['id']}"))["status"] == "entregue"
+    _erro(
+        caio.post("/api/v1/fulfillment/pickups", json={"code": codigo}),
+        404,
+        "codigo_nao_encontrado",
+    )
+    with sync_engine.connect() as conn:
+        erradas = conn.execute(
+            text(
+                "SELECT count(*) FROM audit_log "
+                "WHERE action = 'expedicao.codigo_de_retirada_errado' AND tenant_id = :t"
+            ),
+            {"t": cenario.a},
+        ).scalar_one()
+    assert erradas == 2  # o código errado e o reuso
+
+
+def test_cancelar_pedido_embalado_tira_do_romaneio_e_invalida_o_codigo(
+    cenario: Cenario, produtos: list[dict[str, Any]], sync_engine: Engine
+) -> None:
+    bia, caio = cenario.bia, cenario.caio
+    entrega = _pedido(caio, [(produtos[0]["id"], "1")])
+    _entrega(sync_engine, entrega)
+    _embalar(caio, entrega)
+    retirada = _pedido(caio, [(produtos[1]["id"], "1")])
+    codigo = _embalar(caio, retirada)["pickup_code"]
+    m = _ok(caio.post(ROM, json={"carrier": "Motoboy"}), 201)
+    m = _volume(caio, m, f"{entrega['number']}-1")
+    for p in (entrega, retirada):
+        _ok(bia.post(f"{PED}/{p['id']}/cancel", json={"reason": "Cliente desistiu"}))
+        assert _tarefa(caio, p)["status"] == "cancelado"
+    assert _ok(caio.get(f"{ROM}/{m['id']}"))["orders"] == []
+    _erro(
+        caio.post("/api/v1/fulfillment/pickups", json={"code": codigo}),
+        404,
+        "codigo_nao_encontrado",
+    )
+    assert _saldo(caio, produtos[0]["id"]) == Decimal("10")  # estorno da venda
+
+
+def test_migracao_0017_desce_e_sobe(
+    cenario: Cenario, produtos: list[dict[str, Any]], sync_engine: Engine
+) -> None:
+    from alembic import command
+
+    cfg = alembic_config(OWNER_URL)
+    command.downgrade(cfg, "0016")  # sem tarefa despachada ou retirada: desce
+    try:
+        with sync_engine.connect() as conn:
+            assert conn.scalar(text("SELECT to_regclass('fulfillment_manifests')")) is None
+    finally:
+        command.upgrade(cfg, "head")
+    p = _pedido(cenario.caio, [(produtos[0]["id"], "1")])
+    codigo = _embalar(cenario.caio, p)["pickup_code"]
+    _ok(cenario.caio.post("/api/v1/fulfillment/pickups", json={"code": codigo}))
+    # Com retirada registrada, descer falha de propósito: o registro não se apaga.
+    with pytest.raises(Exception, match="retiradas"):
+        command.downgrade(cfg, "0016")
+    command.upgrade(cfg, "head")

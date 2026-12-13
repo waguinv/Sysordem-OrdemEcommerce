@@ -124,7 +124,9 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Falta:** registrada com motivo; o estoque não muda até o gestor decidir (`/decision`): `aguardar_reposicao` (volta a separar) ou `cancelar_pedido` (cancela pelas regras do pedido e lança saída do que faltou, origem `divergencia`).
 - **Conferência e volumes:** só fecha volumes (1 a 20, peso e medidas opcionais) com 100% conferido; o pedido vai para `embalado`. Divergência na conferência: `return-to-picking`.
 - O avanço manual para `em_separacao`/`embalado` é recusado (`use_a_expedicao`) quando há tarefa aberta; retirada entregue direto e cancelamento fecham a tarefa.
-- Romaneio e código de retirada: parte B.
+- **Romaneio (parte B, ADR-0031):** `/fulfillment/manifests` abre a lista de uma transportadora/entregador; ler o código do volume (`<número do pedido>-<volume>`) coloca o pedido. Confirmar a saída exige todos os volumes lidos e leva os pedidos para `despachado`. Um volume só fica em um romaneio ativo; cancelar o romaneio solta os volumes.
+- **Código de retirada:** embalar um pedido de retirada gera 6 dígitos (`pickup_code` na tarefa). `POST /fulfillment/pickups` com o código entrega o pedido; tentativa errada fica na auditoria. Não é senha: fica legível para a loja reenviar.
+- Com a tarefa embalada, o avanço manual para `despachado`/`entregue` é recusado (`use_a_expedicao`); cancelar o pedido embalado tira do romaneio aberto e invalida o código.
 
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.

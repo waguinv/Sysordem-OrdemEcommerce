@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Query
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
-from sysordem_api.fulfillment import service
+from sysordem_api.fulfillment import dispatch, service
 from sysordem_api.fulfillment.schemas import (
     CancelManifestIn,
     ConfirmItemIn,
@@ -69,7 +69,6 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "volumes_faltando": (409, "Faltam volumes de pedidos deste romaneio."),
     "codigo_nao_encontrado": (404, "Código de retirada não encontrado ou já usado."),
 }
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 
 
 def _erro(e: service.FulfillmentError) -> AppError:
@@ -351,7 +350,7 @@ _M = "/fulfillment/manifests/{manifest_id}"
     description="Lista do que sai com uma transportadora ou entregador. Exige `pedidos.expedir`.",
 )
 async def abrir_romaneio(body: ManifestCreate, ctx: Expedir, db: DbDep) -> ManifestOut:
-    raise _NAO_IMPLEMENTADO
+    return await dispatch.create_manifest(db, ctx.tenant_id, ctx.actor, body)
 
 
 @router.get(
@@ -364,7 +363,7 @@ async def abrir_romaneio(body: ManifestCreate, ctx: Expedir, db: DbDep) -> Manif
 async def romaneios(
     ctx: Expedir, db: DbDep, status: Annotated[ManifestStatus | None, Query()] = None
 ) -> list[ManifestSummary]:
-    raise _NAO_IMPLEMENTADO
+    return await dispatch.list_manifests(db, ctx.tenant_id, status)
 
 
 @router.get(
@@ -375,7 +374,10 @@ async def romaneios(
     description="Pedidos e volumes lidos. Exige `pedidos.expedir`.",
 )
 async def ver_romaneio(manifest_id: UUID, ctx: Expedir, db: DbDep) -> ManifestOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await dispatch.get_manifest(db, ctx.tenant_id, manifest_id)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -393,7 +395,10 @@ async def ver_romaneio(manifest_id: UUID, ctx: Expedir, db: DbDep) -> ManifestOu
 async def ler_volume(
     manifest_id: UUID, body: ManifestScanIn, ctx: Expedir, db: DbDep
 ) -> ManifestOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await dispatch.scan_package(db, ctx.tenant_id, ctx.actor, manifest_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.delete(
@@ -405,7 +410,10 @@ async def ler_volume(
     description="Só com o romaneio aberto. Exige `pedidos.expedir`.",
 )
 async def tirar_pedido(manifest_id: UUID, order_id: UUID, ctx: Expedir, db: DbDep) -> ManifestOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await dispatch.remove_order(db, ctx.tenant_id, manifest_id, order_id)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -420,7 +428,10 @@ async def tirar_pedido(manifest_id: UUID, order_id: UUID, ctx: Expedir, db: DbDe
     ),
 )
 async def despachar(manifest_id: UUID, body: DispatchIn, ctx: Expedir, db: DbDep) -> ManifestOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await dispatch.dispatch(db, ctx.tenant_id, ctx.actor, manifest_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -434,7 +445,10 @@ async def despachar(manifest_id: UUID, body: DispatchIn, ctx: Expedir, db: DbDep
 async def cancelar_romaneio(
     manifest_id: UUID, body: CancelManifestIn, ctx: Expedir, db: DbDep
 ) -> ManifestOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await dispatch.cancel_manifest(db, ctx.tenant_id, ctx.actor, manifest_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 # ---------- retirada (ADR-0031 §3) ----------
@@ -453,4 +467,7 @@ async def cancelar_romaneio(
     ),
 )
 async def retirar(body: PickupIn, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await dispatch.pick_up(db, ctx.tenant_id, ctx.actor, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
