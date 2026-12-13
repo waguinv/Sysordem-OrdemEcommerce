@@ -37,6 +37,17 @@ ainda não escolhido.
 - **Configuração:** domínio remetente verificado no Brevo (registros SPF e DKIM no DNS, feitos pelo responsável);
   servidor, porta e usuário SMTP conforme o painel do Brevo em `API_SMTP_HOST`, `API_SMTP_PORT`, `API_SMTP_USER`;
   a **chave SMTP** só em `API_SMTP_PASSWORD` no `.env.producao` do servidor (`chmod 600`), nunca no Git nem no chat.
+- **Situação em 13/12/2026:** conta criada; domínio `sysordemsistemas.com.br` autenticado (código Brevo, DKIM 1 e 2,
+  DMARC `p=none`, no DNS do Registro.br, conferidos no DNS público); remetente
+  `Ordem+ <nao-responda@sysordemsistemas.com.br>` verificado; chave SMTP gerada e guardada pelo responsável.
+  Servidor `smtp-relay.brevo.com`, porta 587 (STARTTLS). Ao subir o servidor: travar a chave pelo IP dele
+  (Brevo → SMTP e API → bloqueio de IPs não autorizados).
+- **Rastreamento de cliques [verificar no primeiro envio real]:** o Brevo não deixa desligar o rastreamento de
+  cliques do transacional no plano gratuito (só a pedido, no Enterprise). Os e-mails do Ordem+ saem em texto simples,
+  sem HTML, o que em geral evita a troca de links; se o primeiro envio mostrar o link trocado por um do Brevo, o
+  token passaria pelo redirecionador dele. Mitigações já existentes: token de uso único, curto (1 h na senha,
+  7 dias no convite) e invalidado ao reenviar. Se o link vier trocado, pedir ao suporte do Brevo o desligamento ou
+  rever o provedor.
 - **Alternativas consideradas:** Resend (grátis 3 mil/mês, até 100 por dia; pago a partir de US$ 20/mês) e Amazon
   SES (mais barato em volume, configuração mais trabalhosa; condições do nível gratuito divergem entre as fontes).
 
