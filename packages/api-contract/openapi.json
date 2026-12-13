@@ -5798,50 +5798,6 @@
         "title": "ProviderOut",
         "type": "object"
       },
-      "QuoteIn": {
-        "properties": {
-          "customer_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Cliente do pedido: aplica a lista de preço dele, se tiver uma ativa (ADR-0021). Cliente inexistente ou anonimizado → 404 `cliente_nao_encontrado`.",
-            "title": "Customer Id"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/QuoteItemIn"
-            },
-            "maxItems": 200,
-            "minItems": 1,
-            "title": "Items",
-            "type": "array"
-          },
-          "price_list_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Lista `personalizada` a aplicar (ex.: a do cliente). Lista inativa ou inexistente → 404 `lista_nao_encontrada`. Não envie junto com `customer_id`.",
-            "title": "Price List Id"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "QuoteIn",
-        "type": "object"
-      },
       "QuoteItemIn": {
         "properties": {
           "quantity": {
@@ -5934,45 +5890,93 @@
         "title": "QuoteItemOut",
         "type": "object"
       },
-      "QuoteOut": {
+      "QuoteOption": {
         "properties": {
-          "base_subtotal": {
-            "description": "Soma com o preço de varejo.",
-            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
-            "title": "Base Subtotal",
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Transportadora, ex.: \"Correios\", \"Jadlog\".",
+            "title": "Company"
+          },
+          "delivery_days_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Max"
+          },
+          "delivery_days_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Min"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preço total; `null` se não atende.",
+            "title": "Price"
+          },
+          "service": {
+            "description": "Ex.: \"PAC\", \"SEDEX\", \".Package\".",
+            "title": "Service",
             "type": "string"
           },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/QuoteItemOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "savings": {
-            "description": "`base_subtotal - subtotal` (nunca negativo).",
-            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
-            "title": "Savings",
+          "service_id": {
+            "description": "Identificador do serviço no provedor (para a etiqueta).",
+            "title": "Service Id",
             "type": "string"
           },
-          "subtotal": {
-            "description": "Soma dos totais com o preço aplicado.",
-            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
-            "title": "Subtotal",
-            "type": "string"
-          },
-          "wholesale": {
-            "$ref": "#/components/schemas/WholesaleStatus"
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo do provedor quando não atende (texto curto, até 200 caracteres).",
+            "title": "Unavailable Reason"
           }
         },
         "required": [
-          "items",
-          "subtotal",
-          "base_subtotal",
-          "savings",
-          "wholesale"
+          "service_id",
+          "service",
+          "company",
+          "available",
+          "price",
+          "delivery_days_min",
+          "delivery_days_max",
+          "unavailable_reason"
         ],
-        "title": "QuoteOut",
+        "title": "QuoteOption",
         "type": "object"
       },
       "RefundIn": {
@@ -6146,6 +6150,199 @@
           "expires_at"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "ShippingAccountOut": {
+        "properties": {
+          "account_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nome da conta no provedor, para conferência.",
+            "title": "Account Label"
+          },
+          "configured": {
+            "description": "`false`: a plataforma ainda não configurou nenhum provedor de frete.",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "connected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected At"
+          },
+          "connected_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected By"
+          },
+          "live_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`false`: ambiente de teste (sandbox).",
+            "title": "Live Mode"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "description": "Identificador do provedor, como em `GET /shipping/providers`.",
+                "examples": [
+                  "melhorenvio"
+                ],
+                "pattern": "^[a-z0-9_]{2,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Provedor conectado; `null` se nenhum.",
+            "title": "Provider"
+          },
+          "status": {
+            "description": "`expirada`: a autorização venceu ou foi revogada; conecte de novo.",
+            "enum": [
+              "desconectada",
+              "conectada",
+              "expirada"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "status",
+          "account_label",
+          "live_mode",
+          "connected_at",
+          "connected_by",
+          "configured"
+        ],
+        "title": "ShippingAccountOut",
+        "type": "object"
+      },
+      "ShippingConnectIn": {
+        "properties": {
+          "provider": {
+            "description": "Identificador do provedor, como em `GET /shipping/providers`.",
+            "examples": [
+              "melhorenvio"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ShippingConnectIn",
+        "type": "object"
+      },
+      "ShippingConnectOut": {
+        "properties": {
+          "authorization_url": {
+            "description": "Abra no navegador: o dono entra no provedor e autoriza. Vale 10 minutos.",
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "title": "ShippingConnectOut",
+        "type": "object"
+      },
+      "ShippingProviderOut": {
+        "properties": {
+          "connect_mode": {
+            "const": "oauth",
+            "title": "Connect Mode",
+            "type": "string"
+          },
+          "label": {
+            "description": "Nome para mostrar, ex.: \"Melhor Envio\".",
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "description": "Identificador do provedor, como em `GET /shipping/providers`.",
+            "examples": [
+              "melhorenvio"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "connect_mode"
+        ],
+        "title": "ShippingProviderOut",
+        "type": "object"
+      },
+      "ShippingSettingsOut": {
+        "properties": {
+          "origin_zip_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CEP de onde os volumes saem (8 dígitos).",
+            "title": "Origin Zip Code"
+          }
+        },
+        "required": [
+          "origin_zip_code"
+        ],
+        "title": "ShippingSettingsOut",
+        "type": "object"
+      },
+      "ShippingSettingsUpdate": {
+        "properties": {
+          "origin_zip_code": {
+            "description": "CEP, com ou sem hífen.",
+            "maxLength": 10,
+            "title": "Origin Zip Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin_zip_code"
+        ],
+        "title": "ShippingSettingsUpdate",
         "type": "object"
       },
       "ShortageIn": {
@@ -7548,6 +7745,42 @@
         "title": "VariantsAdd",
         "type": "object"
       },
+      "VolumeIn": {
+        "properties": {
+          "height_cm": {
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Height Cm",
+            "type": "integer"
+          },
+          "length_cm": {
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Length Cm",
+            "type": "integer"
+          },
+          "weight_grams": {
+            "maximum": 30000.0,
+            "minimum": 1.0,
+            "title": "Weight Grams",
+            "type": "integer"
+          },
+          "width_cm": {
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Width Cm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weight_grams",
+          "height_cm",
+          "width_cm",
+          "length_cm"
+        ],
+        "title": "VolumeIn",
+        "type": "object"
+      },
       "WarehouseOut": {
         "properties": {
           "id": {
@@ -7655,6 +7888,166 @@
           "missing"
         ],
         "title": "WholesaleStatus",
+        "type": "object"
+      },
+      "sysordem_api__pricing__schemas__QuoteIn": {
+        "properties": {
+          "customer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cliente do pedido: aplica a lista de preço dele, se tiver uma ativa (ADR-0021). Cliente inexistente ou anonimizado → 404 `cliente_nao_encontrado`.",
+            "title": "Customer Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "price_list_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lista `personalizada` a aplicar (ex.: a do cliente). Lista inativa ou inexistente → 404 `lista_nao_encontrada`. Não envie junto com `customer_id`.",
+            "title": "Price List Id"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "QuoteIn",
+        "type": "object"
+      },
+      "sysordem_api__pricing__schemas__QuoteOut": {
+        "properties": {
+          "base_subtotal": {
+            "description": "Soma com o preço de varejo.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Base Subtotal",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "savings": {
+            "description": "`base_subtotal - subtotal` (nunca negativo).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Savings",
+            "type": "string"
+          },
+          "subtotal": {
+            "description": "Soma dos totais com o preço aplicado.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "wholesale": {
+            "$ref": "#/components/schemas/WholesaleStatus"
+          }
+        },
+        "required": [
+          "items",
+          "subtotal",
+          "base_subtotal",
+          "savings",
+          "wholesale"
+        ],
+        "title": "QuoteOut",
+        "type": "object"
+      },
+      "sysordem_api__shipping__schemas__QuoteIn": {
+        "properties": {
+          "declared_value": {
+            "default": "0",
+            "description": "Valor declarado (seguro). 0: sem valor declarado.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Declared Value",
+            "type": "string"
+          },
+          "to_zip_code": {
+            "description": "CEP, com ou sem hífen.",
+            "maxLength": 10,
+            "title": "To Zip Code",
+            "type": "string"
+          },
+          "volumes": {
+            "items": {
+              "$ref": "#/components/schemas/VolumeIn"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Volumes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "to_zip_code",
+          "volumes"
+        ],
+        "title": "QuoteIn",
+        "type": "object"
+      },
+      "sysordem_api__shipping__schemas__QuoteOut": {
+        "properties": {
+          "from_zip_code": {
+            "title": "From Zip Code",
+            "type": "string"
+          },
+          "live_mode": {
+            "description": "`false`: preços do sandbox, não valem de verdade.",
+            "title": "Live Mode",
+            "type": "boolean"
+          },
+          "options": {
+            "description": "Disponíveis primeiro, do mais barato.",
+            "items": {
+              "$ref": "#/components/schemas/QuoteOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "provider": {
+            "description": "Identificador do provedor, como em `GET /shipping/providers`.",
+            "examples": [
+              "melhorenvio"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Provider",
+            "type": "string"
+          },
+          "to_zip_code": {
+            "title": "To Zip Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "live_mode",
+          "from_zip_code",
+          "to_zip_code",
+          "options"
+        ],
+        "title": "QuoteOut",
         "type": "object"
       }
     }
@@ -14387,6 +14780,100 @@
         ]
       }
     },
+    "/api/v1/orders/{order_id}/shipping-quotes": {
+      "get": {
+        "description": "Exige `pedidos.expedir`. Usa o CEP de entrega do pedido e os volumes fechados na expedição; valor declarado = subtotal. 409 `pedido_de_retirada`, `pedido_sem_cep`, `pedido_sem_volumes`, `volumes_sem_medidas` (com a lista) e os da cotação livre.",
+        "operationId": "frete_cotar_pedido",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sysordem_api__shipping__schemas__QuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Cotar o frete do pedido",
+        "tags": [
+          "frete"
+        ]
+      }
+    },
     "/api/v1/orders/{order_id}/status": {
       "post": {
         "description": "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para `entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`; 409 `use_a_expedicao` para `em_separacao`/`embalado` com tarefa de expedição aberta (ADR-0030) e para `despachado`/`entregue` com a tarefa embalada (romaneio ou código de retirada, ADR-0031); entregue direto cancela a tarefa aberta.",
@@ -15626,7 +16113,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/QuoteIn"
+                "$ref": "#/components/schemas/sysordem_api__pricing__schemas__QuoteIn"
               }
             }
           },
@@ -15637,7 +16124,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QuoteOut"
+                  "$ref": "#/components/schemas/sysordem_api__pricing__schemas__QuoteOut"
                 }
               }
             },
@@ -16372,6 +16859,566 @@
         "summary": "Alterar SKU, código de barras, preço, custo ou situação de uma variante",
         "tags": [
           "catalogo"
+        ]
+      }
+    },
+    "/api/v1/shipping-settings": {
+      "get": {
+        "description": "Exige `empresa.ver`.",
+        "operationId": "frete_ver_origem",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Origem do frete",
+        "tags": [
+          "frete"
+        ]
+      },
+      "patch": {
+        "description": "Exige `empresa.editar`. CEP com 8 dígitos (com ou sem hífen).",
+        "operationId": "frete_alterar_origem",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Alterar a origem do frete",
+        "tags": [
+          "frete"
+        ]
+      }
+    },
+    "/api/v1/shipping/account": {
+      "delete": {
+        "description": "Exige `pagamentos.configurar`. Apaga os tokens. Repetir não muda nada.",
+        "operationId": "frete_desconectar_frete",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Desconectar o provedor de frete",
+        "tags": [
+          "frete"
+        ]
+      },
+      "get": {
+        "description": "Exige `empresa.ver`. Nunca devolve tokens.",
+        "operationId": "frete_conta_frete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Conta de frete da loja",
+        "tags": [
+          "frete"
+        ]
+      }
+    },
+    "/api/v1/shipping/account/connect": {
+      "post": {
+        "description": "Exige `pagamentos.configurar` (só o dono). Devolve o endereço de autorização do provedor; depois de autorizar, ele volta para `/shipping/{provider}/callback`. Conectar de novo troca a conta. 409 `frete_indisponivel`; 422 `provedor_indisponivel`.",
+        "operationId": "frete_conectar_frete",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingConnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingConnectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Conectar o provedor de frete (1 clique)",
+        "tags": [
+          "frete"
+        ]
+      }
+    },
+    "/api/v1/shipping/providers": {
+      "get": {
+        "description": "Exige `empresa.ver`. Lista vazia quando a plataforma não configurou nenhum.",
+        "operationId": "frete_provedores_frete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShippingProviderOut"
+                  },
+                  "title": "Response Frete Provedores Frete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Provedores de frete que a loja pode conectar",
+        "tags": [
+          "frete"
+        ]
+      }
+    },
+    "/api/v1/shipping/quotes": {
+      "post": {
+        "description": "Exige `pedidos.expedir`. Cotação livre por CEP de destino e volumes. Não grava nada. 409 `conta_nao_conectada`, `conta_expirada`, `origem_nao_configurada`; 422 `provedor_recusou`; 502 `provedor_fora_do_ar`.",
+        "operationId": "frete_cotar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sysordem_api__shipping__schemas__QuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sysordem_api__shipping__schemas__QuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Cotar frete",
+        "tags": [
+          "frete"
+        ]
+      }
+    },
+    "/api/v1/shipping/{provider}/callback": {
+      "get": {
+        "description": "Público. Vale só com o `state` de `connect` (uso único, 10 minutos, ligado à empresa, ao provedor e ao usuário da sessão). Troca o `code` pelos tokens, cifra e grava. Falha volta com `?frete=erro&motivo=<código>`, sem detalhes do provedor.",
+        "operationId": "frete_retorno_frete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_]{2,20}$",
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Volta para o painel com `?frete=conectado` ou `?frete=erro`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retorno do provedor de frete após autorizar",
+        "tags": [
+          "frete"
         ]
       }
     },
