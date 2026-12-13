@@ -18,6 +18,8 @@ from fastapi.responses import RedirectResponse
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, OptionalSessionDep, RedisDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.shipping import service
+from sysordem_api.shipping.registry import ShippingDep
 from sysordem_api.shipping.schemas import (
     QuoteIn,
     QuoteOut,
@@ -54,7 +56,11 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "provedor_recusou": (422, "O serviço de frete recusou os dados da cotação."),
     "provedor_fora_do_ar": (502, "O serviço de frete não respondeu. Tente de novo."),
 }
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
+
+def _erro(e: service.ShippingError) -> AppError:
+    status_code, message = _ERRORS.get(e.code, (409, "Não foi possível concluir."))
+    return AppError(status_code, e.code, message, e.details)
 
 
 @router.get(
@@ -64,8 +70,8 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
     summary="Provedores de frete que a loja pode conectar",
     description="Exige `empresa.ver`. Lista vazia quando a plataforma não configurou nenhum.",
 )
-async def provedores_frete(ctx: VerEmpresa) -> list[ShippingProviderOut]:
-    raise _NAO_IMPLEMENTADO
+async def provedores_frete(ctx: VerEmpresa, runtime: ShippingDep) -> list[ShippingProviderOut]:
+    return service.list_providers(runtime)
 
 
 @router.get(
@@ -75,8 +81,8 @@ async def provedores_frete(ctx: VerEmpresa) -> list[ShippingProviderOut]:
     summary="Conta de frete da loja",
     description="Exige `empresa.ver`. Nunca devolve tokens.",
 )
-async def conta_frete(ctx: VerEmpresa, db: DbDep) -> ShippingAccountOut:
-    raise _NAO_IMPLEMENTADO
+async def conta_frete(ctx: VerEmpresa, db: DbDep, runtime: ShippingDep) -> ShippingAccountOut:
+    return await service.get_account(db, runtime, ctx.tenant_id)
 
 
 @router.post(
@@ -92,9 +98,14 @@ async def conta_frete(ctx: VerEmpresa, db: DbDep) -> ShippingAccountOut:
     ),
 )
 async def conectar_frete(
-    body: ShippingConnectIn, ctx: Configurar, redis: RedisDep
+    body: ShippingConnectIn, ctx: Configurar, redis: RedisDep, runtime: ShippingDep
 ) -> ShippingConnectOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.start_connect(
+            runtime, redis, ctx.tenant_id, ctx.user.id, body.provider
+        )
+    except service.ShippingError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -115,12 +126,24 @@ async def retorno_frete(
     request: Request,
     db: DbDep,
     redis: RedisDep,
+    runtime: ShippingDep,
     current: OptionalSessionDep,
     code: Annotated[str | None, Query(max_length=2000)] = None,
     state: Annotated[str | None, Query(max_length=200)] = None,
     error: Annotated[str | None, Query(max_length=200)] = None,
 ) -> RedirectResponse:
-    raise _NAO_IMPLEMENTADO
+    url = await service.finish_connect(
+        db,
+        runtime,
+        redis,
+        provider,
+        current.user.id if current else None,
+        code=code,
+        state=state,
+        error=error,
+        request_id=getattr(request.state, "request_id", None),
+    )
+    return RedirectResponse(url, status_code=303)
 
 
 @router.delete(
@@ -132,7 +155,7 @@ async def retorno_frete(
     description="Exige `pagamentos.configurar`. Apaga os tokens. Repetir não muda nada.",
 )
 async def desconectar_frete(ctx: Configurar, db: DbDep) -> None:
-    raise _NAO_IMPLEMENTADO
+    await service.disconnect(db, ctx.tenant_id, ctx.actor)
 
 
 @router.get(
@@ -143,7 +166,7 @@ async def desconectar_frete(ctx: Configurar, db: DbDep) -> None:
     description="Exige `empresa.ver`.",
 )
 async def ver_origem(ctx: VerEmpresa, db: DbDep) -> ShippingSettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.get_settings(db, ctx.tenant_id)
 
 
 @router.patch(
@@ -157,7 +180,7 @@ async def ver_origem(ctx: VerEmpresa, db: DbDep) -> ShippingSettingsOut:
 async def alterar_origem(
     body: ShippingSettingsUpdate, ctx: EditarEmpresa, db: DbDep
 ) -> ShippingSettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.update_settings(db, ctx.tenant_id, ctx.actor, body)
 
 
 @router.post(
@@ -172,8 +195,11 @@ async def alterar_origem(
         "`provedor_recusou`; 502 `provedor_fora_do_ar`."
     ),
 )
-async def cotar(body: QuoteIn, ctx: Expedir, db: DbDep) -> QuoteOut:
-    raise _NAO_IMPLEMENTADO
+async def cotar(body: QuoteIn, ctx: Expedir, db: DbDep, runtime: ShippingDep) -> QuoteOut:
+    try:
+        return await service.quote(db, runtime, ctx.tenant_id, body)
+    except service.ShippingError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -187,5 +213,8 @@ async def cotar(body: QuoteIn, ctx: Expedir, db: DbDep) -> QuoteOut:
         "`pedido_sem_volumes`, `volumes_sem_medidas` (com a lista) e os da cotação livre."
     ),
 )
-async def cotar_pedido(order_id: UUID, ctx: Expedir, db: DbDep) -> QuoteOut:
-    raise _NAO_IMPLEMENTADO
+async def cotar_pedido(order_id: UUID, ctx: Expedir, db: DbDep, runtime: ShippingDep) -> QuoteOut:
+    try:
+        return await service.quote_order(db, runtime, ctx.tenant_id, order_id)
+    except service.ShippingError as e:
+        raise _erro(e) from None

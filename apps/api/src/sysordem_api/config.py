@@ -56,6 +56,17 @@ class Settings(BaseSettings):
     # Tela do painel para onde o navegador volta depois de autorizar no Mercado Pago.
     payments_return_url: str = "http://localhost:3000/configuracoes/pagamentos"
 
+    # Frete (SHP-001, ADR-0032). Sem a aplicação do Melhor Envio (ou sem `payments_key`, que
+    # também cifra os tokens de frete), as rotas de frete respondem 409 `frete_indisponivel`.
+    me_client_id: str | None = None
+    me_client_secret: SecretStr | None = None
+    me_redirect_uri: str | None = None
+    # Sandbox por padrão; produção (https://melhorenvio.com.br) só com decisão do dono.
+    me_api_url: str = "https://sandbox.melhorenvio.com.br"
+    # Obrigatório pelo Melhor Envio: nome da aplicação e e-mail de contato do suporte.
+    me_user_agent: str = "Ordem+ E-commerce"
+    shipping_return_url: str = "http://localhost:3000/configuracoes/frete"
+
     # E-mail por SMTP (FND-004, ADR-0028). Sem host, nada é enviado: convites saem com
     # `email_sent=false` e o pedido de nova senha responde 202 do mesmo jeito.
     smtp_host: str | None = None
