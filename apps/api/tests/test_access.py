@@ -80,7 +80,8 @@ def test_convite_cria_conta_e_entra_na_empresa(
     bia = _com_caixa(cenario.bia, caixa)
     inv = _ok(bia.post(INV, json={"email": "Nova@Exemplo.com", "role": "equipe"}), 201)
     assert (inv["email"], inv["role"], inv["email_sent"]) == ("nova@exemplo.com", "equipe", True)
-    assert [i["id"] for i in _ok(cenario.caio.get(INV))] == [inv["id"]]
+    assert [i["id"] for i in _ok(bia.get(INV))] == [inv["id"]]
+    _erro(cenario.caio.get(INV), 403, "sem_permissao")  # equipe não vê membros nem convites
     mail = caixa.mails[-1]
     assert mail.to == "nova@exemplo.com" and "Bia Admin convidou você" in mail.text
     assert "http://localhost:3000/convite#token=" in mail.text
@@ -95,7 +96,7 @@ def test_convite_cria_conta_e_entra_na_empresa(
     assert feito == {"tenant_id": cenario.a, "role": "equipe", "account_created": True}
     assert anonimo.cookies.get(COOKIE)
     assert _ok(anonimo.get("/api/v1/me/permissions"))["role"] == "equipe"
-    assert _ok(cenario.caio.get(INV)) == []  # aceito sai da lista
+    assert _ok(bia.get(INV)) == []  # aceito sai da lista
 
     # O link é de uso único.
     _erro(anonimo.post(LOOKUP, json={"token": token}), 400, "convite_invalido")
@@ -135,7 +136,7 @@ def test_reenviar_e_cancelar(cenario: Cenario, caixa: CaixaDeSaida, anonimo: Tes
     # Outra empresa não vê nem cancela.
     assert _ok(cenario.dani.get(INV)) == []
     _erro(cenario.dani.delete(f"{INV}/{segundo['id']}"), 404, "convite_nao_encontrado")
-    assert _ok(bia.delete(f"{INV}/{segundo['id']}")) is None
+    assert _ok(bia.delete(f"{INV}/{segundo['id']}"), 204) is None
     _erro(anonimo.post(LOOKUP, json={"token": t2}), 400, "convite_invalido")
     _erro(bia.delete(f"{INV}/{segundo['id']}"), 404, "convite_nao_encontrado")
     _erro(bia.delete(f"{INV}/{uuid.uuid4()}"), 404, "convite_nao_encontrado")
