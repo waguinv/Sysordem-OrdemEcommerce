@@ -1235,6 +1235,62 @@
         "title": "CategoryOut",
         "type": "object"
       },
+      "CodeLookupOut": {
+        "description": "Resultado da leitura de um código (câmera, leitor ou digitação).",
+        "properties": {
+          "matched": {
+            "description": "Qual código bateu: o de barras do fabricante ou o interno.",
+            "enum": [
+              "barcode",
+              "internal_code"
+            ],
+            "title": "Matched",
+            "type": "string"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "integer"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "un",
+              "par",
+              "cx",
+              "pct",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "l",
+              "ml"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/VariantOut"
+          }
+        },
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "matched",
+          "variant"
+        ],
+        "title": "CodeLookupOut",
+        "type": "object"
+      },
       "ConfirmIn": {
         "properties": {
           "note": {
@@ -5665,6 +5721,14 @@
             "title": "Id",
             "type": "string"
           },
+          "internal_code": {
+            "description": "Código interno da variante (CAT-002): EAN-13 começando com 20 (faixa de uso interno do GS1), gerado pela empresa em sequência. Nunca muda nem é reaproveitado; serve para etiquetar peça sem código de barras próprio.",
+            "examples": [
+              "2000000000015"
+            ],
+            "title": "Internal Code",
+            "type": "string"
+          },
           "options": {
             "description": "Na ordem dos atributos do produto.",
             "items": {
@@ -5696,6 +5760,7 @@
           "id",
           "sku",
           "barcode",
+          "internal_code",
           "options",
           "price",
           "cost",
@@ -7777,6 +7842,82 @@
           }
         },
         "summary": "Renomear categoria",
+        "tags": [
+          "catalogo"
+        ]
+      }
+    },
+    "/api/v1/catalog/codes/{code}": {
+      "get": {
+        "description": "Exige `catalogo.ver`. Para leitor, câmera ou digitação no PDV e na expedição. Procura no código de barras do fabricante e no código interno (CAT-002), que nunca se repetem na empresa. Acha também variantes e produtos inativos: quem chama decide se pode vender. 404 `codigo_nao_encontrado`.",
+        "operationId": "catalogo_achar_por_codigo",
+        "parameters": [
+          {
+            "description": "Só dígitos, 8 a 14.",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "description": "Só dígitos, 8 a 14.",
+              "pattern": "^[0-9]{8,14}$",
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeLookupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Achar a variante pelo código lido (código de barras ou código interno)",
         "tags": [
           "catalogo"
         ]
@@ -11641,7 +11782,7 @@
     },
     "/api/v1/products/{product_id}/variants/{variant_id}": {
       "patch": {
-        "description": "Exige `catalogo.editar`. 404 `variante_nao_encontrada`; 409 `sku_em_uso` ou `codigo_barras_em_uso` (únicos na empresa).",
+        "description": "Exige `catalogo.editar`. 404 `variante_nao_encontrada`; 409 `sku_em_uso` ou `codigo_barras_em_uso` (únicos na empresa; o código de barras também não pode repetir o código interno de outra variante). O código interno não muda por esta rota.",
         "operationId": "catalogo_alterar_variante",
         "parameters": [
           {

@@ -6,7 +6,7 @@ Permissões: `catalogo.ver` para ler, `catalogo.editar` para alterar, `custos.ve
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
@@ -19,6 +19,7 @@ from sysordem_api.catalog.schemas import (
     AttributeValueUpdate,
     CategoryIn,
     CategoryOut,
+    CodeLookupOut,
     GradeSelection,
     ProductCreate,
     ProductOut,
@@ -42,12 +43,16 @@ router = APIRouter(tags=["catalogo"])
 Ver = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_VER))]
 Editar = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_EDITAR))]
 
+# CAT-002 parte 1: a rota de leitura de código responde 501 até a parte 2.
+_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
 _ERRORS = {
     "atributo_nao_encontrado": (404, "Atributo não encontrado."),
     "valor_nao_encontrado": (404, "Valor não encontrado."),
     "categoria_nao_encontrada": (404, "Categoria não encontrada."),
     "produto_nao_encontrado": (404, "Produto não encontrado."),
     "variante_nao_encontrada": (404, "Variante não encontrada."),
+    "codigo_nao_encontrado": (404, "Nenhum item com esse código."),
     "modelo_nao_encontrado": (404, "Modelo de segmento não encontrado."),
     "atributo_ja_existe": (409, "Já existe um atributo com esse nome."),
     "valor_ja_existe": (409, "Esse valor já existe no atributo."),
@@ -421,7 +426,8 @@ async def acrescentar_variantes(
     summary="Alterar SKU, código de barras, preço, custo ou situação de uma variante",
     description=(
         "Exige `catalogo.editar`. 404 `variante_nao_encontrada`; 409 `sku_em_uso` ou "
-        "`codigo_barras_em_uso` (únicos na empresa)."
+        "`codigo_barras_em_uso` (únicos na empresa; o código de barras também não pode repetir "
+        "o código interno de outra variante). O código interno não muda por esta rota."
     ),
 )
 async def alterar_variante(
@@ -439,3 +445,23 @@ async def alterar_variante(
         )
     except service.CatalogError as e:
         raise _erro(e) from None
+
+
+@router.get(
+    "/catalog/codes/{code}",
+    response_model=CodeLookupOut,
+    responses=error_responses(401, 403, 404, 422),
+    summary="Achar a variante pelo código lido (código de barras ou código interno)",
+    description=(
+        "Exige `catalogo.ver`. Para leitor, câmera ou digitação no PDV e na expedição. Procura no "
+        "código de barras do fabricante e no código interno (CAT-002), que nunca se repetem na "
+        "empresa. Acha também variantes e produtos inativos: quem chama decide se pode vender. "
+        "404 `codigo_nao_encontrado`."
+    ),
+)
+async def achar_por_codigo(
+    code: Annotated[str, Path(pattern=r"^[0-9]{8,14}$", description="Só dígitos, 8 a 14.")],
+    ctx: Ver,
+    db: DbDep,
+) -> CodeLookupOut:
+    raise _NAO_IMPLEMENTADO

@@ -69,6 +69,7 @@ def test_dinheiro_sai_como_string_no_json() -> None:
             "id": "00000000-0000-0000-0000-000000000001",
             "sku": "1-P",
             "barcode": None,
+            "internal_code": "2000000000015",
             "options": [],
             "price": Decimal("59.90"),
             "cost": None,
