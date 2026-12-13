@@ -43,9 +43,6 @@ router = APIRouter(tags=["catalogo"])
 Ver = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_VER))]
 Editar = Annotated[TenantContext, Depends(require_permission(Permission.CATALOGO_EDITAR))]
 
-# CAT-002 parte 1: a rota de leitura de código responde 501 até a parte 2.
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
-
 _ERRORS = {
     "atributo_nao_encontrado": (404, "Atributo não encontrado."),
     "valor_nao_encontrado": (404, "Valor não encontrado."),
@@ -464,4 +461,7 @@ async def achar_por_codigo(
     ctx: Ver,
     db: DbDep,
 ) -> CodeLookupOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.find_by_code(db, ctx.tenant_id, code, show_cost=_show_cost(ctx))
+    except service.CatalogError as e:
+        raise _erro(e) from None

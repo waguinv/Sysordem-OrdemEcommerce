@@ -136,3 +136,22 @@ def test_cursor_ida_e_volta_e_lixo() -> None:
     for lixo in ("lixo", "", "W10", "eyJ4IjoxfQ"):
         with pytest.raises(CatalogError, match="cursor_invalido"):
             _decode_cursor(lixo)
+
+
+def test_codigo_interno_e_ean13_com_prefixo_20() -> None:
+    from sysordem_api.catalog import codes
+    from sysordem_api.catalog.schemas import gtin_valido
+
+    assert codes.internal_code(1) == "2000000000015"
+    assert codes.internal_code(codes.MAX_SEQUENCE) == "2099999999998"
+    for n in (1, 7, 42, 123456, codes.MAX_SEQUENCE):
+        code = codes.internal_code(n)
+        assert len(code) == 13 and code.startswith("20")
+        assert gtin_valido(code)  # qualquer leitor de EAN-13 aceita
+        assert codes.is_internal_code(code)
+    assert codes.ean13_check_digit("789100031550") == "7"
+    assert not codes.is_internal_code("2000000000016")  # verificador errado
+    assert not codes.is_internal_code("7891000315507")  # EAN de fabricante
+    for fora in (0, -1, codes.MAX_SEQUENCE + 1):
+        with pytest.raises(ValueError, match="fora da faixa"):
+            codes.internal_code(fora)

@@ -9,6 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -130,6 +131,8 @@ class Variant(Base):
     product_id: Mapped[uuid.UUID] = mapped_column(Uuid)
     sku: Mapped[str] = mapped_column(String(40))
     barcode: Mapped[str | None] = mapped_column(String(14))
+    # CAT-002 (ADR-0026): EAN-13 com prefixo 20, sequência da empresa; o banco impede mudar.
+    internal_code: Mapped[str] = mapped_column(String(13))
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     status: Mapped[str] = mapped_column(String(10))
@@ -157,3 +160,12 @@ class VariantValue(Base):
     variant_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     value_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     tenant_id: Mapped[uuid.UUID] = _tenant_fk()
+
+
+class CatalogCounter(Base):
+    """Último número de código interno usado pela empresa (ADR-0026). Só cresce."""
+
+    __tablename__ = "catalog_counters"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tenants.id"), primary_key=True)
+    last_internal_code: Mapped[int] = mapped_column(BigInteger)

@@ -60,6 +60,7 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Dinheiro** entra e sai como string decimal (`"59.90"`); número JSON é recusado com 422.
 - Permissões: `catalogo.ver` (todos), `catalogo.editar` e `custos.ver` (dono e administrador). Sem `custos.ver`, `cost` vem `null`.
 - Auditados: produto criado/alterado, variantes criadas, variante alterada (preço, custo, SKU, código de barras, situação).
+- **Código interno (CAT-002, ADR-0026):** toda variante nasce com `internal_code`, um EAN-13 com prefixo `20`, que segue a sequência da empresa (`catalog/codes.py`). O contador `catalog_counters` só cresce (trigger), o banco não deixa mudar o código e a geração pula número já usado como código de barras. `GET /catalog/codes/{code}` acha a variante pelo código de barras ou pelo interno (leitor, câmera, digitação).
 
 ## Estoque (INV-001, ADR-0019)
 - Tabelas: `stock_warehouses`, `stock_balances`, `stock_movements`, `stock_movement_items`, `stock_reservations`, `stock_reservation_items` — todas com RLS e FKs compostas `(tenant_id, id)`.

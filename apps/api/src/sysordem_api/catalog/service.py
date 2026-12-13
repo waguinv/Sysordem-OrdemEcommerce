@@ -15,18 +15,21 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import delete, exists, func, or_, select, tuple_
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from sysordem_api.audit import service as audit
 from sysordem_api.audit.service import Actor, AuditAction
+from sysordem_api.catalog import codes
 from sysordem_api.catalog.models import (
     Attribute,
     AttributeValue,
+    CatalogCounter,
     Category,
     Product,
     ProductAttribute,
@@ -38,6 +41,7 @@ from sysordem_api.catalog.schemas import (
     AttributeOut,
     AttributeValueOut,
     CategoryOut,
+    CodeLookupOut,
     ProductAttributeOut,
     ProductOut,
     ProductPage,
@@ -432,23 +436,57 @@ async def _skus_for(
     return skus
 
 
+async def _internal_codes(db: AsyncSession, tenant_id: uuid.UUID, count: int) -> list[str]:
+    """Reserva `count` códigos internos novos (ADR-0026).
+
+    O contador só cresce e a reserva trava a linha da empresa até o fim da transação: dois
+    cadastros ao mesmo tempo nunca pegam o mesmo número. Número que já existe como código de
+    barras na empresa é pulado (e fica gasto), para a leitura nunca achar dois itens.
+    """
+    found: list[str] = []
+    while len(found) < count:
+        need = count - len(found)
+        stmt = (
+            pg_insert(CatalogCounter)
+            .values(tenant_id=tenant_id, last_internal_code=need)
+            .on_conflict_do_update(
+                index_elements=[CatalogCounter.tenant_id],
+                set_={"last_internal_code": CatalogCounter.last_internal_code + need},
+            )
+            .returning(CatalogCounter.last_internal_code)
+        )
+        last = int((await db.execute(stmt)).scalar_one())
+        candidates = [codes.internal_code(n) for n in range(last - need + 1, last + 1)]
+        taken = set(
+            await db.scalars(
+                select(Variant.barcode).where(
+                    Variant.tenant_id == tenant_id, Variant.barcode.in_(candidates)
+                )
+            )
+        )
+        found.extend(c for c in candidates if c not in taken)
+    return found
+
+
 def _insert_variants(
     db: AsyncSession,
     tenant_id: uuid.UUID,
     product_id: uuid.UUID,
     combos: Sequence[Sequence[_GradeValue]],
     skus: Sequence[str],
+    internal_codes: Sequence[str],
     price: Decimal,
     cost: Decimal | None,
 ) -> None:
     now = utcnow()
-    for combo, sku in zip(combos, skus, strict=True):
+    for combo, sku, code in zip(combos, skus, internal_codes, strict=True):
         variant = Variant(
             id=uuid.uuid4(),
             tenant_id=tenant_id,
             product_id=product_id,
             sku=sku,
             barcode=None,
+            internal_code=code,
             price=price,
             cost=cost,
             status="ativo",
@@ -509,7 +547,8 @@ async def create_product(
             )
         )
     skus = await _skus_for(db, tenant_id, code, combos)
-    _insert_variants(db, tenant_id, product.id, combos, skus, price, cost)
+    internal = await _internal_codes(db, tenant_id, len(combos))
+    _insert_variants(db, tenant_id, product.id, combos, skus, internal, price, cost)
     audit.record(
         db,
         tenant_id=tenant_id,
@@ -580,7 +619,7 @@ def _variant_out(
         id=v.id,
         sku=v.sku,
         barcode=v.barcode,
-        internal_code="",  # CAT-002 parte 1: a parte 2 cria a coluna e preenche
+        internal_code=v.internal_code,
         options=[o for _, _, o in sorted(opts, key=lambda t: t[0])],
         price=v.price,
         cost=v.cost if show_cost else None,
@@ -717,7 +756,8 @@ async def add_variants(
         raise CatalogError("grade_grande_demais")
     if combos:
         skus = await _skus_for(db, tenant_id, product.code, combos)
-        _insert_variants(db, tenant_id, product_id, combos, skus, price, cost)
+        internal = await _internal_codes(db, tenant_id, len(combos))
+        _insert_variants(db, tenant_id, product_id, combos, skus, internal, price, cost)
         product.updated_at = utcnow()
         audit.record(
             db,
@@ -756,6 +796,18 @@ async def update_variant(
     )
     if variant is None:
         raise CatalogError("variante_nao_encontrada")
+    new_barcode = changes.get("barcode")
+    if new_barcode is not None and await db.scalar(
+        select(
+            exists().where(
+                Variant.tenant_id == tenant_id,
+                Variant.internal_code == new_barcode,
+                Variant.id != variant_id,
+            )
+        )
+    ):
+        # O código de barras não pode ser o código interno de outra variante (ADR-0026).
+        raise CatalogError("codigo_barras_em_uso")
     diff = _diff(variant, changes)
     if diff:
         variant.updated_at = utcnow()
@@ -844,6 +896,7 @@ async def list_products(
                     or_(
                         match.sku.ilike(pattern, escape="\\"),
                         match.barcode.ilike(pattern, escape="\\"),
+                        match.internal_code.ilike(pattern, escape="\\"),
                     ),
                 ),
             )
@@ -868,3 +921,36 @@ async def list_products(
     ]
     next_cursor = _encode_cursor(page[-1][9], page[-1][0]) if len(rows) > limit else None
     return ProductPage(items=items, next_cursor=next_cursor)
+
+
+# ---------- leitura por código (CAT-002) ----------
+
+
+async def find_by_code(
+    db: AsyncSession, tenant_id: uuid.UUID, code: str, *, show_cost: bool
+) -> CodeLookupOut:
+    """Acha a variante pelo código de barras ou pelo código interno (ADR-0026).
+
+    Os dois nunca se repetem na empresa; se um dia baterem, vale o código de barras.
+    """
+    variant = await db.scalar(
+        select(Variant).where(Variant.tenant_id == tenant_id, Variant.barcode == code)
+    )
+    matched: Literal["barcode", "internal_code"] = "barcode"
+    if variant is None:
+        variant = await db.scalar(
+            select(Variant).where(Variant.tenant_id == tenant_id, Variant.internal_code == code)
+        )
+        matched = "internal_code"
+    if variant is None:
+        raise CatalogError("codigo_nao_encontrado")
+    product = await _product_row(db, tenant_id, variant.product_id)
+    _, options = await _variant_options(db, tenant_id, product.id)
+    return CodeLookupOut(
+        product_id=product.id,
+        product_code=product.code,
+        product_name=product.name,
+        unit=product.unit,  # type: ignore[arg-type]
+        matched=matched,
+        variant=_variant_out(variant, options.get(variant.id, []), show_cost),
+    )
