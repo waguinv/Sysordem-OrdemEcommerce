@@ -107,3 +107,11 @@ def test_so_o_dono_liga_a_conta_de_recebimento() -> None:
     assert not {Permission.PAGAMENTOS_VER, Permission.PAGAMENTOS_CONFIGURAR} & permissions_for(
         "equipe"
     )
+
+
+def test_dono_e_administrador_cuidam_da_marca_e_a_equipe_nao() -> None:
+    """ADR-0025: todos veem a marca publicada (empresa.ver); editar e publicar, não a equipe."""
+    assert Permission.MARCA_EDITAR in permissions_for("dono")
+    assert Permission.MARCA_EDITAR in permissions_for("administrador")
+    assert Permission.MARCA_EDITAR not in permissions_for("equipe")
+    assert Permission.EMPRESA_VER in permissions_for("equipe")

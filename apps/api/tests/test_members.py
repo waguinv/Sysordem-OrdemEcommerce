@@ -51,6 +51,7 @@ def test_permissoes_por_papel(cenario: Cenario) -> None:
             "estoque.ver",
             "fornecedores.editar",
             "fornecedores.ver",
+            "marca.editar",
             "membros.gerenciar",
             "membros.ver",
             "pagamentos.configurar",

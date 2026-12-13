@@ -225,6 +225,63 @@
         "title": "AddressOut",
         "type": "object"
       },
+      "Adjustment": {
+        "description": "Cor trocada automaticamente por falta de contraste (o lojista é avisado).",
+        "properties": {
+          "against": {
+            "description": "Cor de fundo contra a qual o contraste foi medido.",
+            "title": "Against",
+            "type": "string"
+          },
+          "chosen": {
+            "description": "Cor escolhida pelo lojista.",
+            "title": "Chosen",
+            "type": "string"
+          },
+          "minimum": {
+            "description": "Mínimo exigido: 4,5 para texto e links, 3 para foco.",
+            "title": "Minimum",
+            "type": "number"
+          },
+          "ratio_chosen": {
+            "description": "Contraste da cor escolhida (ex.: 1.9 = 1,9:1).",
+            "title": "Ratio Chosen",
+            "type": "number"
+          },
+          "ratio_used": {
+            "description": "Contraste da cor usada.",
+            "title": "Ratio Used",
+            "type": "number"
+          },
+          "token": {
+            "enum": [
+              "primary",
+              "secondary",
+              "link",
+              "focus",
+              "text"
+            ],
+            "title": "Token",
+            "type": "string"
+          },
+          "used": {
+            "description": "Cor usada no lugar, com contraste suficiente.",
+            "title": "Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "chosen",
+          "used",
+          "against",
+          "ratio_chosen",
+          "ratio_used",
+          "minimum"
+        ],
+        "title": "Adjustment",
+        "type": "object"
+      },
       "AnonymizeIn": {
         "properties": {
           "reason": {
@@ -538,6 +595,595 @@
           "next_cursor"
         ],
         "title": "BalancePage",
+        "type": "object"
+      },
+      "BrandAssetOut": {
+        "properties": {
+          "content_type": {
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ],
+            "title": "Content Type",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "logo_light",
+              "logo_dark",
+              "logo_mono",
+              "icon_square"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "suggested_palettes": {
+            "description": "Até 3 combinações tiradas do logo; vazia para o ícone e o logo P&B.",
+            "items": {
+              "$ref": "#/components/schemas/Palette"
+            },
+            "title": "Suggested Palettes",
+            "type": "array"
+          },
+          "url": {
+            "description": "Endereço da imagem na API (exige sessão da empresa).",
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "content_type",
+          "width",
+          "height",
+          "size_bytes",
+          "url",
+          "suggested_palettes",
+          "created_at"
+        ],
+        "title": "BrandAssetOut",
+        "type": "object"
+      },
+      "BrandOut": {
+        "description": "Tela de marca: rascunho em edição (com prévia dos tokens) e a versão no ar.",
+        "properties": {
+          "adjustments": {
+            "description": "Cores do rascunho que serão corrigidas.",
+            "items": {
+              "$ref": "#/components/schemas/Adjustment"
+            },
+            "title": "Adjustments",
+            "type": "array"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/BrandSettings"
+          },
+          "draft_tokens": {
+            "$ref": "#/components/schemas/BrandTokens",
+            "description": "Prévia do rascunho (o que será publicado)."
+          },
+          "has_unpublished_changes": {
+            "title": "Has Unpublished Changes",
+            "type": "boolean"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrandVersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "draft",
+          "draft_tokens",
+          "adjustments",
+          "published",
+          "has_unpublished_changes",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "BrandOut",
+        "type": "object"
+      },
+      "BrandSettings": {
+        "description": "O que o lojista escolhe. Usado no rascunho e guardado em cada versão publicada.",
+        "properties": {
+          "color_background": {
+            "default": "#ffffff",
+            "description": "Fundo das páginas. Branco por padrão.",
+            "examples": [
+              "#1f6feb"
+            ],
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color Background",
+            "type": "string"
+          },
+          "color_primary": {
+            "description": "Cor principal (botões, destaques).",
+            "examples": [
+              "#1f6feb"
+            ],
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color Primary",
+            "type": "string"
+          },
+          "color_secondary": {
+            "description": "Cor de apoio (selos, detalhes).",
+            "examples": [
+              "#1f6feb"
+            ],
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color Secondary",
+            "type": "string"
+          },
+          "display_name": {
+            "description": "Nome que aparece na loja, no app instalado, no recibo e nas mensagens.",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "font_family": {
+            "default": "inter",
+            "description": "Lista fechada de fontes livres, hospedadas por nós.",
+            "enum": [
+              "inter",
+              "roboto",
+              "nunito",
+              "montserrat",
+              "lora"
+            ],
+            "title": "Font Family",
+            "type": "string"
+          },
+          "icon_square_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imagem `icon_square` (quadrada, mín. 512x512: ícone do app e favicon).",
+            "title": "Icon Square Id"
+          },
+          "logo_dark_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imagem `logo_dark` (logo para fundo escuro).",
+            "title": "Logo Dark Id"
+          },
+          "logo_light_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imagem `logo_light` (logo para fundo claro).",
+            "title": "Logo Light Id"
+          },
+          "logo_mono_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imagem `logo_mono` (preto e branco, impressora térmica).",
+            "title": "Logo Mono Id"
+          },
+          "radius": {
+            "default": "suave",
+            "description": "Cantos: reto, suave ou arredondado.",
+            "enum": [
+              "reto",
+              "suave",
+              "arredondado"
+            ],
+            "title": "Radius",
+            "type": "string"
+          },
+          "slogan": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slogan"
+          }
+        },
+        "required": [
+          "display_name",
+          "color_primary",
+          "color_secondary"
+        ],
+        "title": "BrandSettings",
+        "type": "object"
+      },
+      "BrandTokens": {
+        "description": "Tokens prontos para o frontend (CSS custom properties).\n\nAs cores de status (`success`, `warning`, `error`, `sold_out`) são fixas: nunca mudam\ncom a marca, para que \"erro\" não se confunda com a cor da loja.",
+        "properties": {
+          "background": {
+            "title": "Background",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "focus": {
+            "description": "Anel de foco (contraste ≥ 3 no fundo).",
+            "title": "Focus",
+            "type": "string"
+          },
+          "font_family": {
+            "enum": [
+              "inter",
+              "roboto",
+              "nunito",
+              "montserrat",
+              "lora"
+            ],
+            "title": "Font Family",
+            "type": "string"
+          },
+          "icon_square_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Square Url"
+          },
+          "link": {
+            "description": "Links e texto na cor da marca (contraste ≥ 4,5 no fundo).",
+            "title": "Link",
+            "type": "string"
+          },
+          "logo_dark_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Dark Url"
+          },
+          "logo_light_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Light Url"
+          },
+          "logo_mono_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Mono Url"
+          },
+          "on_primary": {
+            "description": "Texto sobre a cor principal (branco ou preto).",
+            "title": "On Primary",
+            "type": "string"
+          },
+          "on_secondary": {
+            "title": "On Secondary",
+            "type": "string"
+          },
+          "primary": {
+            "title": "Primary",
+            "type": "string"
+          },
+          "primary_hover": {
+            "title": "Primary Hover",
+            "type": "string"
+          },
+          "primary_soft": {
+            "description": "Tom bem claro da principal, para fundos de destaque.",
+            "title": "Primary Soft",
+            "type": "string"
+          },
+          "radius": {
+            "enum": [
+              "reto",
+              "suave",
+              "arredondado"
+            ],
+            "title": "Radius",
+            "type": "string"
+          },
+          "radius_px": {
+            "title": "Radius Px",
+            "type": "integer"
+          },
+          "secondary": {
+            "title": "Secondary",
+            "type": "string"
+          },
+          "slogan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slogan"
+          },
+          "sold_out": {
+            "title": "Sold Out",
+            "type": "string"
+          },
+          "success": {
+            "title": "Success",
+            "type": "string"
+          },
+          "surface": {
+            "description": "Fundo de cartões e campos.",
+            "title": "Surface",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "text_muted": {
+            "title": "Text Muted",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Versão publicada; `null` = tema padrão.",
+            "title": "Version"
+          },
+          "warning": {
+            "title": "Warning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "display_name",
+          "slogan",
+          "primary",
+          "on_primary",
+          "primary_hover",
+          "primary_soft",
+          "secondary",
+          "on_secondary",
+          "background",
+          "surface",
+          "text",
+          "text_muted",
+          "link",
+          "focus",
+          "success",
+          "warning",
+          "error",
+          "sold_out",
+          "font_family",
+          "radius",
+          "radius_px",
+          "logo_light_url",
+          "logo_dark_url",
+          "logo_mono_url",
+          "icon_square_url"
+        ],
+        "title": "BrandTokens",
+        "type": "object"
+      },
+      "BrandVersionOut": {
+        "properties": {
+          "adjustments": {
+            "items": {
+              "$ref": "#/components/schemas/Adjustment"
+            },
+            "title": "Adjustments",
+            "type": "array"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "restored_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Versão de origem, quando foi uma restauração.",
+            "title": "Restored From"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BrandSettings"
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/BrandTokens"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "settings",
+          "tokens",
+          "adjustments",
+          "restored_from",
+          "published_at",
+          "published_by"
+        ],
+        "title": "BrandVersionOut",
+        "type": "object"
+      },
+      "BrandVersionSummary": {
+        "properties": {
+          "color_primary": {
+            "title": "Color Primary",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "restored_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restored From"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "display_name",
+          "color_primary",
+          "restored_from",
+          "published_at",
+          "published_by"
+        ],
+        "title": "BrandVersionSummary",
         "type": "object"
       },
       "CancelIn": {
@@ -2920,6 +3566,35 @@
         "title": "OutItemIn",
         "type": "object"
       },
+      "Palette": {
+        "description": "Combinação sugerida a partir das cores do logo (\"pegar cores do meu logo\").",
+        "properties": {
+          "color_background": {
+            "title": "Color Background",
+            "type": "string"
+          },
+          "color_primary": {
+            "title": "Color Primary",
+            "type": "string"
+          },
+          "color_secondary": {
+            "title": "Color Secondary",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "color_primary",
+          "color_secondary",
+          "color_background"
+        ],
+        "title": "Palette",
+        "type": "object"
+      },
       "PaymentAccountOut": {
         "properties": {
           "account_label": {
@@ -3186,7 +3861,8 @@
           "pedidos.desconto",
           "pedidos.abaixo_custo",
           "pagamentos.ver",
-          "pagamentos.configurar"
+          "pagamentos.configurar",
+          "marca.editar"
         ],
         "title": "Permission",
         "type": "string"
@@ -5545,6 +6221,691 @@
         "summary": "Trocar o token da sessão",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/brand": {
+      "get": {
+        "description": "Exige `marca.editar`. Sem rascunho salvo, ele começa com o nome da empresa e as cores padrão. `adjustments` lista as cores que serão corrigidas por falta de contraste.",
+        "operationId": "marca_ver_marca",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Marca: rascunho, prévia e versão publicada",
+        "tags": [
+          "marca"
+        ]
+      }
+    },
+    "/api/v1/brand/assets": {
+      "post": {
+        "description": "Exige `marca.editar`. O corpo é a própria imagem (`Content-Type` image/png, image/jpeg ou image/webp), até 2 MB. SVG não é aceito nesta versão. A imagem é aberta e gravada de novo no servidor (sem metadados, como localização da foto); o tipo vale pelo conteúdo, não pelo cabeçalho. Logos: 64 a 4096 px. Ícone: quadrado, de 512 a 4096 px. Erros: 413 `arquivo_grande`, 415 `formato_nao_aceito`, 422 `imagem_invalida` e `dimensoes_invalidas`, 503 `armazenamento_indisponivel`. Para logos coloridos, sugere até 3 combinações de cores.",
+        "operationId": "marca_enviar_imagem",
+        "parameters": [
+          {
+            "description": "Para qual campo é a imagem.",
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "description": "Para qual campo é a imagem.",
+              "enum": [
+                "logo_light",
+                "logo_dark",
+                "logo_mono",
+                "icon_square"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandAssetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Enviar logo ou ícone",
+        "tags": [
+          "marca"
+        ]
+      }
+    },
+    "/api/v1/brand/assets/{asset_id}": {
+      "get": {
+        "description": "Exige `empresa.ver`. Só imagens da empresa ativa.",
+        "operationId": "marca_baixar_imagem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A imagem."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baixar uma imagem da marca",
+        "tags": [
+          "marca"
+        ]
+      }
+    },
+    "/api/v1/brand/draft": {
+      "put": {
+        "description": "Exige `marca.editar`. Substitui o rascunho inteiro; não muda nada no ar. Cada imagem precisa ser da empresa e do tipo do campo (422 `imagem_invalida_para_campo`).",
+        "operationId": "marca_salvar_rascunho",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Salvar o rascunho da marca",
+        "tags": [
+          "marca"
+        ]
+      }
+    },
+    "/api/v1/brand/publish": {
+      "post": {
+        "description": "Exige `marca.editar`. Cria a próxima versão com os tokens calculados (cores corrigidas por contraste quando preciso) e registra na auditoria. 409 `sem_mudancas` se o rascunho é igual à versão no ar.",
+        "operationId": "marca_publicar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publicar o rascunho",
+        "tags": [
+          "marca"
+        ]
+      }
+    },
+    "/api/v1/brand/tokens": {
+      "get": {
+        "description": "Exige `empresa.ver`. Sem marca publicada, devolve o tema padrão (`version: null`) com o nome da empresa.",
+        "operationId": "marca_tokens",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandTokens"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Tokens da marca publicada",
+        "tags": [
+          "marca"
+        ]
+      }
+    },
+    "/api/v1/brand/versions": {
+      "get": {
+        "description": "Exige `marca.editar`.",
+        "operationId": "marca_versoes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BrandVersionSummary"
+                  },
+                  "title": "Response Marca Versoes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Versões publicadas, da mais nova para a mais antiga",
+        "tags": [
+          "marca"
+        ]
+      }
+    },
+    "/api/v1/brand/versions/{version}/restore": {
+      "post": {
+        "description": "Exige `marca.editar`. Publica uma versão nova com o conteúdo da versão escolhida e troca o rascunho por ele (as versões antigas nunca mudam). 404 `versao_nao_encontrada`; 409 `sem_mudancas` se já é o que está no ar.",
+        "operationId": "marca_restaurar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Voltar para uma versão anterior",
+        "tags": [
+          "marca"
         ]
       }
     },
