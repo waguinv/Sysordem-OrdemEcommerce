@@ -7,7 +7,7 @@ rotas.
 Permissões:
 - `pagamentos.ver` (dono e administrador): provedores e situação da conta de recebimento;
 - `pagamentos.configurar` (só o dono): conectar e desconectar o provedor;
-- `pedidos.confirmar` (todos os papéis): gerar cobrança Pix de um pedido;
+- `pedidos.confirmar` (todos os papéis): gerar cobrança (Pix ou cartão) de um pedido;
 - `pedidos.ver`: ver as cobranças do pedido;
 - `pedidos.cancelar` (dono e administrador): repetir a devolução de um pagamento.
 
@@ -27,6 +27,7 @@ from sysordem_api.errors import AppError, error_responses
 from sysordem_api.payments import service
 from sysordem_api.payments.registry import RuntimeDep
 from sysordem_api.payments.schemas import (
+    CheckoutConfigOut,
     ConnectIn,
     ConnectOut,
     PaymentAccountOut,
@@ -48,6 +49,7 @@ Devolver = Annotated[TenantContext, Depends(require_permission(Permission.PEDIDO
 ProviderPath = Annotated[str, Path(pattern=r"^[a-z0-9_]{2,20}$")]
 
 _CSRF = [Depends(require_csrf_header)]
+_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 
 _ERRORS = {
     "pagamentos_indisponiveis": (409, "Pagamentos online ainda não estão disponíveis."),
@@ -62,6 +64,9 @@ _ERRORS = {
     "pagamento_nao_encontrado": (404, "Pagamento não encontrado."),
     "pedido_nao_cancelado": (409, "Só dá para devolver o pagamento de pedido cancelado."),
     "pagamento_nao_devolvivel": (409, "Este pagamento não pode ser devolvido."),
+    "cartao_indisponivel": (409, "Cartão ainda não está disponível para esta loja."),
+    "pagamento_em_analise": (409, "Há um pagamento com cartão em análise para este pedido."),
+    "muitas_tentativas": (409, "Muitas tentativas recusadas neste pedido. Crie um novo pedido."),
     "pagamento_de_outra_conta": (
         409,
         "Este pagamento é de outra conta de recebimento; devolva pelo site do provedor.",
@@ -182,6 +187,21 @@ async def desconectar(ctx: Configurar, db: DbDep) -> None:
     await service.disconnect(db, ctx.tenant_id, ctx.actor)
 
 
+@router.get(
+    "/payments/checkout-config",
+    response_model=CheckoutConfigOut,
+    responses=error_responses(401, 403),
+    summary="O que a tela precisa para cobrar",
+    description=(
+        "Exige `pedidos.confirmar`. Provedor conectado, formas de pagamento disponíveis agora e a "
+        "chave pública da conta (para o formulário seguro do provedor gerar o token do cartão no "
+        "navegador). Sem conta conectada: `methods` vazio."
+    ),
+)
+async def config_cobranca(ctx: Cobrar, db: DbDep, runtime: RuntimeDep) -> CheckoutConfigOut:
+    raise _NAO_IMPLEMENTADO
+
+
 # ---------- cobranças do pedido ----------
 
 
@@ -191,10 +211,13 @@ async def desconectar(ctx: Configurar, db: DbDep) -> None:
     status_code=201,
     dependencies=_CSRF,
     responses={
-        200: {"model": PaymentOut, "description": "Já havia um Pix pendente: o mesmo."},
-        **error_responses(401, 403, 404, 409, 422, 502),
+        200: {
+            "model": PaymentOut,
+            "description": "Pix pendente ou mesmo token de cartão: a mesma cobrança.",
+        },
+        **error_responses(401, 403, 404, 409, 422, 501, 502),
     },
-    summary="Gerar cobrança Pix do pedido",
+    summary="Gerar cobrança do pedido (Pix ou cartão de crédito)",
     description=(
         "Exige `pedidos.confirmar`. Usa o provedor que a loja conectou. Pedido em "
         "`aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do "
@@ -202,7 +225,14 @@ async def desconectar(ctx: Configurar, db: DbDep) -> None:
         "devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o "
         "provedor avisa o pagamento (webhook conferido). 409 `conta_nao_conectada`, "
         "`conta_expirada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 "
-        "`provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo)."
+        "`provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo).\n\n"
+        "**Cartão** (`method: cartao_credito`, ADR-0029): o navegador gera o token no formulário "
+        "seguro do provedor (chave pública em `GET /payments/checkout-config`); a API recebe só "
+        "token, bandeira e parcelas (1 a 12). Aprovado: o pedido é confirmado na hora (forma "
+        "`cartao_credito`). Recusado: 201 com `status: falhou` e `failure_reason`. Em análise: "
+        "`pendente` até o aviso do provedor. Mesmo token de novo devolve a mesma cobrança (200). "
+        "Um Pix pendente do pedido é cancelado ao cobrar no cartão. 409 `cartao_indisponivel`, "
+        "`pagamento_em_analise` ou `muitas_tentativas` (5 recusas no pedido)."
     ),
 )
 async def gerar_cobranca(
@@ -213,6 +243,8 @@ async def gerar_cobranca(
     runtime: RuntimeDep,
     response: Response,
 ) -> PaymentOut:
+    if body.method == "cartao_credito":
+        raise _NAO_IMPLEMENTADO
     try:
         out, created = await service.create_charge(
             db, runtime, ctx.tenant_id, ctx.actor, order_id, body

@@ -1201,6 +1201,57 @@
         "title": "CancelIn",
         "type": "object"
       },
+      "CardIn": {
+        "properties": {
+          "installments": {
+            "default": 1,
+            "description": "Parcelas escolhidas no formulário (1 a 12).",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Installments",
+            "type": "integer"
+          },
+          "payment_method_id": {
+            "description": "Bandeira informada pelo formulário do provedor, ex.: \"visa\", \"master\".",
+            "pattern": "^[a-z0-9_]{2,30}$",
+            "title": "Payment Method Id",
+            "type": "string"
+          },
+          "token": {
+            "description": "Token de uso único gerado pelo formulário seguro do provedor no navegador. O número do cartão nunca é enviado à API. Não fica gravado.",
+            "maxLength": 100,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "payment_method_id"
+        ],
+        "title": "CardIn",
+        "type": "object"
+      },
+      "CardOut": {
+        "properties": {
+          "brand": {
+            "description": "Bandeira, ex.: \"visa\".",
+            "title": "Brand",
+            "type": "string"
+          },
+          "installments": {
+            "title": "Installments",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "brand",
+          "installments"
+        ],
+        "title": "CardOut",
+        "type": "object"
+      },
       "CategoryIn": {
         "properties": {
           "name": {
@@ -1233,6 +1284,76 @@
           "name"
         ],
         "title": "CategoryOut",
+        "type": "object"
+      },
+      "CheckoutConfigOut": {
+        "properties": {
+          "live_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Mode"
+          },
+          "max_installments": {
+            "description": "Máximo de parcelas aceito pela API.",
+            "title": "Max Installments",
+            "type": "integer"
+          },
+          "methods": {
+            "description": "Formas que dá para cobrar agora. Vazia sem conta conectada (ou expirada). `cartao_credito` só aparece se a conta tem chave pública.",
+            "items": {
+              "enum": [
+                "pix",
+                "cartao_credito"
+              ],
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "description": "Identificador do provedor, como em `GET /payments/providers`.",
+                "examples": [
+                  "mercadopago"
+                ],
+                "pattern": "^[a-z0-9_]{2,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Provedor conectado; `null` se nenhum.",
+            "title": "Provider"
+          },
+          "public_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chave pública da conta conectada, para o formulário seguro do provedor gerar o token do cartão no navegador (Mercado Pago: SDK JS). Não é segredo.",
+            "title": "Public Key"
+          }
+        },
+        "required": [
+          "provider",
+          "methods",
+          "public_key",
+          "max_installments",
+          "live_mode"
+        ],
+        "title": "CheckoutConfigOut",
         "type": "object"
       },
       "CodeLookupOut": {
@@ -4062,11 +4183,38 @@
       },
       "PaymentCreate": {
         "properties": {
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obrigatório com `cartao_credito`; proibido com `pix`."
+          },
           "method": {
-            "const": "pix",
             "default": "pix",
+            "enum": [
+              "pix",
+              "cartao_credito"
+            ],
             "title": "Method",
             "type": "string"
+          },
+          "payer_cpf": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{11}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CPF do pagador, só números (opcional; cartão). Não é gravado.",
+            "title": "Payer Cpf"
           },
           "payer_email": {
             "anyOf": [
@@ -4093,6 +4241,17 @@
             "title": "Amount",
             "type": "string"
           },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só cartão."
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4110,6 +4269,28 @@
             ],
             "title": "Expires At"
           },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "saldo_insuficiente",
+                  "dados_incorretos",
+                  "autorizar_com_banco",
+                  "cartao_bloqueado",
+                  "recusado_por_seguranca",
+                  "pagamento_duplicado",
+                  "muitas_tentativas",
+                  "recusado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cartão recusado (`falhou`): motivo resumido para a tela explicar. Detalhes do provedor não são expostos.",
+            "title": "Failure Reason"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4120,7 +4301,10 @@
             "type": "boolean"
           },
           "method": {
-            "const": "pix",
+            "enum": [
+              "pix",
+              "cartao_credito"
+            ],
             "title": "Method",
             "type": "string"
           },
@@ -4150,7 +4334,7 @@
                 "type": "null"
               }
             ],
-            "description": "Só enquanto `pendente`."
+            "description": "Só Pix, enquanto `pendente`."
           },
           "provider": {
             "description": "Identificador do provedor, como em `GET /payments/providers`.",
@@ -5027,7 +5211,10 @@
           "methods": {
             "description": "Formas de pagamento já suportadas.",
             "items": {
-              "const": "pix",
+              "enum": [
+                "pix",
+                "cartao_credito"
+              ],
               "type": "string"
             },
             "title": "Methods",
@@ -10632,7 +10819,7 @@
         ]
       },
       "post": {
-        "description": "Exige `pedidos.confirmar`. Usa o provedor que a loja conectou. Pedido em `aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do pedido; vence junto com o pedido (`expires_at`). Enquanto houver um Pix pendente, devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento (webhook conferido). 409 `conta_nao_conectada`, `conta_expirada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 `provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo).",
+        "description": "Exige `pedidos.confirmar`. Usa o provedor que a loja conectou. Pedido em `aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do pedido; vence junto com o pedido (`expires_at`). Enquanto houver um Pix pendente, devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento (webhook conferido). 409 `conta_nao_conectada`, `conta_expirada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 `provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo).\n\n**Cartão** (`method: cartao_credito`, ADR-0029): o navegador gera o token no formulário seguro do provedor (chave pública em `GET /payments/checkout-config`); a API recebe só token, bandeira e parcelas (1 a 12). Aprovado: o pedido é confirmado na hora (forma `cartao_credito`). Recusado: 201 com `status: falhou` e `failure_reason`. Em análise: `pendente` até o aviso do provedor. Mesmo token de novo devolve a mesma cobrança (200). Um Pix pendente do pedido é cancelado ao cobrar no cartão. 409 `cartao_indisponivel`, `pagamento_em_analise` ou `muitas_tentativas` (5 recusas no pedido).",
         "operationId": "pagamentos_gerar_cobranca",
         "parameters": [
           {
@@ -10683,7 +10870,7 @@
                 }
               }
             },
-            "description": "Já havia um Pix pendente: o mesmo."
+            "description": "Pix pendente ou mesmo token de cartão: a mesma cobrança."
           },
           "201": {
             "content": {
@@ -10745,6 +10932,16 @@
             },
             "description": "Unprocessable Content"
           },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          },
           "502": {
             "content": {
               "application/json": {
@@ -10756,7 +10953,7 @@
             "description": "Bad Gateway"
           }
         },
-        "summary": "Gerar cobrança Pix do pedido",
+        "summary": "Gerar cobrança do pedido (Pix ou cartão de crédito)",
         "tags": [
           "pagamentos"
         ]
@@ -11302,6 +11499,48 @@
           }
         },
         "summary": "Conectar o provedor escolhido (1 clique)",
+        "tags": [
+          "pagamentos"
+        ]
+      }
+    },
+    "/api/v1/payments/checkout-config": {
+      "get": {
+        "description": "Exige `pedidos.confirmar`. Provedor conectado, formas de pagamento disponíveis agora e a chave pública da conta (para o formulário seguro do provedor gerar o token do cartão no navegador). Sem conta conectada: `methods` vazio.",
+        "operationId": "pagamentos_config_cobranca",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "O que a tela precisa para cobrar",
         "tags": [
           "pagamentos"
         ]
