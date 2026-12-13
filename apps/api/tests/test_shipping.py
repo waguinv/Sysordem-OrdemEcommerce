@@ -203,7 +203,7 @@ def test_conectar_conta_e_isolamento(
             conn.execute(
                 text(
                     "SELECT action FROM audit_log WHERE action LIKE 'frete.%' AND tenant_id = :t "
-                    "ORDER BY created_at"
+                    "ORDER BY occurred_at"
                 ),
                 {"t": cenario.a},
             )
