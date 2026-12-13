@@ -31,6 +31,7 @@ from sysordem_api.catalog.listing import (
 )
 from sysordem_api.catalog.models import Product, Variant
 from sysordem_api.db import utcnow
+from sysordem_api.fulfillment import hooks as fulfillment
 from sysordem_api.orders import states
 from sysordem_api.orders.models import Order, OrderEvent, OrderItem, OrderSettings
 from sysordem_api.orders.schemas import (
@@ -911,6 +912,7 @@ async def confirm_locked(
     order.payment_note = note
     _event(db, order, states.CONFIRM[order.status], actor.user_id)
     _audit(db, order, actor, AuditAction.PEDIDO_CONFIRMADO, {"forma_pagamento": payment_method})
+    await fulfillment.order_confirmed(db, order)  # tarefa de separação (ADR-0030)
 
 
 async def cancel_unpaid_by_system(
@@ -938,13 +940,25 @@ async def advance_order(
 ) -> OrderOut:
     order = await lock_fresh(db, tenant_id, order_id)
     if order.status != body.to:
-        if not states.can_advance(order.status, body.to, order.delivery_method):
-            raise OrderError("transicao_invalida", {"status": order.status})
-        before = order.status
-        _event(db, order, body.to, actor.user_id)
-        _audit(db, order, actor, AuditAction.PEDIDO_AVANCADO, {"de": before, "para": body.to})
+        if body.to in ("em_separacao", "embalado") and await fulfillment.has_open_task(
+            db, tenant_id, order_id
+        ):
+            raise OrderError("use_a_expedicao")
+        await advance_locked(db, order, body.to, actor)
         await db.commit()
     return await _out(db, order, show_document)
+
+
+async def advance_locked(db: AsyncSession, order: Order, to: str, actor: Actor) -> None:
+    """Avança o pedido já travado (rota manual e expedição). Sem commit. Entregue direto
+    (retirada no balcão) cancela a tarefa de separação aberta."""
+    if not states.can_advance(order.status, to, order.delivery_method):
+        raise OrderError("transicao_invalida", {"status": order.status})
+    before = order.status
+    _event(db, order, to, actor.user_id)
+    _audit(db, order, actor, AuditAction.PEDIDO_AVANCADO, {"de": before, "para": to})
+    if to == "entregue":
+        await fulfillment.close_without_packing(db, order.tenant_id, order.id)
 
 
 async def cancel_order(
@@ -958,18 +972,25 @@ async def cancel_order(
 ) -> OrderOut:
     order = await lock_fresh(db, tenant_id, order_id)
     if order.status != "cancelado":
-        if not states.can_cancel(order.status):
-            raise OrderError("transicao_invalida", {"status": order.status})
-        before = order.status
-        if order.reservation_id is not None:
-            if before in states.CANCEL_BEFORE_SALE:
-                await stock.release(db, tenant_id, order.reservation_id)
-            else:
-                await stock.reverse_sale(
-                    db, tenant_id, order.reservation_id, reason=body.reason, actor=actor
-                )
-        _event(db, order, "cancelado", actor.user_id, body.reason)
-        _audit(db, order, actor, AuditAction.PEDIDO_CANCELADO, {"de": before}, body.reason)
-        await payments.order_cancelled(db, tenant_id, order.id, expired=False, actor=actor)
+        await cancel_locked(db, order, actor, body.reason)
         await db.commit()
     return await _out(db, order, show_document)
+
+
+async def cancel_locked(db: AsyncSession, order: Order, actor: Actor, reason: str) -> None:
+    """Cancela o pedido já travado (rota e decisão de falta na expedição). Sem commit."""
+    if not states.can_cancel(order.status):
+        raise OrderError("transicao_invalida", {"status": order.status})
+    before = order.status
+    tenant_id = order.tenant_id
+    if order.reservation_id is not None:
+        if before in states.CANCEL_BEFORE_SALE:
+            await stock.release(db, tenant_id, order.reservation_id)
+        else:
+            await stock.reverse_sale(
+                db, tenant_id, order.reservation_id, reason=reason, actor=actor
+            )
+    _event(db, order, "cancelado", actor.user_id, reason)
+    _audit(db, order, actor, AuditAction.PEDIDO_CANCELADO, {"de": before}, reason)
+    await payments.order_cancelled(db, tenant_id, order.id, expired=False, actor=actor)
+    await fulfillment.close_without_packing(db, tenant_id, order.id)

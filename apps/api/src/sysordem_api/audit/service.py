@@ -55,6 +55,12 @@ class AuditAction(StrEnum):
     MEMBRO_CONVIDADO = "membro.convidado"
     CONVITE_CANCELADO = "membro.convite_cancelado"
     MEMBRO_ENTROU = "membro.entrou_por_convite"
+    EXPEDICAO_CONFIG_ALTERADA = "expedicao.configuracao_alterada"
+    EXPEDICAO_ASSUMIDA = "expedicao.tarefa_assumida"
+    EXPEDICAO_FALTA = "expedicao.falta_registrada"
+    EXPEDICAO_FALTA_DECIDIDA = "expedicao.falta_decidida"
+    EXPEDICAO_DEVOLVIDA = "expedicao.devolvida_a_separacao"
+    EXPEDICAO_EMBALADA = "expedicao.embalada"
 
 
 @dataclass(frozen=True)

@@ -61,6 +61,20 @@ def _acao(c: TestClient, pedido: dict[str, Any], acao: str, **body: Any) -> http
     return c.post(f"{PED}/{pedido['id']}/{acao}", json=body or None)
 
 
+def _sem_tarefa(engine: Engine, pedido: dict[str, Any]) -> None:
+    """Simula pedido confirmado antes da expedição existir (sem tarefa, ADR-0030): só esses
+    avançam à mão para `em_separacao` e `embalado`."""
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "DELETE FROM fulfillment_items WHERE task_id IN "
+                "(SELECT id FROM fulfillment_tasks WHERE order_id = :o)"
+            ),
+            {"o": pedido["id"]},
+        )
+        conn.execute(text("DELETE FROM fulfillment_tasks WHERE order_id = :o"), {"o": pedido["id"]})
+
+
 def _saldo(c: TestClient, sku: str) -> tuple[Decimal, Decimal]:
     page = _ok(c.get(f"{S}/balances", params={"limit": 100}))
     item = next(i for i in page["items"] if i["sku"] == sku)
@@ -346,6 +360,9 @@ def test_confirmar_baixa_o_estoque_e_expedicao_so_avanca(
     _ok(_acao(caio, p, "confirm", payment_method="pix"))
     assert _saldo(caio, "1-P") == (Decimal("8"), Decimal("0"))
     _erro(_acao(caio, p, "status", to="entregue"), 409, "transicao_invalida")  # entrega
+    # Com tarefa de expedição, separar e embalar é pela expedição (ADR-0030).
+    _erro(_acao(caio, p, "status", to="em_separacao"), 409, "use_a_expedicao")
+    _sem_tarefa(sync_engine, p)
     for estado in ("em_separacao", "embalado", "despachado", "entregue"):
         assert _ok(_acao(caio, p, "status", to=estado))["status"] == estado
     _erro(_acao(caio, p, "status", to="despachado"), 409, "transicao_invalida")
@@ -382,7 +399,9 @@ def test_cancelar_libera_ou_estorna(
 
     pago = _pedido(caio, (loja["1-P"], "2"), close=True)
     _ok(_acao(caio, pago, "confirm", payment_method="cartao_credito"))
-    _ok(_acao(caio, pago, "status", to="em_separacao"))
+    tarefa = _ok(caio.get(f"{PED}/{pago['id']}/fulfillment"))
+    _ok(caio.post(f"/api/v1/fulfillment/tasks/{tarefa['id']}/start-picking", json={}))
+    assert _ok(caio.get(f"{PED}/{pago['id']}"))["status"] == "em_separacao"
     assert _saldo(bia, "1-P") == (Decimal("8"), Decimal("0"))
     _ok(_acao(bia, pago, "cancel", reason="Peça com defeito"))
     assert _saldo(bia, "1-P") == (Decimal("10"), Decimal("0"))  # estorno da venda
@@ -401,6 +420,7 @@ def test_cancelar_libera_ou_estorna(
 
     despachado = _pedido(caio, (loja["1-M"], "1"), close=True)
     _ok(_acao(caio, despachado, "confirm", payment_method="pix"))
+    _sem_tarefa(sync_engine, despachado)
     for estado in ("em_separacao", "embalado", "despachado"):
         _ok(_acao(caio, despachado, "status", to=estado))
     _erro(_acao(bia, despachado, "cancel", reason="Tarde demais"), 409, "transicao_invalida")

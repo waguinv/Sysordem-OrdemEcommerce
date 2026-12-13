@@ -72,6 +72,7 @@ _ERRORS = {
     "desconto_maior_que_subtotal": (409, "O desconto é maior que o valor dos produtos."),
     "pedido_fechado": (409, "Pedido já fechado: cancele e faça outro."),
     "transicao_invalida": (409, "Esta ação não vale para o estado atual do pedido."),
+    "use_a_expedicao": (409, "Este pedido tem tarefa de expedição: avance pela expedição."),
     "pedido_vencido": (409, "O prazo de pagamento venceu e o pedido foi cancelado."),
     "chave_idempotencia_reutilizada": (409, "Esta chave já foi usada em outro pedido."),
     "quantidade_fracionada": (422, "Este produto só é vendido em quantidade inteira."),
@@ -297,8 +298,9 @@ async def confirmar_pedido(order_id: UUID, body: ConfirmIn, ctx: Confirmar, db: 
     description=(
         "Exige `pedidos.expedir`. Só para a frente: `confirmado → em_separacao → embalado → "
         "despachado → entregue`; retirada pode ir de `confirmado` ou `embalado` direto para "
-        "`entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`. As "
-        "tarefas de separação e conferência (FUL-001) vão usar esta mesma regra."
+        "`entregue`. Pedir o estado atual devolve o pedido. 409 `transicao_invalida`; 409 "
+        "`use_a_expedicao` para `em_separacao`/`embalado` com tarefa de expedição aberta "
+        "(ADR-0030); entregue direto cancela a tarefa aberta."
     ),
 )
 async def avancar_pedido(order_id: UUID, body: StatusIn, ctx: Expedir, db: DbDep) -> OrderOut:

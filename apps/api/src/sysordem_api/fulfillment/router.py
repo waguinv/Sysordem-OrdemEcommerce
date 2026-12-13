@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Query
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.fulfillment import service
 from sysordem_api.fulfillment.schemas import (
     ConfirmItemIn,
     DecisionIn,
@@ -29,6 +30,8 @@ from sysordem_api.fulfillment.schemas import (
     TaskOut,
     TaskSummary,
 )
+from sysordem_api.payments import service as payments
+from sysordem_api.payments.registry import RuntimeDep
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -39,7 +42,24 @@ Gestor = Annotated[TenantContext, Depends(require_permission(Permission.PEDIDOS_
 EditarEmpresa = Annotated[TenantContext, Depends(require_permission(Permission.EMPRESA_EDITAR))]
 
 _CSRF = [Depends(require_csrf_header)]
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+_ERRORS: dict[str, tuple[int, str]] = {
+    "tarefa_nao_encontrada": (404, "Tarefa de expedição não encontrada."),
+    "item_nao_encontrado": (404, "Item não encontrado nesta tarefa."),
+    "transicao_invalida": (409, "Esta ação não vale para o estado atual da tarefa."),
+    "tarefa_com_outra_pessoa": (409, "Outra pessoa está com esta tarefa."),
+    "item_errado": (409, "Este código não é de um item desta tarefa."),
+    "quantidade_excedida": (409, "Quantidade acima do que falta neste item."),
+    "leitura_obrigatoria": (409, "Leia o código do item: a leitura é obrigatória nesta loja."),
+    "separacao_incompleta": (409, "Separe ou registre a falta de todos os itens antes."),
+    "conferencia_incompleta": (409, "Confira todos os itens antes de fechar os volumes."),
+}
+
+
+def _erro(e: service.FulfillmentError) -> AppError:
+    status_code, message = _ERRORS.get(e.code, (409, "Não foi possível concluir."))
+    return AppError(status_code, e.code, message, e.details)
+
+
 _T = "/fulfillment/tasks/{task_id}"
 _ACAO = error_responses(401, 403, 404, 409, 422)
 
@@ -52,7 +72,7 @@ _ACAO = error_responses(401, 403, 404, 409, 422)
     description="Exige `pedidos.expedir`. Sem configuração: leitura obrigatória.",
 )
 async def ver_configuracao(ctx: Expedir, db: DbDep) -> FulfillmentSettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.get_settings(db, ctx.tenant_id)
 
 
 @router.patch(
@@ -66,7 +86,7 @@ async def ver_configuracao(ctx: Expedir, db: DbDep) -> FulfillmentSettingsOut:
 async def alterar_configuracao(
     body: FulfillmentSettingsUpdate, ctx: EditarEmpresa, db: DbDep
 ) -> FulfillmentSettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.update_settings(db, ctx.tenant_id, ctx.actor, body)
 
 
 @router.get(
@@ -83,7 +103,7 @@ async def alterar_configuracao(
 async def fila(
     ctx: Expedir, db: DbDep, stage: Annotated[Stage | None, Query()] = None
 ) -> list[TaskSummary]:
-    raise _NAO_IMPLEMENTADO
+    return await service.queue(db, ctx.tenant_id, stage)
 
 
 @router.get(
@@ -94,7 +114,10 @@ async def fila(
     description="Exige `pedidos.expedir`. 404 `tarefa_nao_encontrada` (ou de outra empresa).",
 )
 async def ver_tarefa(task_id: UUID, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_task(db, ctx.tenant_id, task_id)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -108,7 +131,10 @@ async def ver_tarefa(task_id: UUID, ctx: Expedir, db: DbDep) -> TaskOut:
     ),
 )
 async def tarefa_do_pedido(order_id: UUID, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.task_for_order(db, ctx.tenant_id, order_id)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -125,7 +151,10 @@ async def tarefa_do_pedido(order_id: UUID, ctx: Expedir, db: DbDep) -> TaskOut:
     ),
 )
 async def comecar_separacao(task_id: UUID, body: StartIn, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.start_picking(db, ctx.tenant_id, ctx.actor, task_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -143,7 +172,10 @@ async def comecar_separacao(task_id: UUID, body: StartIn, ctx: Expedir, db: DbDe
     ),
 )
 async def ler(task_id: UUID, body: ScanIn, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.scan(db, ctx.tenant_id, ctx.actor, task_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -160,7 +192,10 @@ async def ler(task_id: UUID, body: ScanIn, ctx: Expedir, db: DbDep) -> TaskOut:
 async def confirmar_item(
     task_id: UUID, item_id: UUID, body: ConfirmItemIn, ctx: Expedir, db: DbDep
 ) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.confirm_item(db, ctx.tenant_id, ctx.actor, task_id, item_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -177,7 +212,10 @@ async def confirmar_item(
     ),
 )
 async def registrar_falta(task_id: UUID, body: ShortageIn, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.add_shortage(db, ctx.tenant_id, ctx.actor, task_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -193,7 +231,10 @@ async def registrar_falta(task_id: UUID, body: ShortageIn, ctx: Expedir, db: DbD
     ),
 )
 async def terminar_separacao(task_id: UUID, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.finish_picking(db, ctx.tenant_id, ctx.actor, task_id)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -210,8 +251,16 @@ async def terminar_separacao(task_id: UUID, ctx: Expedir, db: DbDep) -> TaskOut:
         "transação. Tudo na auditoria."
     ),
 )
-async def decidir_falta(task_id: UUID, body: DecisionIn, ctx: Gestor, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+async def decidir_falta(
+    task_id: UUID, body: DecisionIn, ctx: Gestor, db: DbDep, runtime: RuntimeDep
+) -> TaskOut:
+    try:
+        out = await service.decide(db, ctx.tenant_id, ctx.actor, task_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
+    if body.decision == "cancelar_pedido":  # pedido pago online: pede a devolução já
+        await payments.push_refunds(db, runtime, ctx.tenant_id, out.order_id, ctx.actor)
+    return out
 
 
 @router.post(
@@ -226,7 +275,10 @@ async def decidir_falta(task_id: UUID, body: DecisionIn, ctx: Gestor, db: DbDep)
     ),
 )
 async def comecar_conferencia(task_id: UUID, body: StartIn, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.start_checking(db, ctx.tenant_id, ctx.actor, task_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -241,7 +293,10 @@ async def comecar_conferencia(task_id: UUID, body: StartIn, ctx: Expedir, db: Db
     ),
 )
 async def devolver_a_separacao(task_id: UUID, body: ReturnIn, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.return_to_picking(db, ctx.tenant_id, ctx.actor, task_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -257,4 +312,7 @@ async def devolver_a_separacao(task_id: UUID, body: ReturnIn, ctx: Expedir, db: 
     ),
 )
 async def fechar_volumes(task_id: UUID, body: PackIn, ctx: Expedir, db: DbDep) -> TaskOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.pack(db, ctx.tenant_id, ctx.actor, task_id, body)
+    except service.FulfillmentError as e:
+        raise _erro(e) from None
