@@ -199,12 +199,15 @@ def test_migracao_desce_sobe_e_preenche_variantes_existentes(
 
     camiseta = _camiseta(cenario.bia)  # 3 variantes
     bone_b = _produto(cenario.dani, "Boné B")
-    url = f"{P}/{camiseta['id']}/variants/{camiseta['variants'][0]['id']}"
-    _ok(cenario.bia.patch(url, json={"barcode": internal_code(2)}))  # vai ser pulado
-
     cfg = alembic_config(OWNER_URL)
     command.downgrade(cfg, "0011")
     try:
+        # Antes da 0012 nada impedia um código de barras na faixa 20: a migração pula esse número.
+        with sync_engine.begin() as conn:
+            conn.execute(
+                text("UPDATE product_variants SET barcode = :c WHERE id = :v"),
+                {"c": internal_code(2), "v": camiseta["variants"][0]["id"]},
+            )
         with sync_engine.connect() as conn:
             colunas = conn.execute(
                 text(
