@@ -1,7 +1,8 @@
-"""Formatos da expedição (FUL-001 parte A, ADR-0030).
+"""Formatos da expedição (FUL-001, ADR-0030 e ADR-0031).
 
 Uma tarefa por pedido confirmado. Separar e conferir por leitura do código (EAN, código interno
 ou SKU); faltas esperam a decisão do gestor; volumes fechados levam o pedido para `embalado`.
+Depois: romaneio (entrega) ou código de retirada (balcão).
 """
 
 from datetime import datetime
@@ -14,9 +15,17 @@ from pydantic import BaseModel, Field
 from sysordem_api.stock.schemas import Quantity, QuantityOut
 
 TaskStatus = Literal[
-    "a_separar", "separando", "com_falta", "a_conferir", "conferindo", "embalado", "cancelado"
+    "a_separar",
+    "separando",
+    "com_falta",
+    "a_conferir",
+    "conferindo",
+    "embalado",
+    "despachado",
+    "retirado",
+    "cancelado",
 ]
-Stage = Literal["separar", "conferir", "decidir"]
+Stage = Literal["separar", "conferir", "decidir", "despachar"]
 ShortageReason = Literal["sem_saldo", "avariado", "nao_encontrado"]
 Decision = Literal["aguardar_reposicao", "cancelar_pedido"]
 Reason = Annotated[str, Field(min_length=3, max_length=200)]
@@ -90,6 +99,9 @@ class ShortageOut(BaseModel):
 
 
 class PackageOut(BaseModel):
+    code: str = Field(
+        description="Etiqueta do volume: `<número do pedido>-<volume>`, ex.: `1042-2`."
+    )
     number: int = Field(description="Volume 1, 2... de `total`.")
     total: int
     weight_grams: int | None
@@ -105,6 +117,15 @@ class TaskOut(TaskSummary):
     wrong_scans: int = Field(description="Leituras de código que não era da tarefa.")
     picked_at: datetime | None
     packed_at: datetime | None
+    pickup_code: str | None = Field(
+        description=(
+            "Retirada embalada: código de 6 dígitos para o cliente apresentar no balcão. Some "
+            "depois de usado ou se o pedido for cancelado."
+        )
+    )
+    manifest_id: UUID | None = Field(description="Romaneio ativo em que o pedido está.")
+    finished_at: datetime | None = Field(description="Quando saiu no romaneio ou foi retirado.")
+    finished_by: UUID | None
 
 
 # ---------- ações ----------
@@ -153,3 +174,67 @@ class PackageIn(BaseModel):
 
 class PackIn(BaseModel):
     packages: list[PackageIn] = Field(min_length=1, max_length=20)
+
+
+# ---------- romaneio (ADR-0031 §2) ----------
+
+ManifestStatus = Literal["aberto", "despachado", "cancelado"]
+
+
+class ManifestCreate(BaseModel):
+    carrier: Annotated[str, Field(min_length=2, max_length=60)] = Field(
+        description='Transportadora ou entregador, ex.: "Motoboy João".'
+    )
+    note: Annotated[str, Field(max_length=200)] | None = None
+
+
+class ManifestOrderOut(BaseModel):
+    order_id: UUID
+    order_number: int
+    customer_name: str | None
+    packages_total: int
+    packages_scanned: list[int] = Field(description="Números dos volumes já lidos.")
+    complete: bool = Field(description="Todos os volumes do pedido foram lidos.")
+
+
+class ManifestSummary(BaseModel):
+    id: UUID
+    carrier: str
+    status: ManifestStatus
+    orders_count: int
+    packages_count: int
+    created_at: datetime
+    dispatched_at: datetime | None
+
+
+class ManifestOut(ManifestSummary):
+    note: str | None
+    created_by: UUID | None
+    orders: list[ManifestOrderOut]
+    dispatched_by: UUID | None
+    received_by: str | None = Field(description="Quem recebeu os volumes (informado na saída).")
+    cancelled_at: datetime | None
+    cancel_reason: str | None
+
+
+class ManifestScanIn(BaseModel):
+    code: Annotated[str, Field(min_length=3, max_length=20)] = Field(
+        description="Código do volume lido na etiqueta, ex.: `1042-2`."
+    )
+
+
+class DispatchIn(BaseModel):
+    received_by: Annotated[str, Field(min_length=2, max_length=80)] | None = None
+
+
+class CancelManifestIn(BaseModel):
+    reason: Reason
+
+
+# ---------- retirada (ADR-0031 §3) ----------
+
+
+class PickupIn(BaseModel):
+    code: Annotated[str, Field(pattern=r"^\s*\d{6}\s*$")] = Field(
+        description="Código de retirada de 6 dígitos apresentado pelo cliente."
+    )
