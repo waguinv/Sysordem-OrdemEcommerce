@@ -42,12 +42,11 @@ ainda não escolhido.
   `Ordem+ <nao-responda@sysordemsistemas.com.br>` verificado; chave SMTP gerada e guardada pelo responsável.
   Servidor `smtp-relay.brevo.com`, porta 587 (STARTTLS). Ao subir o servidor: travar a chave pelo IP dele
   (Brevo → SMTP e API → bloqueio de IPs não autorizados).
-- **Rastreamento de cliques [verificar no primeiro envio real]:** o Brevo não deixa desligar o rastreamento de
-  cliques do transacional no plano gratuito (só a pedido, no Enterprise). Os e-mails do Ordem+ saem em texto simples,
-  sem HTML, o que em geral evita a troca de links; se o primeiro envio mostrar o link trocado por um do Brevo, o
-  token passaria pelo redirecionador dele. Mitigações já existentes: token de uso único, curto (1 h na senha,
-  7 dias no convite) e invalidado ao reenviar. Se o link vier trocado, pedir ao suporte do Brevo o desligamento ou
-  rever o provedor.
+- **Rastreamento de cliques (verificado em 13/12/2026):** o Brevo não deixa desligar o rastreamento de cliques do
+  transacional no plano gratuito (só a pedido, no Enterprise). Envio real de teste pelo `mailer.py`, do computador do
+  responsável, com o remetente acima: chegou na **caixa de entrada** (Gmail) e o link em texto simples veio **sem
+  troca** (o token não passa pelo Brevo). Manter os e-mails com token em texto simples; se um dia houver versão HTML,
+  conferir de novo antes de publicar.
 - **Alternativas consideradas:** Resend (grátis 3 mil/mês, até 100 por dia; pago a partir de US$ 20/mês) e Amazon
   SES (mais barato em volume, configuração mais trabalhosa; condições do nível gratuito divergem entre as fontes).
 
