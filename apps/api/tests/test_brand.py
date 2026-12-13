@@ -132,7 +132,7 @@ def test_fluxo_completo_rascunho_imagem_publicar_restaurar(
         auditoria = conn.execute(
             text(
                 "SELECT changes->>'version', changes->>'restored_from' FROM audit_log"
-                " WHERE action = 'marca.publicada' ORDER BY created_at"
+                " WHERE action = 'marca.publicada' ORDER BY (changes->>'version')::int"
             )
         ).all()
     assert [tuple(r) for r in auditoria] == [("1", None), ("2", None), ("3", "1")]
