@@ -42,7 +42,9 @@ _LOGIN_RESPONSES = error_responses(401, 403, 422, 503) | {
 }
 
 
-def _set_cookie(response: Response, settings: Settings, issued: service.IssuedSession) -> None:
+def set_session_cookie(
+    response: Response, settings: Settings, issued: service.IssuedSession
+) -> None:
     remaining = issued.session.absolute_expires_at - issued.session.created_at
     response.set_cookie(
         key=settings.cookie_name,
@@ -130,7 +132,7 @@ async def login(
     except RedisError:
         log.warning("não foi possível zerar o contador de tentativas (Redis)")
     issued = await service.issue_session(db, user, settings)
-    _set_cookie(response, settings, issued)
+    set_session_cookie(response, settings, issued)
     return _session_out(issued)
 
 
@@ -148,7 +150,7 @@ async def refresh(
     issued = await service.rotate(db, current.session, current.user, settings)
     if issued is None:  # outra aba já trocou este token
         raise NAO_AUTENTICADO
-    _set_cookie(response, settings, issued)
+    set_session_cookie(response, settings, issued)
     return _session_out(issued)
 
 

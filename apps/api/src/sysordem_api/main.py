@@ -10,7 +10,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy import text
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from sysordem_api import errors, health, storage
+from sysordem_api import errors, health, mailer, storage
 from sysordem_api.access.router import router as access_router
 from sysordem_api.auth.router import router as auth_router
 from sysordem_api.brand.router import router as brand_router
@@ -76,6 +76,7 @@ def create_app(
         app.state.redis = cache
         app.state.payments = payments_registry.build(cfg)
         app.state.storage = storage.build(cfg)
+        app.state.mailer = mailer.build(cfg)
         app.state.checks = {"postgres": check_db, "redis": check_redis, "rls": check_rls}
         app.state.ready_timeout_s = cfg.ready_timeout_s
         try:

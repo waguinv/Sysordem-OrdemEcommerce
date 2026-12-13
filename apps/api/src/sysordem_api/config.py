@@ -56,6 +56,21 @@ class Settings(BaseSettings):
     # Tela do painel para onde o navegador volta depois de autorizar no Mercado Pago.
     payments_return_url: str = "http://localhost:3000/configuracoes/pagamentos"
 
+    # E-mail por SMTP (FND-004, ADR-0028). Sem host, nada é enviado: convites saem com
+    # `email_sent=false` e o pedido de nova senha responde 202 do mesmo jeito.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_timeout_s: float = Field(default=10.0, gt=0, le=60)
+    email_from: str = "Ordem+ <nao-responda@localhost>"
+    # Endereço do app web usado nos links dos e-mails (convite e nova senha).
+    app_base_url: str = "http://localhost:3000"
+    # Limite de pedidos de convite/senha sem login, por IP e por e-mail, na janela do login.
+    access_max_per_ip: int = 30
+    access_max_per_email: int = 5
+
     @model_validator(mode="after")
     def _cookie_coerente(self) -> Self:
         if self.cookie_name.startswith("__Host-") and not self.cookie_secure:

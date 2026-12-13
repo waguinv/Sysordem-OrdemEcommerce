@@ -52,6 +52,9 @@ class AuditAction(StrEnum):
     PAGAMENTO_ATUALIZADO = "pagamento.atualizado"
     MARCA_PUBLICADA = "marca.publicada"
     MENSAGENS_CONFIG_ALTERADA = "mensagens.configuracao_alterada"
+    MEMBRO_CONVIDADO = "membro.convidado"
+    CONVITE_CANCELADO = "membro.convite_cancelado"
+    MEMBRO_ENTROU = "membro.entrou_por_convite"
 
 
 @dataclass(frozen=True)
