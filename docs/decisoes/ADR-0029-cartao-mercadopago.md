@@ -11,8 +11,11 @@ tabelas, sem que o número do cartão passe pelo servidor da SysOrdem.
 
 Documentação consultada (Mercado Pago Developers, API de Orders, 13/12/2026):
 - `POST /v1/orders` com `payment_method {id: <bandeira>, type: "credit_card", token, installments}`;
-- order aprovada: `status = processed`, `status_detail = accredited`; recusada: `status = failed`, com o motivo em
-  `status_detail`; em análise: `processing`; desafio 3DS: `action_required` / `pending_challenge`;
+- order aprovada: `status = processed`, `status_detail = accredited`; recusada: HTTP **402** com a order no corpo
+  (`status = failed`, motivo em `status_detail`: `insufficient_amount`, `bad_filled_card_data`, `invalid_card_token`,
+  `high_risk`, `rejected_by_issuer`, `required_call_for_authorize`, `card_disabled`, `max_attempts_exceeded`,
+  `amount_limit_exceeded`, `invalid_installments`, `processing_error`); em análise: `processing`; desafio 3DS:
+  `action_required` / `pending_challenge`;
 - 3DS desligado por padrão (`transaction_security.validation = never`);
 - as parcelas e a bandeira vêm do SDK JS do Mercado Pago no navegador (`getInstallments`, `getPaymentMethods`), com a
   **chave pública do vendedor**;
@@ -45,8 +48,9 @@ Documentação consultada (Mercado Pago Developers, API de Orders, 13/12/2026):
   - **recusado:** a cobrança fica gravada como `falhou`, com um **motivo resumido** (`failure_reason`) para a tela
     explicar sem expor o detalhe do provedor: `saldo_insuficiente`, `dados_incorretos`, `autorizar_com_banco`,
     `cartao_bloqueado`, `recusado_por_seguranca`, `pagamento_duplicado`, `muitas_tentativas`, `recusado`.
-    **[verificar no sandbox]** os valores de `status_detail` da API de Orders (os nomes seguem os da API de
-    Payments, `cc_rejected_*`). Motivo desconhecido vira `recusado`.
+    O motivo vem do `status_detail` da API de Orders (tabela acima; os nomes antigos `cc_rejected_*` da API de
+    Payments também são aceitos). **[verificar no sandbox]** onde o motivo aparece na resposta (na order ou no
+    pagamento). Motivo desconhecido vira `recusado`.
   - **em análise** (`processing`) ou qualquer situação não reconhecida: fica `pendente`; o webhook resolve, como no Pix.
 - **Idempotência:** a chave enviada ao Mercado Pago é derivada do token do cartão. Dois envios com o mesmo token
   devolvem a mesma cobrança (200), sem cobrar duas vezes.

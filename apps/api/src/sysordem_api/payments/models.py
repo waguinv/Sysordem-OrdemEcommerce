@@ -1,4 +1,4 @@
-"""Tabelas de pagamentos (ADR-0023, migração 0009).
+"""Tabelas de pagamentos (ADR-0023 e ADR-0029, migrações 0009 e 0015).
 
 - `payment_accounts`: a conta de recebimento da empresa no provedor que ela escolheu, com os
   tokens cifrados (RLS).
@@ -18,6 +18,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     LargeBinary,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -36,6 +37,9 @@ class PaymentAccount(Base):
     status: Mapped[str] = mapped_column(String(20))  # conectada | expirada
     external_user_id: Mapped[str] = mapped_column(String(40))
     account_label: Mapped[str | None] = mapped_column(String(120))
+    # Chave pública da conta (não é segredo): o formulário seguro do provedor gera o token do
+    # cartão no navegador com ela (ADR-0029).
+    public_key: Mapped[str | None] = mapped_column(String(100))
     live_mode: Mapped[bool] = mapped_column(Boolean)
     key_id: Mapped[str] = mapped_column(String(20))
     access_token_enc: Mapped[bytes] = mapped_column(LargeBinary)
@@ -68,6 +72,9 @@ class Payment(Base):
     qr_code: Mapped[str | None] = mapped_column(Text)
     qr_code_base64: Mapped[str | None] = mapped_column(Text)
     ticket_url: Mapped[str | None] = mapped_column(String(500))
+    installments: Mapped[int | None] = mapped_column(SmallInteger)
+    card_brand: Mapped[str | None] = mapped_column(String(30))
+    failure_reason: Mapped[str | None] = mapped_column(String(30))
     live_mode: Mapped[bool] = mapped_column(Boolean)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

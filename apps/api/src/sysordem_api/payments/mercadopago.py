@@ -16,8 +16,10 @@ import httpx2 as httpx
 
 from sysordem_api.db import utcnow
 from sysordem_api.payments.provider import (
+    CardRequest,
     Charge,
     ChargeStatus,
+    FailureReason,
     PixRequest,
     ProviderAuthError,
     ProviderError,
@@ -65,6 +67,43 @@ def _money(value: Any) -> Decimal | None:
         return None
 
 
+# `status_detail` de cartão recusado → motivo resumido (ADR-0029). Primeiro os da API de Orders
+# (tabela "Status da order", 13/12/2026), depois os antigos da API de Payments, por garantia.
+# Desconhecido vira `recusado`. [verificar no sandbox]
+_REASONS: dict[str, FailureReason] = {
+    "insufficient_amount": "saldo_insuficiente",
+    "amount_limit_exceeded": "saldo_insuficiente",
+    "bad_filled_card_data": "dados_incorretos",
+    "invalid_card_token": "dados_incorretos",
+    "invalid_installments": "dados_incorretos",
+    "required_call_for_authorize": "autorizar_com_banco",
+    "rejected_by_issuer": "autorizar_com_banco",
+    "card_disabled": "cartao_bloqueado",
+    "high_risk": "recusado_por_seguranca",
+    "max_attempts_exceeded": "muitas_tentativas",
+    "cc_rejected_insufficient_amount": "saldo_insuficiente",
+    "cc_rejected_bad_filled_card_number": "dados_incorretos",
+    "cc_rejected_bad_filled_date": "dados_incorretos",
+    "cc_rejected_bad_filled_security_code": "dados_incorretos",
+    "cc_rejected_bad_filled_other": "dados_incorretos",
+    "cc_rejected_call_for_authorize": "autorizar_com_banco",
+    "cc_rejected_card_disabled": "cartao_bloqueado",
+    "cc_rejected_high_risk": "recusado_por_seguranca",
+    "cc_rejected_blacklist": "recusado_por_seguranca",
+    "cc_rejected_3ds_challenge": "recusado_por_seguranca",
+    "cc_rejected_3ds_mandatory": "recusado_por_seguranca",
+    "cc_rejected_duplicated_payment": "pagamento_duplicado",
+    "cc_rejected_max_attempts": "muitas_tentativas",
+}
+
+
+def failure_reason(*details: Any) -> FailureReason:
+    for d in details:
+        if isinstance(d, str) and d in _REASONS:
+            return _REASONS[d]
+    return "recusado"
+
+
 def charge_from_order(data: dict[str, Any]) -> Charge:
     """Traduz uma order do Mercado Pago. Situação desconhecida conta como pendente: nunca
     confirma pedido por engano."""
@@ -85,6 +124,7 @@ def charge_from_order(data: dict[str, Any]) -> Charge:
     payments = (data.get("transactions") or {}).get("payments") or []
     first = payments[0] if payments else {}
     method = first.get("payment_method") or {}
+    reason = failure_reason(first.get("status_detail"), detail) if mapped == "falhou" else None
     paid = _money(data.get("total_paid_amount"))
     if paid is None and mapped == "aprovado":
         paid = sum((_money(p.get("paid_amount")) or Decimal(0) for p in payments), Decimal(0))
@@ -95,13 +135,14 @@ def charge_from_order(data: dict[str, Any]) -> Charge:
         qr_code=method.get("qr_code"),
         qr_code_base64=method.get("qr_code_base64") or None,
         ticket_url=method.get("ticket_url"),
+        failure_reason=reason,
     )
 
 
 class MercadoPago:
     name: str = "mercadopago"
     label: str = "Mercado Pago"
-    methods: tuple[str, ...] = ("pix",)
+    methods: tuple[str, ...] = ("pix", "cartao_credito")
     connect_mode: Literal["oauth"] = "oauth"
 
     def __init__(
@@ -151,6 +192,7 @@ class MercadoPago:
                 external_user_id=str(data["user_id"]),
                 live_mode=bool(data.get("live_mode", False)),
                 account_label=None,
+                public_key=str(data["public_key"])[:100] if data.get("public_key") else None,
             )
         except (KeyError, TypeError, ValueError):
             raise ProviderError("resposta de token inesperada") from None
@@ -206,6 +248,45 @@ class MercadoPago:
             raise ProviderError("order sem id ou sem Pix")
         return charge
 
+    async def create_card(self, access_token: str, req: CardRequest) -> Charge:
+        amount = f"{req.amount:.2f}"
+        payer: dict[str, Any] = {"email": req.payer_email}
+        if req.payer_cpf:
+            payer["identification"] = {"type": "CPF", "number": req.payer_cpf}
+        body = {
+            "type": "online",
+            "processing_mode": "automatic",
+            "external_reference": req.external_reference,
+            "total_amount": amount,
+            "payer": payer,
+            "transactions": {
+                "payments": [
+                    {
+                        "amount": amount,
+                        "payment_method": {
+                            "id": req.brand,
+                            "type": "credit_card",
+                            "token": req.token,
+                            "installments": req.installments,
+                        },
+                    }
+                ]
+            },
+        }
+        # Recusa vem como 402 com a order (status `failed`) no corpo.
+        data = await self._call(
+            "POST",
+            "/v1/orders",
+            access_token,
+            json=body,
+            idempotency_key=req.idempotency_key,
+            order_on_402=True,
+        )
+        charge = charge_from_order(data)
+        if not charge.ref:
+            raise ProviderError("order sem id")
+        return charge
+
     async def get_charge(self, access_token: str, ref: str) -> Charge:
         return charge_from_order(await self._call("GET", f"/v1/orders/{ref}", access_token))
 
@@ -231,6 +312,7 @@ class MercadoPago:
         json: dict[str, Any] | None = None,
         idempotency_key: str | None = None,
         auth_error: bool = False,
+        order_on_402: bool = False,
     ) -> dict[str, Any]:
         headers = {"Accept": "application/json"}
         if access_token:
@@ -244,7 +326,7 @@ class MercadoPago:
         # Token da loja recusado, ou código/refresh do OAuth inválido (400 invalid_grant).
         if r.status_code in (401, 403) or (auth_error and r.status_code == 400):
             raise ProviderAuthError(f"{method}: {r.status_code}")
-        if r.status_code >= 400:
+        if r.status_code >= 400 and not (order_on_402 and r.status_code == 402):
             raise ProviderError(f"{method}: {r.status_code}")
         try:
             data = r.json()
@@ -252,4 +334,6 @@ class MercadoPago:
             raise ProviderError(f"{method}: resposta não é JSON") from None
         if not isinstance(data, dict):
             raise ProviderError(f"{method}: resposta inesperada")
+        if r.status_code == 402 and data.get("status") != "failed":
+            raise ProviderError(f"{method}: 402 sem order recusada")
         return data

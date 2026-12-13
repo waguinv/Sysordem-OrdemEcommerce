@@ -21,7 +21,12 @@ from sysordem_api.config import Settings
 from sysordem_api.payments import registry, service
 from sysordem_api.payments.crypto import CipherError, TokenCipher
 from sysordem_api.payments.mercadopago import MercadoPago, charge_from_order, verify_signature
-from sysordem_api.payments.provider import PixRequest, ProviderAuthError, ProviderError
+from sysordem_api.payments.provider import (
+    CardRequest,
+    PixRequest,
+    ProviderAuthError,
+    ProviderError,
+)
 
 KEY = base64.urlsafe_b64encode(bytes(range(32))).decode()
 NOW = datetime(2026, 12, 12, 15, 0, tzinfo=UTC)
@@ -335,6 +340,107 @@ def test_registro_so_liga_com_chave_e_provedor_configurado() -> None:
     assert list(rt.providers) == ["mercadopago"]
     assert rt.get("asaas") is None
     assert [(p.name, p.label, p.methods, p.connect_mode) for p in service.list_providers(rt)] == [
-        ("mercadopago", "Mercado Pago", ["pix"], "oauth")
+        ("mercadopago", "Mercado Pago", ["pix", "cartao_credito"], "oauth")
     ]
     assert service.list_providers(None) == []
+
+
+# ---------- cartão (PAY-002) ----------
+
+
+@pytest.mark.parametrize(
+    ("detalhe", "motivo"),
+    [
+        ("insufficient_amount", "saldo_insuficiente"),
+        ("bad_filled_card_data", "dados_incorretos"),
+        ("required_call_for_authorize", "autorizar_com_banco"),
+        ("high_risk", "recusado_por_seguranca"),
+        ("cc_rejected_card_disabled", "cartao_bloqueado"),
+        ("processing_error", "recusado"),
+        ("algo_novo", "recusado"),
+    ],
+)
+def test_motivo_da_recusa(detalhe: str, motivo: str) -> None:
+    pelo_pagamento = charge_from_order(
+        _order("failed", "failed", payment={"status_detail": detalhe})
+    )
+    assert (pelo_pagamento.status, pelo_pagamento.failure_reason) == ("falhou", motivo)
+    pela_order = charge_from_order(_order("failed", detalhe))
+    assert pela_order.failure_reason == motivo
+    assert charge_from_order(_order("processed", "accredited")).failure_reason is None
+
+
+def _card_req(cpf: str | None = "12345678909") -> CardRequest:
+    return CardRequest("chave-c", "pedido-9", Decimal("80"), "a@b.com", cpf, "tok123", "master", 4)
+
+
+@sync
+async def test_cria_cobranca_no_cartao() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        seen.append(r)
+        return httpx.Response(201, json=_order("processed", "accredited", total_paid_amount="80"))
+
+    charge = await _mp(handler).create_card("TOKEN", _card_req())
+    assert (charge.status, charge.paid_amount) == ("aprovado", Decimal("80"))
+    r = seen[0]
+    assert r.headers["X-Idempotency-Key"] == "chave-c"
+    body = json.loads(r.content)
+    assert body["payer"] == {
+        "email": "a@b.com",
+        "identification": {"type": "CPF", "number": "12345678909"},
+    }
+    assert body["transactions"]["payments"][0] == {
+        "amount": "80.00",
+        "payment_method": {
+            "id": "master",
+            "type": "credit_card",
+            "token": "tok123",
+            "installments": 4,
+        },
+    }
+    sem_cpf = await _mp(handler).create_card("TOKEN", _card_req(None))
+    assert sem_cpf.status == "aprovado"
+    assert "identification" not in json.loads(seen[1].content)["payer"]
+
+
+@sync
+async def test_recusa_vem_como_402_com_a_order() -> None:
+    recusa = _order("failed", "failed", payment={"status_detail": "insufficient_amount"})
+    charge = await _mp(lambda r: httpx.Response(402, json=recusa)).create_card("T", _card_req())
+    assert (charge.ref, charge.status, charge.failure_reason) == (
+        "ORD01X",
+        "falhou",
+        "saldo_insuficiente",
+    )
+    # 402 com order "aprovada" nunca confirma pedido: erro do provedor.
+    estranha = _order("processed", "accredited", total_paid_amount="80")
+    with pytest.raises(ProviderError):
+        await _mp(lambda r: httpx.Response(402, json=estranha)).create_card("T", _card_req())
+    # 402 sem order recusada, ou 402 em outra chamada: erro do provedor.
+    with pytest.raises(ProviderError):
+        await _mp(lambda r: httpx.Response(402, json={"message": "x"})).create_card(
+            "T", _card_req()
+        )
+    with pytest.raises(ProviderError):
+        await _mp(lambda r: httpx.Response(402, json=recusa)).get_charge("T", "ORD01X")
+
+
+@sync
+async def test_chave_publica_vem_do_oauth() -> None:
+    def handler(r: httpx.Request) -> httpx.Response:
+        if r.url.path == "/oauth/token":
+            return httpx.Response(
+                200,
+                json={
+                    "access_token": "APP_USR-a",
+                    "refresh_token": "TG-r",
+                    "expires_in": 100,
+                    "user_id": 1,
+                    "public_key": "APP_USR-pub",
+                },
+            )
+        return httpx.Response(200, json={})
+
+    assert (await _mp(handler).exchange_code("c", "v")).public_key == "APP_USR-pub"

@@ -10819,7 +10819,7 @@
         ]
       },
       "post": {
-        "description": "Exige `pedidos.confirmar`. Usa o provedor que a loja conectou. Pedido em `aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do pedido; vence junto com o pedido (`expires_at`). Enquanto houver um Pix pendente, devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento (webhook conferido). 409 `conta_nao_conectada`, `conta_expirada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 `provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo).\n\n**Cartão** (`method: cartao_credito`, ADR-0029): o navegador gera o token no formulário seguro do provedor (chave pública em `GET /payments/checkout-config`); a API recebe só token, bandeira e parcelas (1 a 12). Aprovado: o pedido é confirmado na hora (forma `cartao_credito`). Recusado: 201 com `status: falhou` e `failure_reason`. Em análise: `pendente` até o aviso do provedor. Mesmo token de novo devolve a mesma cobrança (200). Um Pix pendente do pedido é cancelado ao cobrar no cartão. 409 `cartao_indisponivel`, `pagamento_em_analise` ou `muitas_tentativas` (5 recusas no pedido).",
+        "description": "Exige `pedidos.confirmar`. Usa o provedor que a loja conectou. Pedido em `aguardando_pagamento` (senão 409 `pedido_nao_aguarda_pagamento`); valor = total do pedido; vence junto com o pedido (`expires_at`). Enquanto houver um Pix pendente, devolve o mesmo (200), sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento (webhook conferido). 409 `conta_nao_conectada`, `conta_expirada` ou `pagamentos_indisponiveis`; 422 `email_pagador_obrigatorio`; 502 `provedor_fora_do_ar` se o provedor falhar (nada é gravado; tente de novo).\n\n**Cartão** (`method: cartao_credito`, ADR-0029): o navegador gera o token no formulário seguro do provedor (chave pública em `GET /payments/checkout-config`); a API recebe só token, bandeira e parcelas (1 a 12). Aprovado: o pedido é confirmado na hora (forma `cartao_credito`). Recusado: 201 com `status: falhou` e `failure_reason`. Em análise: `pendente` até o aviso do provedor. Mesmo token de novo devolve a mesma cobrança (200). Um Pix pendente do pedido é cancelado ao cobrar no cartão. 409 `cartao_indisponivel`, `pagamento_em_analise`, `muitas_tentativas` (5 recusas no pedido) ou `token_ja_usado` (token de outro pedido).",
         "operationId": "pagamentos_gerar_cobranca",
         "parameters": [
           {
@@ -10931,16 +10931,6 @@
               }
             },
             "description": "Unprocessable Content"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Not Implemented"
           },
           "502": {
             "content": {

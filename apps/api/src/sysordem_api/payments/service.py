@@ -1,4 +1,4 @@
-"""Pagamentos: provedor escolhido pela loja, cobrança Pix, devolução e webhook (ADR-0023).
+"""Pagamentos: provedor escolhido pela loja, Pix, cartão, devolução e webhook (ADR-0023, 0029).
 
 Ordem de trava: sempre o pedido primeiro (`orders.lock_fresh`), depois as cobranças dele.
 O token da loja é lido (e renovado) antes de travar o pedido. Cada cobrança guarda o provedor
@@ -28,6 +28,7 @@ from sysordem_api.payments import ledger
 from sysordem_api.payments.crypto import CipherError
 from sysordem_api.payments.models import Payment, PaymentAccount, PaymentWebhookEvent
 from sysordem_api.payments.provider import (
+    CardRequest,
     Charge,
     PaymentProvider,
     PixRequest,
@@ -37,6 +38,8 @@ from sysordem_api.payments.provider import (
 )
 from sysordem_api.payments.registry import PaymentsRuntime
 from sysordem_api.payments.schemas import (
+    CardOut,
+    CheckoutConfigOut,
     ConnectOut,
     PaymentAccountOut,
     PaymentCreate,
@@ -55,6 +58,13 @@ NO_STOCK_REASON = "Pagamento recebido sem estoque para confirmar"
 PAID_AFTER_CANCEL = "Pago depois do cancelamento do pedido"
 WRONG_AMOUNT = "Valor pago diferente do cobrado"
 ACCOUNT_CHANGED = "Conta de recebimento trocada ou desconectada"
+OTHER_METHOD = "Pagamento por outra forma"
+ALREADY_PAID = "Pedido já pago por outra cobrança"
+MAX_INSTALLMENTS = 12
+MAX_CARD_FAILURES = 5
+# Id da cobrança com cartão derivado do token (uso único): reenviar o mesmo token devolve a
+# mesma cobrança e a mesma chave de idempotência vai ao provedor. O token não é gravado.
+_CARD_NS = uuid.UUID("6f1c2a52-6a8e-4f4b-9d0e-2b1a7c9e5d10")
 
 
 class PaymentError(Exception):
@@ -72,6 +82,7 @@ class Connection:
     token: str
     account_ref: str
     live_mode: bool
+    public_key: str | None = None
 
     def owns(self, p: Payment) -> bool:
         return p.provider == self.provider.name and p.account_ref == self.account_ref
@@ -236,6 +247,7 @@ async def _save_tokens(
     acc.status = "conectada"
     acc.external_user_id = tokens.external_user_id
     acc.account_label = tokens.account_label or acc.account_label
+    acc.public_key = tokens.public_key or acc.public_key
     acc.live_mode = tokens.live_mode
     acc.key_id = rt.cipher.key_id
     acc.access_token_enc = rt.cipher.encrypt(tenant_id, "access", tokens.access_token)
@@ -297,7 +309,7 @@ async def _connection(db: AsyncSession, rt: PaymentsRuntime, tenant_id: uuid.UUI
         raise PaymentError("conta_expirada")
 
     def conn(token: str) -> Connection:
-        return Connection(provider, token, acc.external_user_id, acc.live_mode)
+        return Connection(provider, token, acc.external_user_id, acc.live_mode, acc.public_key)
 
     now = utcnow()
     try:
@@ -322,6 +334,25 @@ async def _connection(db: AsyncSession, rt: PaymentsRuntime, tenant_id: uuid.UUI
     return conn(tokens.access_token)
 
 
+async def checkout_config(
+    db: AsyncSession, runtime: PaymentsRuntime | None, tenant_id: uuid.UUID
+) -> CheckoutConfigOut:
+    """O que a tela precisa para cobrar. Cartão só com chave pública na conta."""
+    acc = await _account(db, tenant_id)
+    provider = runtime.get(acc.provider) if runtime and acc else None
+    methods: list[str] = []
+    if acc is not None and provider is not None and acc.status == "conectada":
+        methods = [m for m in provider.methods if m != "cartao_credito" or acc.public_key]
+    card = "cartao_credito" in methods
+    return CheckoutConfigOut(
+        provider=acc.provider if acc else None,
+        methods=methods,  # type: ignore[arg-type]
+        public_key=acc.public_key if acc and card else None,
+        max_installments=MAX_INSTALLMENTS,
+        live_mode=acc.live_mode if acc else None,
+    )
+
+
 # ---------- cobranças ----------
 
 
@@ -329,14 +360,19 @@ def _out(p: Payment) -> PaymentOut:
     pix = None
     if p.status == "pendente" and p.qr_code:
         pix = PixOut(qr_code=p.qr_code, qr_code_base64=p.qr_code_base64, ticket_url=p.ticket_url)
+    card = None
+    if p.method == "cartao_credito" and p.card_brand and p.installments:
+        card = CardOut(brand=p.card_brand, installments=p.installments)
     return PaymentOut(
         id=p.id,
         order_id=p.order_id,
         provider=p.provider,
-        method="pix",
+        method=p.method,  # type: ignore[arg-type]
         status=p.status,  # type: ignore[arg-type]
         amount=p.amount,
         pix=pix,
+        card=card,
+        failure_reason=p.failure_reason,  # type: ignore[arg-type]
         expires_at=p.expires_at,
         paid_at=p.paid_at,
         refunded_at=p.refunded_at,
@@ -370,14 +406,18 @@ async def create_charge(
     order_id: uuid.UUID,
     body: PaymentCreate,
 ) -> tuple[PaymentOut, bool]:
-    """Devolve (cobrança, criada agora). Um Pix pendente por pedido."""
+    """Devolve (cobrança, criada agora). Um pagamento pendente por pedido."""
     rt = _require(runtime)
+    if body.method == "cartao_credito":
+        return await _create_card(db, rt, tenant_id, actor, order_id, body)
     conn = await _connection(db, rt, tenant_id)
     order = await _lock_order(db, tenant_id, order_id)
     if order.status != "aguardando_pagamento" or order.total is None or order.expires_at is None:
         raise PaymentError("pedido_nao_aguarda_pagamento", {"status": order.status})
     pending = await _payments(db, tenant_id, order_id, "pendente")
     if pending:
+        if pending[0].method != "pix":
+            raise PaymentError("pagamento_em_analise")
         return _out(pending[0]), False
     email = body.payer_email or order.customer_email
     if not email:
@@ -437,6 +477,109 @@ async def create_charge(
         },
     )
     await db.commit()
+    return _out(p), True
+
+
+async def _create_card(
+    db: AsyncSession,
+    rt: PaymentsRuntime,
+    tenant_id: uuid.UUID,
+    actor: Actor,
+    order_id: uuid.UUID,
+    body: PaymentCreate,
+) -> tuple[PaymentOut, bool]:
+    """Cobrança com cartão (ADR-0029). A resposta do provedor vem de uma chamada nossa,
+    autenticada: aprovado confirma o pedido na hora; recusado fica `falhou` com o motivo."""
+    card = body.card
+    if card is None:  # o schema já garante; aqui só para o verificador de tipos
+        raise PaymentError("cartao_indisponivel")
+    conn = await _connection(db, rt, tenant_id)
+    if "cartao_credito" not in conn.provider.methods or not conn.public_key:
+        raise PaymentError("cartao_indisponivel")
+    pid = uuid.uuid5(_CARD_NS, f"{tenant_id}:{card.token}")
+    order = await _lock_order(db, tenant_id, order_id)
+    existing = await db.get(Payment, pid, populate_existing=True)
+    if existing is not None:  # mesmo token de novo (clique duplo, rede): a mesma cobrança
+        if existing.order_id != order_id:
+            raise PaymentError("token_ja_usado")
+        return _out(existing), False
+    if order.status != "aguardando_pagamento" or order.total is None or order.expires_at is None:
+        raise PaymentError("pedido_nao_aguarda_pagamento", {"status": order.status})
+    payments = await _payments(db, tenant_id, order_id)
+    pending = [p for p in payments if p.status == "pendente"]
+    if any(p.method == "cartao_credito" for p in pending):
+        raise PaymentError("pagamento_em_analise")
+    refused = sum(1 for p in payments if p.method == "cartao_credito" and p.status == "falhou")
+    if refused >= MAX_CARD_FAILURES:
+        raise PaymentError("muitas_tentativas")
+    email = body.payer_email or order.customer_email
+    if not email:
+        raise PaymentError("email_pagador_obrigatorio")
+    req = CardRequest(
+        idempotency_key=str(pid),
+        external_reference=f"pedido-{order.number}",
+        amount=order.total,
+        payer_email=email,
+        payer_cpf=body.payer_cpf,
+        token=card.token,
+        brand=card.payment_method_id,
+        installments=card.installments,
+    )
+    try:
+        charge = await conn.provider.create_card(conn.token, req)
+    except ProviderAuthError:
+        await _mark_expired(db, tenant_id)
+        raise PaymentError("conta_expirada") from None
+    except ProviderError as e:
+        log.warning("%s: cobrar no cartão falhou (%s)", conn.provider.name, e)
+        await db.rollback()
+        raise PaymentError("provedor_fora_do_ar") from None
+    if charge.status != "falhou":  # o Pix pendente sai antes (um pendente por pedido)
+        for old in pending:
+            ledger.set_status(db, old, "cancelado", actor, OTHER_METHOD)
+        await db.flush()
+    now = utcnow()
+    p = Payment(
+        id=pid,
+        tenant_id=tenant_id,
+        order_id=order_id,
+        provider=conn.provider.name,
+        account_ref=conn.account_ref,
+        method="cartao_credito",
+        status="pendente",
+        amount=order.total,
+        provider_ref=charge.ref,
+        installments=card.installments,
+        card_brand=card.payment_method_id,
+        live_mode=conn.live_mode,
+        expires_at=order.expires_at,
+        created_by=actor.user_id,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(p)
+    record(
+        db,
+        tenant_id=tenant_id,
+        actor=actor,
+        action=AuditAction.PAGAMENTO_COBRANCA_CRIADA,
+        entity_type="pagamento",
+        entity_id=pid,
+        changes={
+            "pedido": str(order_id),
+            "numero": order.number,
+            "provedor": conn.provider.name,
+            "forma": "cartao_credito",
+            "parcelas": card.installments,
+            "valor": f"{order.total:.2f}",
+        },
+    )
+    await db.flush()
+    await _apply(db, order, p, charge, actor)
+    if p.status == "falhou" and charge.status == "falhou":
+        p.failure_reason = charge.failure_reason or "recusado"
+    await db.commit()
+    await push_refunds(db, rt, tenant_id, order_id, actor)
     return _out(p), True
 
 
@@ -568,11 +711,16 @@ async def _apply(db: AsyncSession, order: Order, p: Payment, charge: Charge, act
         ledger.set_status(db, p, "aprovado", actor)
         if order.status == "aguardando_pagamento":
             try:
-                await orders.confirm_locked(db, order, actor, "pix", None)
+                await orders.confirm_locked(db, order, actor, p.method, None)
             except orders.OrderError:
                 await orders.cancel_unpaid_by_system(db, order, actor, NO_STOCK_REASON)
         elif order.status == "cancelado":
             ledger.set_status(db, p, "estorno_solicitado", actor, PAID_AFTER_CANCEL)
+        elif any(
+            x.id != p.id and x.status == "aprovado"
+            for x in await _payments(db, order.tenant_id, order.id)
+        ):  # pago em dobro (Pix que já tinha saído e cartão, por exemplo): devolve este
+            ledger.set_status(db, p, "estorno_solicitado", actor, ALREADY_PAID)
         # Já confirmado à mão: fica aprovado para conferência (pode ser o mesmo Pix).
     elif charge.status == "estornado":
         ledger.set_status(db, p, "estornado", actor)
