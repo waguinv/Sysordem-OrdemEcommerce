@@ -39,7 +39,13 @@ def _pedido(c: Any, variant: str, **kw: Any) -> dict[str, Any]:
 @pytest.fixture
 def produto(cenario: Cenario) -> str:
     p = _ok(cenario.bia.post(P, json={"name": "Camiseta", "price": "50.00"}), 201)
-    return p["variants"][0]["id"]  # type: ignore[no-any-return]
+    variante: str = p["variants"][0]["id"]
+    entrada = {"type": "entrada", "items": [{"variant_id": variante, "quantity": "10"}]}
+    r = cenario.bia.post(
+        "/api/v1/stock/movements", json=entrada, headers={"Idempotency-Key": "carga"}
+    )
+    _ok(r, 201)
+    return variante
 
 
 def test_configuracao_do_whatsapp_da_loja(cenario: Cenario, sync_engine: Engine) -> None:
