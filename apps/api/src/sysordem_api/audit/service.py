@@ -51,6 +51,7 @@ class AuditAction(StrEnum):
     PAGAMENTO_COBRANCA_CRIADA = "pagamento.cobranca_criada"
     PAGAMENTO_ATUALIZADO = "pagamento.atualizado"
     MARCA_PUBLICADA = "marca.publicada"
+    MENSAGENS_CONFIG_ALTERADA = "mensagens.configuracao_alterada"
 
 
 @dataclass(frozen=True)

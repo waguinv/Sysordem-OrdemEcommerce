@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.messaging import service
 from sysordem_api.messaging.schemas import (
     MessagingSettingsOut,
     MessagingSettingsUpdate,
@@ -29,8 +30,15 @@ VerPedidos = Annotated[TenantContext, Depends(require_permission(Permission.PEDI
 
 _CSRF = [Depends(require_csrf_header)]
 
-# MSG-001 parte 1: as rotas respondem 501 até a parte 2.
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+_ERRORS: dict[str, tuple[int, str]] = {
+    "pedido_nao_encontrado": (404, "Pedido não encontrado."),
+    "cliente_sem_telefone": (409, "O pedido não tem telefone do cliente."),
+}
+
+
+def _erro(e: service.MessagingError) -> AppError:
+    status_code, message = _ERRORS[e.code]
+    return AppError(status_code, e.code, message)
 
 
 @router.get(
@@ -41,7 +49,7 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
     description="Exige `empresa.ver`. Sem configuração: sem número e modo `link`.",
 )
 async def ver_configuracao(ctx: VerEmpresa, db: DbDep) -> MessagingSettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.get_settings(db, ctx.tenant_id)
 
 
 @router.patch(
@@ -58,7 +66,7 @@ async def ver_configuracao(ctx: VerEmpresa, db: DbDep) -> MessagingSettingsOut:
 async def alterar_configuracao(
     body: MessagingSettingsUpdate, ctx: EditarEmpresa, db: DbDep
 ) -> MessagingSettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.update_settings(db, ctx.tenant_id, ctx.actor, body)
 
 
 @router.get(
@@ -75,4 +83,7 @@ async def alterar_configuracao(
     ),
 )
 async def mensagem_do_pedido(order_id: UUID, ctx: VerPedidos, db: DbDep) -> WhatsappMessageOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.order_whatsapp(db, ctx.tenant_id, order_id)
+    except service.MessagingError as e:
+        raise _erro(e) from None

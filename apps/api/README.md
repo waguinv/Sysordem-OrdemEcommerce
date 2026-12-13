@@ -99,6 +99,13 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Número** sequencial por empresa (`order_settings.last_number`, travado na transação). `POST /orders` exige `Idempotency-Key`.
 - CHECKs no banco: conta do total, cópia completa dos itens, pedido fechado com reserva, pago com forma de pagamento.
 
+
+## Mensagens por WhatsApp (MSG-001, ADR-0027)
+
+- **Modo `link` (wa.me):** nada é enviado sozinho. `GET /orders/{id}/whatsapp` devolve o texto do pedido (itens, total, situação) montado no servidor (`messaging/templates.py`), em nome da marca publicada ou da empresa, e o link que abre a conversa com o cliente. 409 `cliente_sem_telefone` se o pedido não tem telefone.
+- **WhatsApp da loja** em `messaging_settings` (RLS; `GET/PATCH /messaging-settings`, `empresa.editar`). A auditoria registra só "alterado"/"removido", nunca o número.
+- **Adaptadores** em `messaging/provider.py`: a API oficial do WhatsApp Business entra como outro modo depois de homologada.
+
 ## Pagamentos (PAY-001, ADR-0023)
 - **Cada loja escolhe o provedor** que recebe o dinheiro. Os provedores ficam em `payments/registry.py` (só aparecem os que a plataforma configurou); a interface única está em `payments/provider.py`. Mercado Pago (`payments/mercadopago.py`, API de Orders) é o primeiro e, por ora, só faz Pix.
 - **Provedor novo** (Asaas, Pagar.me, Efí, Stripe…): escrever o adaptador com a interface, acrescentá-lo em `make_providers`, liberar o nome nos CHECKs de `payments`/`payment_accounts` (migração nova) e escrever os testes do adaptador com HTTP simulado. Rotas e tabelas não mudam.
