@@ -534,7 +534,8 @@ async def _create_card(
         log.warning("%s: cobrar no cartão falhou (%s)", conn.provider.name, e)
         await db.rollback()
         raise PaymentError("provedor_fora_do_ar") from None
-    if charge.status != "falhou":  # o Pix pendente sai antes (um pendente por pedido)
+    refused = charge.status == "falhou"
+    if not refused:  # o Pix pendente sai antes (um pendente por pedido)
         for old in pending:
             ledger.set_status(db, old, "cancelado", actor, OTHER_METHOD)
         await db.flush()
@@ -546,7 +547,9 @@ async def _create_card(
         provider=conn.provider.name,
         account_ref=conn.account_ref,
         method="cartao_credito",
-        status="pendente",
+        # Recusado já nasce `falhou`: não disputa a vaga de pendente com o Pix do pedido.
+        status="falhou" if refused else "pendente",
+        failure_reason=(charge.failure_reason or "recusado") if refused else None,
         amount=order.total,
         provider_ref=charge.ref,
         installments=card.installments,
@@ -572,12 +575,12 @@ async def _create_card(
             "forma": "cartao_credito",
             "parcelas": card.installments,
             "valor": f"{order.total:.2f}",
+            "situacao": p.status,
         },
     )
     await db.flush()
-    await _apply(db, order, p, charge, actor)
-    if p.status == "falhou" and charge.status == "falhou":
-        p.failure_reason = charge.failure_reason or "recusado"
+    if not refused:
+        await _apply(db, order, p, charge, actor)
     await db.commit()
     await push_refunds(db, rt, tenant_id, order_id, actor)
     return _out(p), True
