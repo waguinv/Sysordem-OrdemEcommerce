@@ -35,6 +35,7 @@ class Permission(StrEnum):
     PEDIDOS_ABAIXO_CUSTO = "pedidos.abaixo_custo"
     PAGAMENTOS_VER = "pagamentos.ver"
     PAGAMENTOS_CONFIGURAR = "pagamentos.configurar"
+    MARCA_EDITAR = "marca.editar"
 
 
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {

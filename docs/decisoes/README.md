@@ -26,5 +26,6 @@
 | 0022 | Pedidos: orçamento, fechamento com reserva e estados | [ADR-0022](ADR-0022-pedidos-e-estados.md) |
 | 0023 | Pagamentos: cada loja escolhe o provedor; Pix pelo Mercado Pago primeiro, conectado em 1 clique (altera o ADR-0009) | [ADR-0023](ADR-0023-pagamentos-pix-mercadopago.md) |
 | 0024 | Worker: agendador simples no mesmo código da API (vencimentos) | [ADR-0024](ADR-0024-worker-rotinas-agendadas.md) |
+| 0025 | Marca por empresa: rascunho, versões, tokens com contraste automático e imagens em S3 | [ADR-0025](ADR-0025-marca-por-empresa.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

@@ -8,7 +8,7 @@ TEN-002,Multiempresa,P0,A,RBAC e permissões por ação,TEN-001,2
 AUD-001,Auditoria,P0,A,Audit log para operações críticas,TEN-001,2
 UI-001,Design system,P0,B,Design system com tokens claro/escuro e tokens de marca (ADR-0014),FND-001,1
 UI-002,Design system,P0,B,Layout do painel e tela de login,UI-001;FND-002,1
-BRD-001,Marca,P0,A,Modelo TenantBrand com rascunho/publicação e upload seguro de logo,TEN-001,2
+BRD-001,Marca,P0,A,Modelo TenantBrand com rascunho/publicação e upload seguro de logo (ADR-0025: tokens com contraste automático; imagens em S3; PNG/JPG/WebP),TEN-001,2
 BRD-002,Marca,P0,B,Painel de marca: logo cores contraste automático e pegar cores do logo,UI-001;BRD-001,2
 CAT-001,Cadastros,P0,A,Produtos com variações configuráveis e modelo de segmento Vestuário (ADR-0012),TEN-002,2
 CAT-002,Cadastros,P0,A,Código interno para peças sem EAN,CAT-001,2
