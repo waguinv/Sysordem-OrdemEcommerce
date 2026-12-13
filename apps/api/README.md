@@ -99,7 +99,6 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Número** sequencial por empresa (`order_settings.last_number`, travado na transação). `POST /orders` exige `Idempotency-Key`.
 - CHECKs no banco: conta do total, cópia completa dos itens, pedido fechado com reserva, pago com forma de pagamento.
 
-
 ## Mensagens por WhatsApp (MSG-001, ADR-0027)
 
 - **Modo `link` (wa.me):** nada é enviado sozinho. `GET /orders/{id}/whatsapp` devolve o texto do pedido (itens, total, situação) montado no servidor (`messaging/templates.py`), em nome da marca publicada ou da empresa, e o link que abre a conversa com o cliente. 409 `cliente_sem_telefone` se o pedido não tem telefone.
