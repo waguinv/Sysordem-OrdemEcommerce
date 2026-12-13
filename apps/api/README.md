@@ -108,6 +108,13 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Variáveis** (sem elas, pagamentos ficam indisponíveis e o resto funciona): `API_PAYMENTS_KEY` (32 bytes em base64, gerar com `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`), `API_PAYMENTS_RETURN_URL` (tela do painel), `API_MP_CLIENT_ID`, `API_MP_CLIENT_SECRET`, `API_MP_WEBHOOK_SECRET`, `API_MP_REDIRECT_URI` (`https://<api>/api/v1/payments/mercadopago/callback`, igual ao cadastrado no Mercado Pago).
 - **Não testado no sandbox do Mercado Pago ainda** (ADR-0009): depende de a SysOrdem criar a aplicação de teste. Os testes usam um provedor falso com os formatos da documentação.
 
+## Marca por empresa (BRD-001, ADR-0025)
+- Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
+- Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.
+- Imagens (`POST /brand/assets?kind=`, corpo = a imagem): só PNG, JPEG e WebP até 2 MB. O tipo vale pelo conteúdo, as medidas são conferidas antes de decodificar e a imagem é regravada sem metadados (`brand/images.py`).
+- Os arquivos ficam no armazenamento S3 (`storage.py`), com chave `tenants/{empresa}/brand/{id}.{ext}`, e passam pela API. Variáveis: `API_STORAGE_ENDPOINT_URL` (vazio = AWS), `API_STORAGE_BUCKET`, `API_STORAGE_REGION`, `API_STORAGE_ACCESS_KEY`, `API_STORAGE_SECRET_KEY`. Sem bucket, o envio responde 503 e o resto funciona. O bucket precisa existir antes.
+- O papel da API não altera nem apaga versões publicadas e imagens (migração 0011).
+
 ## Worker (WRK-001, ADR-0024)
 - Processo à parte, mesmo código e mesma configuração da API: `uv run python -m sysordem_api.worker` (no Docker: `python -m sysordem_api.worker`).
 - A cada `API_WORKER_INTERVAL_S` segundos (padrão 60) roda `jobs.expire_due`: cancela os pedidos com prazo vencido (libera a reserva e cancela o Pix pendente) e marca como vencidas as reservas que passaram da validade, empresa por empresa, com o RLS da empresa.

@@ -42,6 +42,15 @@ Decisões do responsável (12/12/2026): **armazenamento S3** e **só PNG, JPG e 
    - `empresa.ver` (todos os papéis): tokens publicados e as imagens.
 7. **Auditoria:** publicar e restaurar entram na trilha (`marca.publicada`) com a versão.
 
+## Tema padrão e cores de status
+
+Vêm dos tokens do protótipo da loja (`prototipo/loja.html`):
+- principal `#7c5cff`, apoio `#6a4ce2`, texto `#17151f`;
+- sucesso `#0a7d1c`, aviso `#fbb315`, erro `#c0292a`;
+- esgotado `#6f6c76`, um cinza derivado do texto, porque o protótipo não tem essa cor.
+
+**A conferir** com os tokens oficiais do `sysordem-dashbord` antes da primeira loja real.
+
 ## Fora desta etapa
 
 - **Loja pública:** tokens e imagens por endereço da loja, cache por empresa e versão, manifest do PWA e favicons. Isso entra com a API pública da loja (semana 3), lendo as mesmas versões.
