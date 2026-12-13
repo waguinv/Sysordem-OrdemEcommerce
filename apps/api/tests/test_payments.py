@@ -18,13 +18,15 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx2 as httpx
 import pytest
-from conftest import Cenario
+from conftest import OWNER_URL, Cenario
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from sysordem_api.migrate import alembic_config
 from sysordem_api.payments import registry
 from sysordem_api.payments.mercadopago import verify_signature
 from sysordem_api.payments.provider import (
+    CardRequest,
     Charge,
     PixRequest,
     ProviderAuthError,
@@ -45,12 +47,14 @@ class FakeProvider:
 
     name = "mercadopago"
     label = "Mercado Pago"
-    methods = ("pix",)
+    methods = ("pix", "cartao_credito")
     connect_mode = "oauth"
 
     def __init__(self) -> None:
         self.charges: dict[str, Charge] = {}
         self.requests: list[PixRequest] = []
+        self.card_requests: list[CardRequest] = []
+        self.public_key: str | None = "APP_USR-publica"
         self.refunds: list[tuple[str, str]] = []
         self.down = False
         self.challenge: str | None = None
@@ -71,6 +75,7 @@ class FakeProvider:
             external_user_id="987",
             live_mode=False,
             account_label="LOJA_TESTE",
+            public_key=self.public_key,
         )
 
     async def refresh(self, refresh_token: str) -> Tokens:
@@ -83,6 +88,23 @@ class FakeProvider:
         self.requests.append(req)
         ref = f"ORD{uuid.uuid4().hex[:20].upper()}"
         self.charges[ref] = Charge(ref, "pendente", None, "00020126pix", "iVBOR", "https://t")
+        return self.charges[ref]
+
+    async def create_card(self, access_token: str, req: CardRequest) -> Charge:
+        """Token começando com `aprova`, `recusa` ou `analise` decide o resultado. Mesma chave
+        de idempotência devolve a mesma order (como no Mercado Pago)."""
+        assert access_token == "APP_USR-acesso"
+        if self.down:
+            raise ProviderError("fora do ar")
+        self.card_requests.append(req)
+        ref = f"ORDC{hashlib.sha256(req.idempotency_key.encode()).hexdigest()[:20].upper()}"
+        if ref not in self.charges:
+            if req.token.startswith("aprova"):
+                self.charges[ref] = Charge(ref, "aprovado", req.amount)
+            elif req.token.startswith("recusa"):
+                self.charges[ref] = Charge(ref, "falhou", failure_reason="saldo_insuficiente")
+            else:
+                self.charges[ref] = Charge(ref, "pendente")
         return self.charges[ref]
 
     async def get_charge(self, access_token: str, ref: str) -> Charge:
@@ -226,7 +248,7 @@ def test_loja_escolhe_e_conecta_o_provedor_em_um_clique(
         {
             "name": "mercadopago",
             "label": "Mercado Pago",
-            "methods": ["pix"],
+            "methods": ["pix", "cartao_credito"],
             "connect_mode": "oauth",
         }
     ]
@@ -433,3 +455,186 @@ def test_webhook_de_provedor_desconhecido_ou_sem_cobranca(client: TestClient) ->
         "/api/v1/webhooks/mercadopago", params={"data.id": "x"}, json={"type": "payment"}
     )
     assert outro.status_code == 401  # sem assinatura
+
+
+# ---------- cartão (PAY-002, ADR-0029) ----------
+
+
+def _cartao(
+    c: TestClient, pedido: dict[str, Any], token: str, parcelas: int = 1, status: int = 201
+) -> dict[str, Any]:
+    body = {
+        "method": "cartao_credito",
+        "payer_email": "cliente@exemplo.com",
+        "payer_cpf": "12345678909",
+        "card": {"token": token, "payment_method_id": "visa", "installments": parcelas},
+    }
+    return _ok(c.post(f"{PED}/{pedido['id']}/payments", json=body), status)  # type: ignore[no-any-return]
+
+
+def test_cartao_aprovado_confirma_na_hora_e_cancela_o_pix(
+    cenario: Cenario, produto: str, fake: FakeProvider, client: TestClient, sync_engine: Engine
+) -> None:
+    ana, caio, dani = cenario.ana, cenario.caio, cenario.dani
+    cfg = "/api/v1/payments/checkout-config"
+    assert _ok(caio.get(cfg))["methods"] == []  # sem conta conectada
+    _conectar(ana)
+    assert _ok(caio.get(cfg)) == {
+        "provider": "mercadopago",
+        "methods": ["pix", "cartao_credito"],
+        "public_key": "APP_USR-publica",
+        "max_installments": 12,
+        "live_mode": False,
+    }
+    assert _ok(dani.get(cfg))["public_key"] is None  # outra empresa
+
+    p = _pedido(caio, produto)
+    pix = _cobrar(caio, p)
+    token = "aprova-" + uuid.uuid4().hex
+    pago = _cartao(caio, p, token, 3)
+    assert (pago["status"], pago["method"], pago["card"], pago["pix"]) == (
+        "aprovado",
+        "cartao_credito",
+        {"brand": "visa", "installments": 3},
+        None,
+    )
+    pedido = _ok(caio.get(f"{PED}/{p['id']}"))
+    assert (pedido["status"], pedido["payment_method"]) == ("confirmado", "cartao_credito")
+    assert _saldo(caio) == (Decimal("8"), Decimal("0"))
+    # Mesmo token de novo (clique duplo): a mesma cobrança, sem cobrar duas vezes.
+    assert _cartao(caio, p, token, 3, 200)["id"] == pago["id"]
+    assert len(fake.card_requests) == 1
+    req = fake.card_requests[0]
+    assert (req.amount, req.brand, req.installments, req.payer_cpf) == (
+        Decimal("100.00"),
+        "visa",
+        3,
+        "12345678909",
+    )
+    assert req.idempotency_key == pago["id"]
+    cobrancas = {x["id"]: x for x in _cobrancas(caio, p)}
+    assert cobrancas[pix["id"]]["status"] == "cancelado"  # o Pix pendente saiu
+    with sync_engine.connect() as conn:
+        linhas = conn.execute(text("SELECT row_to_json(p)::text FROM payments p")).scalars().all()
+        auditoria = conn.execute(text("SELECT changes::text FROM audit_log")).scalars().all()
+    assert all(token not in x and "12345678909" not in x for x in [*linhas, *auditoria])
+
+    # O cliente pagou o Pix mesmo assim: pago em dobro, o Pix é devolvido sozinho.
+    ref = _ref(sync_engine, pix["id"])
+    fake.pay(ref, "100.00")
+    assert _aviso(client, ref).status_code == 200
+    cobrancas = {x["id"]: x for x in _cobrancas(caio, p)}
+    assert cobrancas[pix["id"]]["status"] == "estornado"
+    assert cobrancas[pago["id"]]["status"] == "aprovado"
+    assert fake.refunds == [(ref, f"estorno-{pix['id']}")]
+    assert _saldo(caio) == (Decimal("8"), Decimal("0"))  # não baixa de novo
+
+    # Token usado em outro pedido.
+    outro = _pedido(caio, produto, "1")
+    r = caio.post(
+        f"{PED}/{outro['id']}/payments",
+        json={
+            "method": "cartao_credito",
+            "payer_email": "c@e.com",
+            "card": {"token": token, "payment_method_id": "visa"},
+        },
+    )
+    _erro(r, 409, "token_ja_usado")
+
+
+def test_cartao_recusado_analise_e_limite_de_tentativas(
+    cenario: Cenario, produto: str, fake: FakeProvider, client: TestClient, sync_engine: Engine
+) -> None:
+    ana, caio = cenario.ana, cenario.caio
+    _conectar(ana)
+    p = _pedido(caio, produto)
+    url = f"{PED}/{p['id']}/payments"
+    sem_cartao = {"method": "cartao_credito", "payer_email": "c@e.com"}
+    _erro(caio.post(url, json=sem_cartao), 422, "dados_invalidos")
+    pix_com_cartao = {"card": {"token": "aprova-xxxxxx", "payment_method_id": "visa"}}
+    _erro(caio.post(url, json=pix_com_cartao), 422, "dados_invalidos")
+    treze = {**sem_cartao, "card": {"token": "aprova-y1234", "payment_method_id": "visa"}}
+    treze["card"]["installments"] = 13  # type: ignore[index]
+    _erro(caio.post(url, json=treze), 422, "dados_invalidos")
+
+    pix = _cobrar(caio, p)
+    recusado = _cartao(caio, p, "recusa-" + uuid.uuid4().hex)
+    assert (recusado["status"], recusado["failure_reason"]) == ("falhou", "saldo_insuficiente")
+    assert _ok(caio.get(f"{PED}/{p['id']}"))["status"] == "aguardando_pagamento"
+    pend = {x["id"]: x["status"] for x in _cobrancas(caio, p)}
+    assert pend[pix["id"]] == "pendente"  # recusa não derruba o Pix
+    for _ in range(4):
+        _cartao(caio, p, "recusa-" + uuid.uuid4().hex)
+    _erro(
+        caio.post(
+            url,
+            json={**sem_cartao, "card": {"token": "aprova-z9999", "payment_method_id": "visa"}},
+        ),
+        409,
+        "muitas_tentativas",
+    )
+
+    # Em análise: fica pendente, bloqueia nova cobrança e o aviso do provedor resolve.
+    q = _pedido(caio, produto, "1")
+    analise = _cartao(caio, q, "analise-" + uuid.uuid4().hex, 2)
+    assert analise["status"] == "pendente"
+    _erro(
+        caio.post(f"{PED}/{q['id']}/payments", json={"payer_email": "c@e.com"}),
+        409,
+        "pagamento_em_analise",
+    )
+    ref = _ref(sync_engine, analise["id"])
+    fake.pay(ref, "50.00")
+    assert _aviso(client, ref).status_code == 200
+    pedido = _ok(caio.get(f"{PED}/{q['id']}"))
+    assert (pedido["status"], pedido["payment_method"]) == ("confirmado", "cartao_credito")
+
+
+def test_cartao_indisponivel_sem_chave_publica(
+    cenario: Cenario, produto: str, fake: FakeProvider
+) -> None:
+    fake.public_key = None
+    _conectar(cenario.ana)
+    cfg = _ok(cenario.caio.get("/api/v1/payments/checkout-config"))
+    assert (cfg["methods"], cfg["public_key"]) == (["pix"], None)
+    p = _pedido(cenario.caio, produto)
+    r = cenario.caio.post(
+        f"{PED}/{p['id']}/payments",
+        json={
+            "method": "cartao_credito",
+            "payer_email": "c@e.com",
+            "card": {"token": "aprova-semchave", "payment_method_id": "visa"},
+        },
+    )
+    _erro(r, 409, "cartao_indisponivel")
+    assert fake.card_requests == []
+
+
+def test_migracao_0015_desce_e_sobe(
+    cenario: Cenario, produto: str, fake: FakeProvider, sync_engine: Engine
+) -> None:
+    from alembic import command
+
+    cfg = alembic_config(OWNER_URL)
+    command.downgrade(cfg, "0014")  # sem cobrança com cartão: desce
+    try:
+        with sync_engine.connect() as conn:
+            colunas = conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name IN ('payments', 'payment_accounts')"
+                )
+            ).scalars()
+            assert {"public_key", "installments", "card_brand", "failure_reason"}.isdisjoint(
+                set(colunas)
+            )
+    finally:
+        command.upgrade(cfg, "head")
+
+    _conectar(cenario.ana)
+    p = _pedido(cenario.caio, produto)
+    _cartao(cenario.caio, p, "aprova-" + uuid.uuid4().hex)
+    # Com cobrança no cartão, descer falha de propósito: cobrança não se apaga.
+    with pytest.raises(Exception, match="ck_payments_method"):
+        command.downgrade(cfg, "0014")
+    command.upgrade(cfg, "head")

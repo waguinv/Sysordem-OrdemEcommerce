@@ -49,7 +49,6 @@ Devolver = Annotated[TenantContext, Depends(require_permission(Permission.PEDIDO
 ProviderPath = Annotated[str, Path(pattern=r"^[a-z0-9_]{2,20}$")]
 
 _CSRF = [Depends(require_csrf_header)]
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 
 _ERRORS = {
     "pagamentos_indisponiveis": (409, "Pagamentos online ainda não estão disponíveis."),
@@ -67,6 +66,7 @@ _ERRORS = {
     "cartao_indisponivel": (409, "Cartão ainda não está disponível para esta loja."),
     "pagamento_em_analise": (409, "Há um pagamento com cartão em análise para este pedido."),
     "muitas_tentativas": (409, "Muitas tentativas recusadas neste pedido. Crie um novo pedido."),
+    "token_ja_usado": (409, "Estes dados de cartão já foram usados. Digite o cartão de novo."),
     "pagamento_de_outra_conta": (
         409,
         "Este pagamento é de outra conta de recebimento; devolva pelo site do provedor.",
@@ -199,7 +199,7 @@ async def desconectar(ctx: Configurar, db: DbDep) -> None:
     ),
 )
 async def config_cobranca(ctx: Cobrar, db: DbDep, runtime: RuntimeDep) -> CheckoutConfigOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.checkout_config(db, runtime, ctx.tenant_id)
 
 
 # ---------- cobranças do pedido ----------
@@ -215,7 +215,7 @@ async def config_cobranca(ctx: Cobrar, db: DbDep, runtime: RuntimeDep) -> Checko
             "model": PaymentOut,
             "description": "Pix pendente ou mesmo token de cartão: a mesma cobrança.",
         },
-        **error_responses(401, 403, 404, 409, 422, 501, 502),
+        **error_responses(401, 403, 404, 409, 422, 502),
     },
     summary="Gerar cobrança do pedido (Pix ou cartão de crédito)",
     description=(
@@ -232,7 +232,8 @@ async def config_cobranca(ctx: Cobrar, db: DbDep, runtime: RuntimeDep) -> Checko
         "`cartao_credito`). Recusado: 201 com `status: falhou` e `failure_reason`. Em análise: "
         "`pendente` até o aviso do provedor. Mesmo token de novo devolve a mesma cobrança (200). "
         "Um Pix pendente do pedido é cancelado ao cobrar no cartão. 409 `cartao_indisponivel`, "
-        "`pagamento_em_analise` ou `muitas_tentativas` (5 recusas no pedido)."
+        "`pagamento_em_analise`, `muitas_tentativas` (5 recusas no pedido) ou `token_ja_usado` "
+        "(token de outro pedido)."
     ),
 )
 async def gerar_cobranca(
@@ -243,8 +244,6 @@ async def gerar_cobranca(
     runtime: RuntimeDep,
     response: Response,
 ) -> PaymentOut:
-    if body.method == "cartao_credito":
-        raise _NAO_IMPLEMENTADO
     try:
         out, created = await service.create_charge(
             db, runtime, ctx.tenant_id, ctx.actor, order_id, body

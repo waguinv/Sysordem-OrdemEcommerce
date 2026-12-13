@@ -11,6 +11,17 @@ from typing import Literal, Protocol
 
 # Situação da cobrança no provedor, já traduzida para os estados da cobrança.
 ChargeStatus = Literal["pendente", "aprovado", "cancelado", "expirado", "estornado", "falhou"]
+# Motivo resumido de cartão recusado (ADR-0029); o detalhe do provedor não sai daqui.
+FailureReason = Literal[
+    "saldo_insuficiente",
+    "dados_incorretos",
+    "autorizar_com_banco",
+    "cartao_bloqueado",
+    "recusado_por_seguranca",
+    "pagamento_duplicado",
+    "muitas_tentativas",
+    "recusado",
+]
 
 
 class ProviderError(Exception):
@@ -29,6 +40,7 @@ class Tokens:
     external_user_id: str
     live_mode: bool
     account_label: str | None
+    public_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -41,6 +53,18 @@ class PixRequest:
 
 
 @dataclass(frozen=True)
+class CardRequest:
+    idempotency_key: str
+    external_reference: str
+    amount: Decimal
+    payer_email: str
+    payer_cpf: str | None
+    token: str  # uso único, gerado no navegador; nunca gravado nem logado
+    brand: str
+    installments: int
+
+
+@dataclass(frozen=True)
 class Charge:
     ref: str
     status: ChargeStatus
@@ -48,6 +72,7 @@ class Charge:
     qr_code: str | None = None
     qr_code_base64: str | None = None
     ticket_url: str | None = None
+    failure_reason: FailureReason | None = None
 
 
 class PaymentProvider(Protocol):
@@ -63,6 +88,8 @@ class PaymentProvider(Protocol):
     async def refresh(self, refresh_token: str) -> Tokens: ...
 
     async def create_pix(self, access_token: str, req: PixRequest) -> Charge: ...
+
+    async def create_card(self, access_token: str, req: CardRequest) -> Charge: ...
 
     async def get_charge(self, access_token: str, ref: str) -> Charge: ...
 
