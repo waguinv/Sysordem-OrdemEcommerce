@@ -18,10 +18,11 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx2 as httpx
 import pytest
-from conftest import Cenario
+from conftest import OWNER_URL, Cenario
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from sysordem_api.migrate import alembic_config
 from sysordem_api.payments import registry
 from sysordem_api.payments.mercadopago import verify_signature
 from sysordem_api.payments.provider import (
@@ -607,3 +608,33 @@ def test_cartao_indisponivel_sem_chave_publica(
     )
     _erro(r, 409, "cartao_indisponivel")
     assert fake.card_requests == []
+
+
+def test_migracao_0015_desce_e_sobe(
+    cenario: Cenario, produto: str, fake: FakeProvider, sync_engine: Engine
+) -> None:
+    from alembic import command
+
+    cfg = alembic_config(OWNER_URL)
+    command.downgrade(cfg, "0014")  # sem cobrança com cartão: desce
+    try:
+        with sync_engine.connect() as conn:
+            colunas = conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name IN ('payments', 'payment_accounts')"
+                )
+            ).scalars()
+            assert {"public_key", "installments", "card_brand", "failure_reason"}.isdisjoint(
+                set(colunas)
+            )
+    finally:
+        command.upgrade(cfg, "head")
+
+    _conectar(cenario.ana)
+    p = _pedido(cenario.caio, produto)
+    _cartao(cenario.caio, p, "aprova-" + uuid.uuid4().hex)
+    # Com cobrança no cartão, descer falha de propósito: cobrança não se apaga.
+    with pytest.raises(Exception, match="ck_payments_method"):
+        command.downgrade(cfg, "0014")
+    command.upgrade(cfg, "head")
