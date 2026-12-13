@@ -128,6 +128,13 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Código de retirada:** embalar um pedido de retirada gera 6 dígitos (`pickup_code` na tarefa). `POST /fulfillment/pickups` com o código entrega o pedido; tentativa errada fica na auditoria. Não é senha: fica legível para a loja reenviar.
 - Com a tarefa embalada, o avanço manual para `despachado`/`entregue` é recusado (`use_a_expedicao`); cancelar o pedido embalado tira do romaneio aberto e invalida o código.
 
+## Frete: conexão e cotação (SHP-001 parte A, ADR-0032)
+- **Conectar o Melhor Envio** em 1 clique (OAuth): `POST /shipping/account/connect` e volta em `/shipping/melhorenvio/callback` (state de uso único no Redis, sessão conferida). Tokens cifrados com `API_PAYMENTS_KEY` em campo próprio (`frete:*`); renova sozinho quando faltam 7 dias. Só o dono conecta. Permissões pedidas: `shipping-calculate` e `users-read`.
+- **Origem:** CEP em `/shipping-settings` (`empresa.editar`).
+- **Cotar:** `POST /shipping/quotes` (CEP de destino e volumes) ou `GET /orders/{id}/shipping-quotes` (CEP do pedido e volumes fechados na expedição, com peso e medidas). Só consulta: não grava nada nem gasta saldo. Etiqueta é a parte B, depois do sandbox.
+- **Variáveis** (sem elas, frete indisponível e o resto funciona): `API_ME_CLIENT_ID`, `API_ME_CLIENT_SECRET`, `API_ME_REDIRECT_URI` (`https://<api>/api/v1/shipping/melhorenvio/callback`, igual ao cadastrado no aplicativo do Melhor Envio), `API_ME_API_URL` (padrão: sandbox), `API_ME_USER_AGENT` (nome da aplicação e e-mail de suporte, exigido pelo Melhor Envio), `API_SHIPPING_RETURN_URL` (tela do painel).
+- **NÃO verificado no sandbox** ainda: nada de frete está declarado pronto antes disso.
+
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.

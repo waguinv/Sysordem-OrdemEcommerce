@@ -24,6 +24,7 @@ from sysordem_api.parties.router import router as parties_router
 from sysordem_api.payments import registry as payments_registry
 from sysordem_api.payments.router import router as payments_router
 from sysordem_api.pricing.router import router as pricing_router
+from sysordem_api.shipping import registry as shipping_registry
 from sysordem_api.shipping.router import router as shipping_router
 from sysordem_api.stock.router import router as stock_router
 from sysordem_api.tenants.router import router as tenants_router
@@ -77,6 +78,7 @@ def create_app(
         app.state.sessionmaker = make_sessionmaker(engine)
         app.state.redis = cache
         app.state.payments = payments_registry.build(cfg)
+        app.state.shipping = shipping_registry.build(cfg)
         app.state.storage = storage.build(cfg)
         app.state.mailer = mailer.build(cfg)
         app.state.checks = {"postgres": check_db, "redis": check_redis, "rls": check_rls}
@@ -87,6 +89,9 @@ def create_app(
             if app.state.payments is not None:
                 for provider in app.state.payments.providers.values():
                     await provider.aclose()
+            if app.state.shipping is not None:
+                for shipper in app.state.shipping.providers.values():
+                    await shipper.aclose()
             await cache.aclose()
             await engine.dispose()
 
