@@ -2,7 +2,7 @@ ID,Épico,Prioridade,Conta,História/entrega,Dependência,Semana-base
 FND-001,Fundação,P0,A,Base da API + Docker Compose (API Postgres Redis n8n em fila) + CI — web entra pela faixa B,Nenhuma,1
 FND-002,Fundação,P0,A,Autenticação e sessão segura (ADR-0015),FND-001,1
 FND-003,Fundação,P0,A,MFA para superadmin e ações sensíveis,FND-002,7
-FND-004,Fundação,P0,A,Convite e recuperação de acesso por e-mail,FND-002;MSG-001,4
+FND-004,Fundação,P0,A,Convite e recuperação de acesso por e-mail (ADR-0028: SMTP genérico; token de uso único),FND-002;MSG-001,4
 TEN-001,Multiempresa,P0,A,Tenant context e isolamento PostgreSQL RLS com teste entre empresas,FND-002,1
 TEN-002,Multiempresa,P0,A,RBAC e permissões por ação,TEN-001,2
 AUD-001,Auditoria,P0,A,Audit log para operações críticas,TEN-001,2
