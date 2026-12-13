@@ -34,6 +34,14 @@ class Settings(BaseSettings):
     # Worker (ADR-0024): de quanto em quanto tempo roda as rotinas (vencimentos).
     worker_interval_s: int = Field(default=60, ge=10, le=3600)
 
+    # Arquivos (ADR-0025): armazenamento S3 (MinIO no servidor; R2, Backblaze ou AWS por
+    # configuração). Sem bucket, o envio de imagens responde 503 e o resto funciona.
+    storage_endpoint_url: str | None = None  # vazio = AWS
+    storage_bucket: str | None = None
+    storage_region: str = "us-east-1"
+    storage_access_key: SecretStr | None = None
+    storage_secret_key: SecretStr | None = None
+
     # Pagamentos (ADR-0023). Sem a aplicação do Mercado Pago e a chave de cifra, as rotas de
     # pagamento respondem 409 `pagamentos_indisponiveis` e o resto do sistema funciona.
     mp_client_id: str | None = None

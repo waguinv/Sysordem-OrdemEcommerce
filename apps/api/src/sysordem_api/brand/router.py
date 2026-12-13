@@ -16,6 +16,8 @@ from fastapi.responses import Response
 
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
+from sysordem_api.brand import service
+from sysordem_api.brand.images import MAX_BYTES
 from sysordem_api.brand.schemas import (
     AssetKind,
     BrandAssetOut,
@@ -26,6 +28,7 @@ from sysordem_api.brand.schemas import (
     BrandVersionSummary,
 )
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.storage import StorageDep
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -34,9 +37,28 @@ router = APIRouter(tags=["marca"])
 Ver = Annotated[TenantContext, Depends(require_permission(Permission.EMPRESA_VER))]
 Editar = Annotated[TenantContext, Depends(require_permission(Permission.MARCA_EDITAR))]
 
-MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+_GRANDE = AppError(413, "arquivo_grande", "A imagem pode ter no máximo 2 MB.")
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
+def _erro(e: service.BrandError) -> AppError:
+    return AppError(e.status, e.code, e.message)
+
+
+async def _read_limited(request: Request) -> bytes:
+    """Lê o corpo sem passar do limite: um envio gigante para no primeiro pedaço a mais."""
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > MAX_BYTES:
+        raise _GRANDE
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > MAX_BYTES:
+            raise _GRANDE
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 _CSRF = [Depends(require_csrf_header)]
 _IMAGEM: dict[str, Any] = {
     "content": {
@@ -57,7 +79,7 @@ _IMAGEM: dict[str, Any] = {
     ),
 )
 async def tokens(ctx: Ver, db: DbDep) -> BrandTokens:
-    raise _NAO_IMPLEMENTADO
+    return await service.published_tokens(db, ctx.tenant)
 
 
 @router.get(
@@ -71,7 +93,7 @@ async def tokens(ctx: Ver, db: DbDep) -> BrandTokens:
     ),
 )
 async def ver_marca(ctx: Editar, db: DbDep) -> BrandOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.get_brand(db, ctx.tenant)
 
 
 @router.put(
@@ -86,7 +108,10 @@ async def ver_marca(ctx: Editar, db: DbDep) -> BrandOut:
     ),
 )
 async def salvar_rascunho(ctx: Editar, db: DbDep, body: BrandSettings) -> BrandOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.save_draft(db, ctx.tenant, ctx.user.id, body)
+    except service.BrandError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -112,8 +137,16 @@ async def enviar_imagem(
     db: DbDep,
     request: Request,
     kind: Annotated[AssetKind, Query(description="Para qual campo é a imagem.")],
+    storage: StorageDep,
 ) -> BrandAssetOut:
-    raise _NAO_IMPLEMENTADO
+    data = await _read_limited(request)
+    ctype = request.headers.get("content-type")
+    try:
+        return await service.upload_asset(
+            db, storage, ctx.tenant_id, ctx.user.id, kind, data, ctype
+        )
+    except service.BrandError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -126,8 +159,22 @@ async def enviar_imagem(
     summary="Baixar uma imagem da marca",
     description="Exige `empresa.ver`. Só imagens da empresa ativa.",
 )
-async def baixar_imagem(ctx: Ver, db: DbDep, asset_id: UUID) -> Response:
-    raise _NAO_IMPLEMENTADO
+async def baixar_imagem(ctx: Ver, db: DbDep, asset_id: UUID, storage: StorageDep) -> Response:
+    try:
+        found = await service.download_asset(db, storage, ctx.tenant_id, asset_id)
+    except service.BrandError as e:
+        raise _erro(e) from None
+    return Response(
+        content=found.content,
+        media_type=found.content_type,
+        headers={
+            # A imagem de um id nunca muda; "private": só o navegador de quem tem a sessão.
+            "Cache-Control": "private, max-age=31536000, immutable",
+            "ETag": f'"{found.sha256}"',
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
 
 
 @router.post(
@@ -144,7 +191,10 @@ async def baixar_imagem(ctx: Ver, db: DbDep, asset_id: UUID) -> Response:
     ),
 )
 async def publicar(ctx: Editar, db: DbDep) -> BrandVersionOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.publish(db, ctx.tenant, ctx.actor)
+    except service.BrandError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -155,7 +205,7 @@ async def publicar(ctx: Editar, db: DbDep) -> BrandVersionOut:
     description="Exige `marca.editar`.",
 )
 async def versoes(ctx: Editar, db: DbDep) -> list[BrandVersionSummary]:
-    raise _NAO_IMPLEMENTADO
+    return await service.list_versions(db, ctx.tenant_id)
 
 
 @router.post(
@@ -172,4 +222,7 @@ async def versoes(ctx: Editar, db: DbDep) -> list[BrandVersionSummary]:
     ),
 )
 async def restaurar(ctx: Editar, db: DbDep, version: Annotated[int, Path(ge=1)]) -> BrandVersionOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.restore(db, ctx.tenant, ctx.actor, version)
+    except service.BrandError as e:
+        raise _erro(e) from None

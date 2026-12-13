@@ -50,6 +50,7 @@ class AuditAction(StrEnum):
     PAGAMENTO_CONTA_DESCONECTADA = "pagamento.conta_desconectada"
     PAGAMENTO_COBRANCA_CRIADA = "pagamento.cobranca_criada"
     PAGAMENTO_ATUALIZADO = "pagamento.atualizado"
+    MARCA_PUBLICADA = "marca.publicada"
 
 
 @dataclass(frozen=True)
