@@ -580,6 +580,7 @@ def _variant_out(
         id=v.id,
         sku=v.sku,
         barcode=v.barcode,
+        internal_code="",  # CAT-002 parte 1: a parte 2 cria a coluna e preenche
         options=[o for _, _, o in sorted(opts, key=lambda t: t[0])],
         price=v.price,
         cost=v.cost if show_cost else None,

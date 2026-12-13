@@ -27,5 +27,6 @@
 | 0023 | Pagamentos: cada loja escolhe o provedor; Pix pelo Mercado Pago primeiro, conectado em 1 clique (altera o ADR-0009) | [ADR-0023](ADR-0023-pagamentos-pix-mercadopago.md) |
 | 0024 | Worker: agendador simples no mesmo código da API (vencimentos) | [ADR-0024](ADR-0024-worker-rotinas-agendadas.md) |
 | 0025 | Marca por empresa: rascunho, versões, tokens com contraste automático e imagens em S3 | [ADR-0025](ADR-0025-marca-por-empresa.md) |
+| 0026 | Código interno EAN-13 (prefixo 20) para toda variante, sequência por empresa que nunca se repete | [ADR-0026](ADR-0026-codigo-interno.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

@@ -11,7 +11,7 @@ UI-002,Design system,P0,B,Layout do painel e tela de login,UI-001;FND-002,1
 BRD-001,Marca,P0,A,Modelo TenantBrand com rascunho/publicação e upload seguro de logo (ADR-0025: tokens com contraste automático; imagens em S3; PNG/JPG/WebP),TEN-001,2
 BRD-002,Marca,P0,B,Painel de marca: logo cores contraste automático e pegar cores do logo,UI-001;BRD-001,2
 CAT-001,Cadastros,P0,A,Produtos com variações configuráveis e modelo de segmento Vestuário (ADR-0012),TEN-002,2
-CAT-002,Cadastros,P0,A,Código interno para peças sem EAN,CAT-001,2
+CAT-002,Cadastros,P0,A,Código interno para peças sem EAN (ADR-0026: EAN-13 prefixo 20 por empresa; leitura por código),CAT-001,2
 CAT-003,Cadastros,P0,B,Cadastro de produto e grade pelo celular,CAT-001;UI-002,2
 CUS-001,Cadastros,P0,A,CRUD de clientes e fornecedores,TEN-002,3
 INV-001,Estoque,P0,A,Ledger de estoque saldo transacional e reserva,CAT-001,2

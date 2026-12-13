@@ -236,10 +236,31 @@ class VariantOut(BaseModel):
     id: UUID
     sku: str
     barcode: str | None
+    internal_code: str = Field(
+        description=(
+            "Código interno da variante (CAT-002): EAN-13 começando com 20 (faixa de uso interno "
+            "do GS1), gerado pela empresa em sequência. Nunca muda nem é reaproveitado; serve "
+            "para etiquetar peça sem código de barras próprio."
+        ),
+        examples=["2000000000015"],
+    )
     options: list[VariantOption] = Field(description="Na ordem dos atributos do produto.")
     price: Money
     cost: Money | None = Field(description="null quando o usuário não tem `custos.ver`.")
     status: Status
+
+
+class CodeLookupOut(BaseModel):
+    """Resultado da leitura de um código (câmera, leitor ou digitação)."""
+
+    product_id: UUID
+    product_code: int
+    product_name: str
+    unit: Unit
+    matched: Literal["barcode", "internal_code"] = Field(
+        description="Qual código bateu: o de barras do fabricante ou o interno."
+    )
+    variant: VariantOut
 
 
 class ProductAttributeOut(BaseModel):
