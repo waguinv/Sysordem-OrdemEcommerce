@@ -18,7 +18,8 @@ x-api-env: &api-env
 
 services:
   postgres:
-    image: postgres:17
+    # Mesma imagem que outros sistemas do servidor já usam: não baixa nada novo (disco compartilhado).
+    image: postgres:17.6-bookworm
     restart: unless-stopped
     mem_limit: 512m
     environment:
