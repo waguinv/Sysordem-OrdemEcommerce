@@ -7048,9 +7048,16 @@
               }
             ],
             "title": "Note"
+          },
+          "session_id": {
+            "description": "O caixa que está sendo fechado. Já fechado: devolve o mesmo (reenvio).",
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
           }
         },
         "required": [
+          "session_id",
           "counted_cash"
         ],
         "title": "SessionCloseIn",
@@ -18152,7 +18159,7 @@
     },
     "/api/v1/pos/session/close": {
       "post": {
-        "description": "Exige `caixa.operar`. Informa o dinheiro contado; o backend grava o esperado e a diferença. Sem caixa aberto: 409 `caixa_fechado`.",
+        "description": "Exige `caixa.operar`. Informa o caixa e o dinheiro contado; o backend grava o esperado e a diferença. Caixa já fechado: devolve o mesmo (reenvio seguro).",
         "operationId": "pdv_fechar_caixa",
         "parameters": [
           {
@@ -18215,7 +18222,7 @@
             },
             "description": "Forbidden"
           },
-          "409": {
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -18223,7 +18230,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Not Found"
           },
           "422": {
             "content": {

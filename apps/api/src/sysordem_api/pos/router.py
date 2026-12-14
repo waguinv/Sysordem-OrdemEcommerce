@@ -132,11 +132,11 @@ async def lancar_movimento(
     "/session/close",
     response_model=SessionOut,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 409, 422),
+    responses=error_responses(401, 403, 404, 422),
     summary="Fechar o caixa",
     description=(
-        "Exige `caixa.operar`. Informa o dinheiro contado; o backend grava o esperado e a "
-        "diferença. Sem caixa aberto: 409 `caixa_fechado`."
+        "Exige `caixa.operar`. Informa o caixa e o dinheiro contado; o backend grava o "
+        "esperado e a diferença. Caixa já fechado: devolve o mesmo (reenvio seguro)."
     ),
 )
 async def fechar_caixa(body: SessionCloseIn, ctx: Operar, db: DbDep) -> SessionOut:

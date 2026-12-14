@@ -58,6 +58,9 @@ class MovementIn(BaseModel):
 
 
 class SessionCloseIn(BaseModel):
+    session_id: UUID = Field(
+        description="O caixa que está sendo fechado. Já fechado: devolve o mesmo (reenvio)."
+    )
     counted_cash: Money = Field(description="Dinheiro contado na gaveta ao fechar.")
     note: Note | None = None
 

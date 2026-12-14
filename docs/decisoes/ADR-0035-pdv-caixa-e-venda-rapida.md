@@ -58,7 +58,7 @@ Só vale para vendas feitas pelo PDV; pedido comum continua com a regra do ADR-0
 
 - **Fechar** informa o **dinheiro contado** na gaveta e uma observação opcional. O backend calcula o esperado (troco inicial + vendas em dinheiro − troco dado − estornos em dinheiro + suprimentos − sangrias) e grava a **diferença** (sobra ou falta).
 - Quem tem **`caixa.conferir`** (dono e administrador) vê o esperado por forma, a diferença e o histórico de caixas. A **equipe fecha sem ver o esperado** (fechamento cego), prática comum contra ajuste do valor contado.
-- Fechar de novo devolve o caixa fechado. Depois de fechado, nada muda.
+- Fechar diz **qual caixa** está sendo fechado (o que o operador viu aberto): fechar de novo, por reenvio, devolve o mesmo caixa fechado. Depois de fechado, nada muda.
 
 ### 7. Recibo não fiscal
 
