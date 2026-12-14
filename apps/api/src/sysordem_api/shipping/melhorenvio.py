@@ -19,6 +19,7 @@ from sysordem_api.shipping.provider import (
     ProviderError,
     ProviderRejected,
     QuoteRequest,
+    Service,
     Tokens,
 )
 
@@ -161,6 +162,26 @@ class MelhorEnvio:
         rows = data if isinstance(data, list) else [data] if isinstance(data, dict) else []
         found = [option_from(r) for r in rows if isinstance(r, dict)]
         return [o for o in found if o is not None]
+
+    async def services(self, access_token: str) -> list[Service]:
+        """Serviços das transportadoras (`GET /api/v2/me/shipment/services`). Só leitura.
+        [verificar no sandbox] a lista com a conta conectada."""
+        data = await self._call("GET", "/api/v2/me/shipment/services", access_token)
+        rows = data if isinstance(data, list) else []
+        found: list[Service] = []
+        for r in rows:
+            if not isinstance(r, dict) or r.get("id") is None:
+                continue
+            raw_company = r.get("company")
+            company: dict[str, Any] = raw_company if isinstance(raw_company, dict) else {}
+            found.append(
+                Service(
+                    service_id=str(r["id"])[:20],
+                    service=str(r.get("name") or "")[:60],
+                    company=str(company["name"])[:60] if company.get("name") else None,
+                )
+            )
+        return found
 
     # ---------- HTTP ----------
 

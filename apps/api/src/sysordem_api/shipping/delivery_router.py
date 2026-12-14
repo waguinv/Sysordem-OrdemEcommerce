@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.shipping import delivery_service as service
 from sysordem_api.shipping.delivery_schemas import (
     CarrierServicesOut,
     DeliveryOptionsIn,
@@ -24,6 +25,7 @@ from sysordem_api.shipping.delivery_schemas import (
     DeliveryZoneOut,
 )
 from sysordem_api.shipping.registry import ShippingDep
+from sysordem_api.shipping.service import ShippingError
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -34,7 +36,20 @@ EditarEmpresa = Annotated[TenantContext, Depends(require_permission(Permission.E
 CriarPedido = Annotated[TenantContext, Depends(require_permission(Permission.PEDIDOS_CRIAR))]
 
 _CSRF = [Depends(require_csrf_header)]
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+_ERRORS: dict[str, tuple[int, str]] = {
+    "frete_indisponivel": (409, "Cotação de frete ainda não está disponível."),
+    "conta_nao_conectada": (409, "Conecte o serviço de frete em Configurações."),
+    "conta_expirada": (409, "A conexão com o serviço de frete venceu. Conecte de novo."),
+    "provedor_fora_do_ar": (502, "O serviço de frete não respondeu. Tente de novo."),
+    "faixa_nao_encontrada": (404, "Faixa de entrega não encontrada."),
+    "faixa_sobreposta": (409, "Esta faixa de CEP cruza com outra faixa ativa."),
+    "limite_de_faixas": (409, "Limite de faixas de entrega atingido."),
+}
+
+
+def _erro(e: ShippingError) -> AppError:
+    status_code, message = _ERRORS.get(e.code, (409, "Não foi possível concluir."))
+    return AppError(status_code, e.code, message, e.details)
 
 
 @router.get(
@@ -45,7 +60,7 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
     description="Exige `empresa.ver`. Empresa que nunca configurou vem com tudo desligado.",
 )
 async def ver_formas_de_entrega(ctx: VerEmpresa, db: DbDep) -> DeliverySettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.get_settings(db, ctx.tenant_id)
 
 
 @router.put(
@@ -62,7 +77,7 @@ async def ver_formas_de_entrega(ctx: VerEmpresa, db: DbDep) -> DeliverySettingsO
 async def alterar_formas_de_entrega(
     body: DeliverySettingsUpdate, ctx: EditarEmpresa, db: DbDep
 ) -> DeliverySettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.update_settings(db, ctx.tenant_id, ctx.actor, body)
 
 
 @router.get(
@@ -79,7 +94,10 @@ async def alterar_formas_de_entrega(
 async def servicos_da_transportadora(
     ctx: VerEmpresa, db: DbDep, runtime: ShippingDep
 ) -> CarrierServicesOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.carrier_services(db, runtime, ctx.tenant_id)
+    except ShippingError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -90,7 +108,7 @@ async def servicos_da_transportadora(
     description="Exige `empresa.ver`. Em ordem de CEP inicial.",
 )
 async def listar_faixas(ctx: VerEmpresa, db: DbDep) -> list[DeliveryZoneOut]:
-    raise _NAO_IMPLEMENTADO
+    return await service.list_zones(db, ctx.tenant_id)
 
 
 @router.post(
@@ -106,7 +124,10 @@ async def listar_faixas(ctx: VerEmpresa, db: DbDep) -> list[DeliveryZoneOut]:
     ),
 )
 async def criar_faixa(body: DeliveryZoneIn, ctx: EditarEmpresa, db: DbDep) -> DeliveryZoneOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.create_zone(db, ctx.tenant_id, ctx.actor, body)
+    except ShippingError as e:
+        raise _erro(e) from None
 
 
 @router.put(
@@ -120,7 +141,10 @@ async def criar_faixa(body: DeliveryZoneIn, ctx: EditarEmpresa, db: DbDep) -> De
 async def alterar_faixa(
     zone_id: UUID, body: DeliveryZoneIn, ctx: EditarEmpresa, db: DbDep
 ) -> DeliveryZoneOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.update_zone(db, ctx.tenant_id, ctx.actor, zone_id, body)
+    except ShippingError as e:
+        raise _erro(e) from None
 
 
 @router.delete(
@@ -132,7 +156,10 @@ async def alterar_faixa(
     description="Exige `empresa.editar`. 404 `faixa_nao_encontrada`.",
 )
 async def remover_faixa(zone_id: UUID, ctx: EditarEmpresa, db: DbDep) -> None:
-    raise _NAO_IMPLEMENTADO
+    try:
+        await service.delete_zone(db, ctx.tenant_id, ctx.actor, zone_id)
+    except ShippingError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -150,4 +177,4 @@ async def remover_faixa(zone_id: UUID, ctx: EditarEmpresa, db: DbDep) -> None:
 async def calcular_opcoes(
     body: DeliveryOptionsIn, ctx: CriarPedido, db: DbDep, runtime: ShippingDep
 ) -> DeliveryOptionsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.options(db, runtime, ctx.tenant_id, body)

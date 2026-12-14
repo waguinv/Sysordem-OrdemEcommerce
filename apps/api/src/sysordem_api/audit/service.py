@@ -68,6 +68,10 @@ class AuditAction(StrEnum):
     FRETE_CONTA_CONECTADA = "frete.conta_conectada"
     FRETE_CONTA_DESCONECTADA = "frete.conta_desconectada"
     FRETE_ORIGEM_ALTERADA = "frete.origem_alterada"
+    ENTREGA_CONFIGURACAO_ALTERADA = "entrega.configuracao_alterada"
+    ENTREGA_FAIXA_CRIADA = "entrega.faixa_criada"
+    ENTREGA_FAIXA_ALTERADA = "entrega.faixa_alterada"
+    ENTREGA_FAIXA_REMOVIDA = "entrega.faixa_removida"
 
 
 @dataclass(frozen=True)
