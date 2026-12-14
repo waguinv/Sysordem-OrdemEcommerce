@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     me_user_agent: str = "Ordem+ E-commerce"
     shipping_return_url: str = "http://localhost:3000/configuracoes/frete"
 
+    # Automações (AUT-001, ADR-0036): webhook do n8n da plataforma e o segredo da assinatura
+    # HMAC. Sem os dois, nada é entregue e o evento de teste responde 409.
+    automation_webhook_url: str | None = None
+    automation_secret: SecretStr | None = None
+
     # E-mail por SMTP (FND-004, ADR-0028). Sem host, nada é enviado: convites saem com
     # `email_sent=false` e o pedido de nova senha responde 202 do mesmo jeito.
     smtp_host: str | None = None
