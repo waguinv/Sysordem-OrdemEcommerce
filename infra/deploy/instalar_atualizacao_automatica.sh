@@ -23,6 +23,14 @@ done
 # Repositório privado: sem o token de leitura, o servidor não consegue conferir o CI.
 credenciais="${LV_CREDENCIAIS:-/etc/lojavirtual/git-credenciais}"
 [ -s "$credenciais" ] || { echo "Falta $credenciais (token de leitura do GitHub). Nada foi alterado."; exit 1; }
+grep -q '^https://x-access-token:' "$credenciais" \
+  || { echo "$credenciais precisa da linha https://x-access-token:TOKEN@github.com. Nada foi alterado."; exit 1; }
+
+# O git da loja usa só o próprio arquivo, nunca o helper global do root (token de outros sistemas).
+raiz="$(cd "$dir/../.." && pwd)"
+git -C "$raiz" config --unset-all credential.helper || true
+git -C "$raiz" config --add credential.helper ""
+git -C "$raiz" config --add credential.helper "store --file=$credenciais"
 
 cat > "$unidades/$nome.service" <<EOF
 [Unit]

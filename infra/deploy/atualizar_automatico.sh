@@ -6,6 +6,8 @@
 #
 # O repositório é privado: o token de leitura fica em LV_CREDENCIAIS (padrão /etc/lojavirtual/git-credenciais,
 # uma linha https://x-access-token:TOKEN@github.com, chmod 600). O mesmo arquivo serve ao git fetch.
+# Vale só a linha x-access-token e só este arquivo: o servidor é compartilhado e o root pode ter um
+# credential.helper global com o token de outros sistemas (sem permissão de ler o CI daqui).
 set -euo pipefail
 
 # Responde "sucesso", "pendente" ou "falha" para o CI do commit. Sem resposta do GitHub: "pendente".
@@ -42,14 +44,15 @@ main() {
   CABECALHO="$(mktemp)"
   trap 'rm -f "$CABECALHO"' RETURN
   credenciais="${LV_CREDENCIAIS:-/etc/lojavirtual/git-credenciais}"
-  token="$(sed -nE 's#^https://[^:]+:([^@]+)@github\.com.*#\1#p' "$credenciais" 2> /dev/null | head -1 || true)"
+  token="$(sed -nE 's#^https://x-access-token:([^@]+)@github\.com.*#\1#p' "$credenciais" 2> /dev/null | head -1 || true)"
   if [ -n "$token" ]; then
     printf 'Authorization: Bearer %s\n' "$token" > "$CABECALHO"
   fi
   token=""
 
   cd "$raiz"
-  git fetch --quiet origin main
+  # "credential.helper=" vazio descarta os helpers globais; depois, só o nosso arquivo.
+  git -c credential.helper= -c credential.helper="store --file=$credenciais" fetch --quiet origin main
   atual="$(git rev-parse HEAD)"
   novo="$(git rev-parse origin/main)"
 
