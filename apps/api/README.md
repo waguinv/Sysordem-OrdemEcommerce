@@ -8,6 +8,9 @@ Na raiz do repositório: copie `.env.example` para `.env`, troque as senhas e ro
 - `http://127.0.0.1:8000/health/ready` — banco e Redis respondem (503 se algum falhar).
 - `http://127.0.0.1:8000/docs` — documentação interativa.
 
+## Servidor (produção)
+Passo a passo em [`infra/deploy/README.md`](../../infra/deploy/README.md) (ADR-0033). Variável `API_*` vazia conta como ausente.
+
 ## Rodar checagens sem Docker
 ```
 cd apps/api
