@@ -1,12 +1,14 @@
 """PDV: validações de entrada do caixa e da venda rápida (POS-001, ADR-0035)."""
 
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
 from sysordem_api.pos.schemas import MovementIn, PosPaymentIn, PosSaleIn, SessionOpenIn
+from sysordem_api.pos.service import PosError, expected_cash, order_payment_method, settle
 
 V1, V2 = str(uuid.uuid4()), str(uuid.uuid4())
 
@@ -79,3 +81,86 @@ def test_caixa_e_movimentos() -> None:
     ):
         with pytest.raises(ValidationError):
             MovementIn.model_validate(ruim)
+
+
+# ---------- pagamentos e troco (regra pura) ----------
+
+
+def _pg(method: str, amount: str, **kw: Any) -> PosPaymentIn:
+    return PosPaymentIn.model_validate({"method": method, "amount": amount} | kw)
+
+
+def _erro_pdv(total: str, *pagamentos: PosPaymentIn) -> PosError:
+    with pytest.raises(PosError) as e:
+        settle(Decimal(total), list(pagamentos))
+    return e.value
+
+
+def test_dinheiro_com_troco() -> None:
+    linhas, troco = settle(Decimal("100.00"), [_pg("dinheiro", "150.00")])
+    assert troco == Decimal("50.00")
+    (linha,) = linhas
+    assert (linha.amount, linha.received, linha.change) == (
+        Decimal("100.00"),
+        Decimal("150.00"),
+        Decimal("50.00"),
+    )
+    assert order_payment_method(linhas) == "dinheiro"
+
+
+def test_varias_formas_dinheiro_cobre_o_resto() -> None:
+    linhas, troco = settle(
+        Decimal("100.00"),
+        [_pg("cartao_credito", "60.00", installments=2), _pg("dinheiro", "50.00")],
+    )
+    assert troco == Decimal("10.00")
+    assert [(lin.method, lin.amount) for lin in linhas] == [
+        ("cartao_credito", Decimal("60.00")),
+        ("dinheiro", Decimal("40.00")),
+    ]
+    assert linhas[0].received is None and linhas[0].change is None
+    assert order_payment_method(linhas) == "misto"
+
+
+def test_pagamento_exato_sem_dinheiro() -> None:
+    linhas, troco = settle(Decimal("100.00"), [_pg("pix", "40.00"), _pg("cartao_debito", "60.00")])
+    assert troco == 0 and sum(lin.amount for lin in linhas) == Decimal("100.00")
+
+
+def test_total_zero_sem_pagamento() -> None:
+    linhas, troco = settle(Decimal("0.00"), [])
+    assert linhas == [] and troco == 0
+    assert order_payment_method(linhas) == "outro"
+
+
+def test_pagamentos_que_nao_fecham() -> None:
+    falta = _erro_pdv("100.00", _pg("pix", "60.00"))
+    assert (falta.code, falta.details) == (
+        "pagamento_incompleto",
+        {"total": "100.00", "missing": "40.00"},
+    )
+    falta = _erro_pdv("100.00", _pg("pix", "50.00"), _pg("dinheiro", "30.00"))
+    assert (falta.code, falta.details) == (
+        "pagamento_incompleto",
+        {"total": "100.00", "missing": "20.00"},
+    )
+    assert _erro_pdv("100.00", _pg("cartao_credito", "120.00")).code == (
+        "pagamento_maior_que_o_total"
+    )
+    # Dinheiro quando nada falta seria só troco: recusado.
+    assert _erro_pdv("100.00", _pg("pix", "100.00"), _pg("dinheiro", "10.00")).code == (
+        "pagamento_maior_que_o_total"
+    )
+    assert _erro_pdv("10.00").code == "pagamento_incompleto"
+
+
+def test_dinheiro_esperado_na_gaveta() -> None:
+    somas = {
+        ("venda", "dinheiro"): Decimal("100.00"),
+        ("estorno", "dinheiro"): Decimal("30.00"),
+        ("suprimento", "dinheiro"): Decimal("20.00"),
+        ("sangria", "dinheiro"): Decimal("50.00"),
+        ("venda", "pix"): Decimal("999.00"),  # Pix e cartão não entram na gaveta
+    }
+    assert expected_cash(Decimal("100.00"), somas) == Decimal("140.00")
+    assert expected_cash(Decimal("80.00"), {}) == Decimal("80.00")

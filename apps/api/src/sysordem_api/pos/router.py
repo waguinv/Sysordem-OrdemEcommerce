@@ -14,6 +14,8 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.orders.service import OrderError
+from sysordem_api.pos import service
 from sysordem_api.pos.schemas import (
     MovementIn,
     MovementOut,
@@ -74,7 +76,18 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "quantidade_fracionada": (422, "Este produto só é vendido em quantidade inteira."),
 }
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
+def _erro(e: service.PosError | OrderError) -> AppError:
+    status_code, message = _ERRORS.get(e.code, (409, "Não foi possível concluir."))
+    return AppError(status_code, e.code, message, e.details)
+
+
+def _confere(ctx: TenantContext) -> bool:
+    return Permission.CAIXA_CONFERIR in ctx.permissions
+
+
+def _ve_documento(ctx: TenantContext) -> bool:
+    return Permission.CLIENTES_DOCUMENTO in ctx.permissions
 
 
 # ---------- caixa ----------
@@ -91,7 +104,7 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
     ),
 )
 async def caixa_aberto(ctx: Operar, db: DbDep) -> SessionOut | None:
-    raise _NAO_IMPLEMENTADO
+    return await service.current_session(db, ctx.tenant_id, conferir=_confere(ctx))
 
 
 @router.post(
@@ -107,7 +120,12 @@ async def caixa_aberto(ctx: Operar, db: DbDep) -> SessionOut | None:
     ),
 )
 async def abrir_caixa(body: SessionOpenIn, ctx: Operar, db: DbDep) -> SessionOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.open_session(
+            db, ctx.tenant_id, ctx.actor, body, conferir=_confere(ctx)
+        )
+    except service.PosError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -125,7 +143,13 @@ async def abrir_caixa(body: SessionOpenIn, ctx: Operar, db: DbDep) -> SessionOut
 async def lancar_movimento(
     body: MovementIn, key: IdempotencyKey, ctx: Operar, db: DbDep, response: Response
 ) -> MovementOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        out, created = await service.add_movement(db, ctx.tenant_id, ctx.actor, body, key)
+    except service.PosError as e:
+        raise _erro(e) from None
+    if not created:
+        response.status_code = 200
+    return out
 
 
 @router.post(
@@ -140,7 +164,12 @@ async def lancar_movimento(
     ),
 )
 async def fechar_caixa(body: SessionCloseIn, ctx: Operar, db: DbDep) -> SessionOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.close_session(
+            db, ctx.tenant_id, ctx.actor, body, conferir=_confere(ctx)
+        )
+    except service.PosError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -156,7 +185,10 @@ async def listar_caixas(
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> SessionPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_sessions(db, ctx.tenant_id, cursor, limit)
+    except service.PosError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -167,7 +199,10 @@ async def listar_caixas(
     description="Exige `caixa.conferir`.",
 )
 async def ver_caixa(session_id: UUID, ctx: Conferir, db: DbDep) -> SessionDetailOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_session(db, ctx.tenant_id, session_id)
+    except service.PosError as e:
+        raise _erro(e) from None
 
 
 # ---------- venda ----------
@@ -191,7 +226,13 @@ async def ver_caixa(session_id: UUID, ctx: Conferir, db: DbDep) -> SessionDetail
 async def vender(
     body: PosSaleIn, key: IdempotencyKey, ctx: Operar, db: DbDep, response: Response
 ) -> PosSaleOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        out, created = await service.sell(db, ctx.tenant_id, ctx.actor, ctx.permissions, body, key)
+    except (service.PosError, OrderError) as e:
+        raise _erro(e) from None
+    if not created:
+        response.status_code = 200
+    return out
 
 
 @router.get(
@@ -202,7 +243,10 @@ async def vender(
     description="Exige `pedidos.ver`. Dados do recibo não fiscal (reimpressão).",
 )
 async def ver_venda(order_id: UUID, ctx: VerPedido, db: DbDep) -> PosSaleOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_sale(db, ctx.tenant_id, order_id, show_document=_ve_documento(ctx))
+    except service.PosError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -218,4 +262,9 @@ async def ver_venda(order_id: UUID, ctx: VerPedido, db: DbDep) -> PosSaleOut:
     ),
 )
 async def cancelar_venda(order_id: UUID, body: PosCancelIn, ctx: Cancelar, db: DbDep) -> PosSaleOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.cancel_sale(
+            db, ctx.tenant_id, ctx.actor, order_id, body, show_document=_ve_documento(ctx)
+        )
+    except (service.PosError, OrderError) as e:
+        raise _erro(e) from None

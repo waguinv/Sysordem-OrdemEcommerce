@@ -145,6 +145,14 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Opções para o checkout** em `POST /delivery-options` (`pedidos.criar`): CEP, subtotal e volumes (ou o pacote padrão). Preço e frete grátis calculados no servidor. Problema na transportadora não é erro: as opções dela somem e `carrier_status` diz o motivo.
 - Migração 0019 (`delivery_settings`, `delivery_zones`, com RLS). **NÃO verificado no sandbox:** a lista de serviços do Melhor Envio.
 
+## PDV: caixa e venda rápida (POS-001, ADR-0035)
+- **Um caixa aberto por empresa** em `/pos/session`: abrir com troco inicial, `POST /pos/session/movements` para sangria e suprimento (com motivo e `Idempotency-Key`) e `POST /pos/session/close` com o dinheiro contado e o id do caixa (reenvio devolve o mesmo fechamento).
+- **Fechamento cego:** esperado, diferença e totais por forma só aparecem para quem tem `caixa.conferir` (dono e administrador). A equipe tem `caixa.operar`. Histórico em `GET /pos/sessions`.
+- **Venda rápida** em `POST /pos/sales` (`Idempotency-Key`): uma transação cria o pedido de balcão, aplica preço, desconto e custo do pedido (ADR-0022), baixa o estoque, marca como entregue e lança as formas de pagamento no caixa. Aceita até 5 formas. No dinheiro vai o valor entregue pelo cliente, e o troco é calculado (`pos/service.py:settle`). A forma do pedido vira `misto` quando há mais de uma.
+- **Cancelar venda** (`pedidos.cancelar`) só enquanto o caixa da venda estiver aberto: estorno no estoque e no caixa. Depois disso, vira devolução (P1).
+- O recibo não fiscal sai de `GET /pos/sales/{order_id}`.
+- Migração 0020 cria `cash_sessions`, `pos_sales` e `cash_movements`, com RLS. Os movimentos só se acrescentam.
+
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.

@@ -72,6 +72,10 @@ class AuditAction(StrEnum):
     ENTREGA_FAIXA_CRIADA = "entrega.faixa_criada"
     ENTREGA_FAIXA_ALTERADA = "entrega.faixa_alterada"
     ENTREGA_FAIXA_REMOVIDA = "entrega.faixa_removida"
+    CAIXA_ABERTO = "caixa.aberto"
+    CAIXA_MOVIMENTO = "caixa.movimento"
+    CAIXA_FECHADO = "caixa.fechado"
+    CAIXA_VENDA_CANCELADA = "caixa.venda_cancelada"
 
 
 @dataclass(frozen=True)
