@@ -1267,6 +1267,111 @@
         "title": "CardOut",
         "type": "object"
       },
+      "CarrierConfig": {
+        "properties": {
+          "enabled": {
+            "default": false,
+            "description": "Serviços da transportadora do provedor conectado.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "extra_days": {
+            "default": 0,
+            "description": "Dias a mais de manuseio, somados ao prazo.",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Extra Days",
+            "type": "integer"
+          },
+          "extra_fee": {
+            "default": "0",
+            "description": "Acréscimo fixo por envio (embalagem, manuseio).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Extra Fee",
+            "type": "string"
+          },
+          "services": {
+            "description": "Ids dos serviços a mostrar, como em `GET /delivery-settings/carrier-services`. Vazia: todos.",
+            "items": {
+              "maxLength": 20,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "title": "CarrierConfig",
+        "type": "object"
+      },
+      "CarrierServiceOut": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Transportadora, ex.: \"Correios\", \"Jadlog\".",
+            "title": "Company"
+          },
+          "service": {
+            "description": "Ex.: \"PAC\", \"SEDEX\", \".Package\".",
+            "title": "Service",
+            "type": "string"
+          },
+          "service_id": {
+            "maxLength": 20,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "service",
+          "company"
+        ],
+        "title": "CarrierServiceOut",
+        "type": "object"
+      },
+      "CarrierServicesOut": {
+        "properties": {
+          "live_mode": {
+            "title": "Live Mode",
+            "type": "boolean"
+          },
+          "provider": {
+            "description": "Identificador do provedor, como em `GET /shipping/providers`.",
+            "examples": [
+              "melhorenvio"
+            ],
+            "pattern": "^[a-z0-9_]{2,20}$",
+            "title": "Provider",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/CarrierServiceOut"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "provider",
+          "live_mode",
+          "services"
+        ],
+        "title": "CarrierServicesOut",
+        "type": "object"
+      },
       "CategoryIn": {
         "properties": {
           "name": {
@@ -2208,6 +2313,423 @@
         "title": "DeliveryIn",
         "type": "object"
       },
+      "DeliveryOptionOut": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Transportadora, quando houver.",
+            "title": "Company"
+          },
+          "days_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Max"
+          },
+          "days_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Min"
+          },
+          "free": {
+            "title": "Free",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Identificador estável da opção: `retirada`, `zona:<uuid>` ou `<provedor>:<serviço>`. O checkout envia este id; o servidor recalcula o preço.",
+            "examples": [
+              "retirada",
+              "melhorenvio:1"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Instruções da retirada.",
+            "title": "Instructions"
+          },
+          "kind": {
+            "enum": [
+              "retirada",
+              "entrega_propria",
+              "transportadora"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "description": "Nome para mostrar, ex.: \"Retirar na loja\", \"PAC\".",
+            "title": "Label",
+            "type": "string"
+          },
+          "original_price": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preço antes do frete grátis; `null` quando não houve desconto.",
+            "title": "Original Price"
+          },
+          "price": {
+            "description": "Preço final (0 quando grátis).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "company",
+          "price",
+          "original_price",
+          "free",
+          "days_min",
+          "days_max",
+          "instructions"
+        ],
+        "title": "DeliveryOptionOut",
+        "type": "object"
+      },
+      "DeliveryOptionsIn": {
+        "properties": {
+          "subtotal": {
+            "description": "Subtotal dos produtos, para o frete grátis.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "to_zip_code": {
+            "anyOf": [
+              {
+                "description": "CEP, com ou sem hífen.",
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CEP de destino. Sem ele, só a retirada aparece.",
+            "title": "To Zip Code"
+          },
+          "volumes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VolumeIn"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Volumes medidos. Sem eles, usa o pacote padrão da loja.",
+            "title": "Volumes"
+          }
+        },
+        "required": [
+          "subtotal"
+        ],
+        "title": "DeliveryOptionsIn",
+        "type": "object"
+      },
+      "DeliveryOptionsOut": {
+        "properties": {
+          "carrier_status": {
+            "description": "Situação da transportadora. Diferente de `ok`, as opções dela não aparecem e as outras continuam; a tela mostra o caminho para resolver.",
+            "enum": [
+              "ok",
+              "desligada",
+              "frete_indisponivel",
+              "conta_nao_conectada",
+              "conta_expirada",
+              "origem_nao_configurada",
+              "sem_cep",
+              "sem_pacote",
+              "provedor_recusou",
+              "provedor_fora_do_ar"
+            ],
+            "title": "Carrier Status",
+            "type": "string"
+          },
+          "live_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`false`: preços do sandbox. `null`: sem transportadora.",
+            "title": "Live Mode"
+          },
+          "options": {
+            "description": "Retirada primeiro; depois do mais barato.",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "to_zip_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Zip Code"
+          }
+        },
+        "required": [
+          "to_zip_code",
+          "options",
+          "carrier_status",
+          "live_mode"
+        ],
+        "title": "DeliveryOptionsOut",
+        "type": "object"
+      },
+      "DeliverySettingsOut": {
+        "properties": {
+          "carrier": {
+            "$ref": "#/components/schemas/CarrierConfig"
+          },
+          "default_package": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Peso e medidas do pacote padrão. Sem ele, a cotação precisa de volumes."
+          },
+          "free_shipping": {
+            "$ref": "#/components/schemas/FreeShippingConfig"
+          },
+          "local_delivery": {
+            "$ref": "#/components/schemas/LocalDeliveryConfig"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PickupConfig"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null`: nunca configurado (tudo desligado).",
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "DeliverySettingsOut",
+        "type": "object"
+      },
+      "DeliverySettingsUpdate": {
+        "properties": {
+          "carrier": {
+            "$ref": "#/components/schemas/CarrierConfig"
+          },
+          "default_package": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Peso e medidas do pacote padrão. Sem ele, a cotação precisa de volumes."
+          },
+          "free_shipping": {
+            "$ref": "#/components/schemas/FreeShippingConfig"
+          },
+          "local_delivery": {
+            "$ref": "#/components/schemas/LocalDeliveryConfig"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PickupConfig"
+          }
+        },
+        "title": "DeliverySettingsUpdate",
+        "type": "object"
+      },
+      "DeliveryZoneIn": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "days_max": {
+            "default": 0,
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Days Max",
+            "type": "integer"
+          },
+          "days_min": {
+            "default": 0,
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Days Min",
+            "type": "integer"
+          },
+          "fee": {
+            "description": "Taxa de entrega da faixa.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Fee",
+            "type": "string"
+          },
+          "name": {
+            "examples": [
+              "Centro e bairros próximos"
+            ],
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "zip_end": {
+            "description": "CEP, com ou sem hífen.",
+            "maxLength": 10,
+            "title": "Zip End",
+            "type": "string"
+          },
+          "zip_start": {
+            "description": "CEP, com ou sem hífen.",
+            "maxLength": 10,
+            "title": "Zip Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "zip_start",
+          "zip_end",
+          "fee"
+        ],
+        "title": "DeliveryZoneIn",
+        "type": "object"
+      },
+      "DeliveryZoneOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "days_max": {
+            "title": "Days Max",
+            "type": "integer"
+          },
+          "days_min": {
+            "title": "Days Min",
+            "type": "integer"
+          },
+          "fee": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Fee",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "zip_end": {
+            "title": "Zip End",
+            "type": "string"
+          },
+          "zip_start": {
+            "title": "Zip Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "zip_start",
+          "zip_end",
+          "fee",
+          "days_min",
+          "days_max",
+          "active",
+          "updated_at"
+        ],
+        "title": "DeliveryZoneOut",
+        "type": "object"
+      },
       "DiscountIn": {
         "description": "Desconto no pedido todo: percentual sobre o subtotal ou valor em reais.",
         "properties": {
@@ -2366,6 +2888,39 @@
           "request_id"
         ],
         "title": "ErrorBody",
+        "type": "object"
+      },
+      "FreeShippingConfig": {
+        "properties": {
+          "applies_to": {
+            "description": "`entrega_propria`: a taxa da faixa vira zero. `transportadora`: só a opção mais barata vira zero.",
+            "items": {
+              "enum": [
+                "entrega_propria",
+                "transportadora"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Applies To",
+            "type": "array"
+          },
+          "min_amount": {
+            "anyOf": [
+              {
+                "description": "Valor em reais, ex.: \"59.90\".",
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Subtotal mínimo para frete grátis. `null`: sem frete grátis.",
+            "title": "Min Amount"
+          }
+        },
+        "title": "FreeShippingConfig",
         "type": "object"
       },
       "FulfillmentSettingsOut": {
@@ -2651,6 +3206,18 @@
           "email_sent"
         ],
         "title": "InviteOut",
+        "type": "object"
+      },
+      "LocalDeliveryConfig": {
+        "properties": {
+          "enabled": {
+            "default": false,
+            "description": "Entrega própria (motoboy, carro). Faixas de CEP em `/delivery-zones`.",
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "LocalDeliveryConfig",
         "type": "object"
       },
       "LoginRequest": {
@@ -4432,6 +4999,43 @@
         "title": "PackIn",
         "type": "object"
       },
+      "PackageConfig": {
+        "description": "Pacote padrão: usado para cotar quando ainda não há volumes medidos.",
+        "properties": {
+          "height_cm": {
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Height Cm",
+            "type": "integer"
+          },
+          "length_cm": {
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Length Cm",
+            "type": "integer"
+          },
+          "weight_grams": {
+            "maximum": 30000.0,
+            "minimum": 1.0,
+            "title": "Weight Grams",
+            "type": "integer"
+          },
+          "width_cm": {
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Width Cm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weight_grams",
+          "height_cm",
+          "width_cm",
+          "length_cm"
+        ],
+        "title": "PackageConfig",
+        "type": "object"
+      },
       "PackageIn": {
         "properties": {
           "height_cm": {
@@ -4991,6 +5595,38 @@
           "permissions"
         ],
         "title": "PermissionsOut",
+        "type": "object"
+      },
+      "PickupConfig": {
+        "properties": {
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Endereço e horário para retirar, mostrados ao cliente.",
+            "title": "Instructions"
+          },
+          "ready_in_days": {
+            "default": 0,
+            "description": "Dias até ficar pronto para retirar.",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Ready In Days",
+            "type": "integer"
+          }
+        },
+        "title": "PickupConfig",
         "type": "object"
       },
       "PickupIn": {
@@ -10879,6 +11515,603 @@
         "summary": "Anonimizar cliente (pedido do titular, LGPD)",
         "tags": [
           "clientes"
+        ]
+      }
+    },
+    "/api/v1/delivery-options": {
+      "post": {
+        "description": "Exige `pedidos.criar`. Monta as opções que a loja oferece para o CEP, com preço, prazo e frete grátis calculados no servidor. Problema na transportadora não é erro: as opções dela somem e `carrier_status` diz o motivo.",
+        "operationId": "entrega_calcular_opcoes",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryOptionsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Calcular as opções de entrega",
+        "tags": [
+          "entrega"
+        ]
+      }
+    },
+    "/api/v1/delivery-settings": {
+      "get": {
+        "description": "Exige `empresa.ver`. Empresa que nunca configurou vem com tudo desligado.",
+        "operationId": "entrega_ver_formas_de_entrega",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Formas de entrega da loja",
+        "tags": [
+          "entrega"
+        ]
+      },
+      "put": {
+        "description": "Exige `empresa.editar`. Troca a configuração inteira (envie o formulário todo). Frete grátis com valor mínimo precisa dizer a quais tipos se aplica.",
+        "operationId": "entrega_alterar_formas_de_entrega",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliverySettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverySettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Alterar as formas de entrega",
+        "tags": [
+          "entrega"
+        ]
+      }
+    },
+    "/api/v1/delivery-settings/carrier-services": {
+      "get": {
+        "description": "Exige `empresa.ver`. Lista os serviços do provedor conectado, para a loja escolher quais mostrar. 409 `frete_indisponivel`, `conta_nao_conectada`, `conta_expirada`; 502 `provedor_fora_do_ar`.",
+        "operationId": "entrega_servicos_da_transportadora",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierServicesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Serviços da transportadora conectada",
+        "tags": [
+          "entrega"
+        ]
+      }
+    },
+    "/api/v1/delivery-zones": {
+      "get": {
+        "description": "Exige `empresa.ver`. Em ordem de CEP inicial.",
+        "operationId": "entrega_listar_faixas",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeliveryZoneOut"
+                  },
+                  "title": "Response Entrega Listar Faixas",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Faixas de CEP da entrega própria",
+        "tags": [
+          "entrega"
+        ]
+      },
+      "post": {
+        "description": "Exige `empresa.editar`. 409 `faixa_sobreposta` (com a faixa que já cobre parte do intervalo) e `limite_de_faixas` (até 100).",
+        "operationId": "entrega_criar_faixa",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryZoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryZoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Criar faixa de CEP",
+        "tags": [
+          "entrega"
+        ]
+      }
+    },
+    "/api/v1/delivery-zones/{zone_id}": {
+      "delete": {
+        "description": "Exige `empresa.editar`. 404 `faixa_nao_encontrada`.",
+        "operationId": "entrega_remover_faixa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Zone Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remover faixa de CEP",
+        "tags": [
+          "entrega"
+        ]
+      },
+      "put": {
+        "description": "Exige `empresa.editar`. 404 `faixa_nao_encontrada`; 409 `faixa_sobreposta`.",
+        "operationId": "entrega_alterar_faixa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Zone Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryZoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryZoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Alterar faixa de CEP",
+        "tags": [
+          "entrega"
         ]
       }
     },

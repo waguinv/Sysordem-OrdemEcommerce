@@ -25,6 +25,7 @@ from sysordem_api.payments import registry as payments_registry
 from sysordem_api.payments.router import router as payments_router
 from sysordem_api.pricing.router import router as pricing_router
 from sysordem_api.shipping import registry as shipping_registry
+from sysordem_api.shipping.delivery_router import router as delivery_router
 from sysordem_api.shipping.router import router as shipping_router
 from sysordem_api.stock.router import router as stock_router
 from sysordem_api.tenants.router import router as tenants_router
@@ -129,6 +130,7 @@ def api_v1() -> APIRouter:
     router.include_router(orders_router)
     router.include_router(payments_router)
     router.include_router(shipping_router)
+    router.include_router(delivery_router)
     router.include_router(brand_router)
     router.include_router(messaging_router)
     router.include_router(access_router)
