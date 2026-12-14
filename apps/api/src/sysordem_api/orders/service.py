@@ -795,8 +795,8 @@ async def build_order(
         channel=body.channel,
         delivery_method=body.delivery.method,
         discount_type=body.discount.type if body.discount else None,
-        discount_value=body.discount.value if body.discount else None,
-        shipping_amount=body.shipping_amount,
+        discount_value=money(body.discount.value) if body.discount else None,
+        shipping_amount=money(body.shipping_amount),  # como volta do banco: "0.00"
         notes=body.notes,
         idempotency_key=idempotency_key,
         request_hash=body_hash,
@@ -873,9 +873,9 @@ async def update_order(
         await _set_delivery(db, tenant_id, order, body.delivery)
     if "discount" in fields:
         order.discount_type = body.discount.type if body.discount else None
-        order.discount_value = body.discount.value if body.discount else None
+        order.discount_value = money(body.discount.value) if body.discount else None
     if "shipping_amount" in fields and body.shipping_amount is not None:
-        order.shipping_amount = body.shipping_amount
+        order.shipping_amount = money(body.shipping_amount)
     if "notes" in fields:
         order.notes = body.notes
     if "items" in fields and body.items is not None:
