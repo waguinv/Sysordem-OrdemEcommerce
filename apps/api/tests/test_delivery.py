@@ -4,6 +4,7 @@ Cenário do conftest: ana (dona de A), bia (administradora de A), caio (equipe d
 dani (dona de B, outra empresa).
 """
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -304,20 +305,20 @@ def test_transportadora_com_problema_nao_derruba_as_outras(
     _erro(caio.get(SRV), 409, "conta_expirada")
 
 
-def test_sem_provedor_na_plataforma(monkeypatch: pytest.MonkeyPatch, cenario: Cenario) -> None:
+def test_sem_provedor_na_plataforma(
+    monkeypatch: pytest.MonkeyPatch,
+    entrar: Callable[..., TestClient],
+    make_user: Callable[..., str],
+) -> None:
     monkeypatch.setattr(registry, "make_providers", lambda cfg: [])
-    bia, caio = cenario.bia, cenario.caio
-    _ok(
-        bia.put(
-            CFG,
-            json=_config(
-                pickup={"enabled": True}, carrier={"enabled": True}, default_package=PACOTE
-            ),
-        )
-    )
-    out = _opcoes(caio, to_zip_code="01001000")
+    make_user("eva@exemplo.com", name="Eva Dona")
+    eva = entrar("eva@exemplo.com")  # a API sobe agora, sem provedor
+    _ok(eva.post("/api/v1/tenants", json={"name": "Loja E", "slug": "loja-e"}), 201)
+    corpo = _config(pickup={"enabled": True}, carrier={"enabled": True}, default_package=PACOTE)
+    _ok(eva.put(CFG, json=corpo))
+    out = _opcoes(eva, to_zip_code="01001000")
     assert (out["carrier_status"], _ids(out)) == ("frete_indisponivel", [("retirada", "0.00")])
-    _erro(caio.get(SRV), 409, "frete_indisponivel")
+    _erro(eva.get(SRV), 409, "frete_indisponivel")
 
 
 def test_migracao_0019_desce_e_sobe(cenario: Cenario, sync_engine: Engine) -> None:
