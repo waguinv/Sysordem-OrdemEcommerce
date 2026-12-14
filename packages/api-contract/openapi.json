@@ -3650,6 +3650,78 @@
         "title": "MessagingSettingsUpdate",
         "type": "object"
       },
+      "MethodTotalOut": {
+        "properties": {
+          "method": {
+            "enum": [
+              "dinheiro",
+              "pix",
+              "cartao_debito",
+              "cartao_credito",
+              "outro"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "net": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Net",
+            "type": "string"
+          },
+          "reversals": {
+            "description": "Estornos nesta forma.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Reversals",
+            "type": "string"
+          },
+          "sales": {
+            "description": "Vendas nesta forma (em dinheiro, já sem o troco).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Sales",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "sales",
+          "reversals",
+          "net"
+        ],
+        "title": "MethodTotalOut",
+        "type": "object"
+      },
+      "MovementIn": {
+        "properties": {
+          "amount": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`suprimento`: dinheiro colocado na gaveta. `sangria`: dinheiro retirado.",
+            "enum": [
+              "suprimento",
+              "sangria"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "reason"
+        ],
+        "title": "MovementIn",
+        "type": "object"
+      },
       "MovementItemOut": {
         "properties": {
           "on_hand_after": {
@@ -3701,130 +3773,6 @@
           "on_hand_after"
         ],
         "title": "MovementItemOut",
-        "type": "object"
-      },
-      "MovementOut": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Usuário; null quando foi o sistema.",
-            "title": "Created By"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MovementItemOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "reversed_by_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Se este movimento já foi estornado.",
-            "title": "Reversed By Id"
-          },
-          "reverses_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Em um estorno: o movimento estornado.",
-            "title": "Reverses Id"
-          },
-          "source_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Id"
-          },
-          "source_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Origem automática, ex.: `pedido`. Manual: null.",
-            "title": "Source Type"
-          },
-          "type": {
-            "enum": [
-              "entrada",
-              "saida",
-              "ajuste",
-              "estorno",
-              "venda"
-            ],
-            "title": "Type",
-            "type": "string"
-          },
-          "warehouse": {
-            "$ref": "#/components/schemas/WarehouseOut"
-          }
-        },
-        "required": [
-          "id",
-          "type",
-          "warehouse",
-          "reason",
-          "source_type",
-          "source_id",
-          "reverses_id",
-          "reversed_by_id",
-          "created_by",
-          "created_at",
-          "items"
-        ],
-        "title": "MovementOut",
         "type": "object"
       },
       "MovementPage": {
@@ -4553,7 +4501,8 @@
                   "cartao_credito",
                   "cartao_debito",
                   "boleto",
-                  "outro"
+                  "outro",
+                  "misto"
                 ],
                 "type": "string"
               },
@@ -5564,7 +5513,9 @@
           "pedidos.abaixo_custo",
           "pagamentos.ver",
           "pagamentos.configurar",
-          "marca.editar"
+          "marca.editar",
+          "caixa.operar",
+          "caixa.conferir"
         ],
         "title": "Permission",
         "type": "string"
@@ -5682,6 +5633,315 @@
           "ticket_url"
         ],
         "title": "PixOut",
+        "type": "object"
+      },
+      "PosCancelIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "PosCancelIn",
+        "type": "object"
+      },
+      "PosPaymentIn": {
+        "properties": {
+          "amount": {
+            "description": "Em `dinheiro`: o valor **entregue pelo cliente** (o troco é calculado). Nas outras formas: o valor cobrado nela.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "authorization": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opcional, do comprovante.",
+            "title": "Authorization"
+          },
+          "installments": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em `cartao_credito` (informativo: quem parcela é a maquininha).",
+            "title": "Installments"
+          },
+          "method": {
+            "enum": [
+              "dinheiro",
+              "pix",
+              "cartao_debito",
+              "cartao_credito",
+              "outro"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ex.: \"vale-presente\" em `outro`.",
+            "title": "Note"
+          },
+          "nsu": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opcional, do comprovante do cartão.",
+            "title": "Nsu"
+          }
+        },
+        "required": [
+          "method",
+          "amount"
+        ],
+        "title": "PosPaymentIn",
+        "type": "object"
+      },
+      "PosPaymentOut": {
+        "properties": {
+          "amount": {
+            "description": "Valor que ficou na forma (dinheiro: já sem o troco).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "authorization": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em dinheiro: o troco.",
+            "title": "Change"
+          },
+          "installments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installments"
+          },
+          "method": {
+            "enum": [
+              "dinheiro",
+              "pix",
+              "cartao_debito",
+              "cartao_credito",
+              "outro"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "nsu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nsu"
+          },
+          "received": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em dinheiro: o valor entregue pelo cliente.",
+            "title": "Received"
+          }
+        },
+        "required": [
+          "method",
+          "amount",
+          "received",
+          "change",
+          "installments",
+          "nsu",
+          "authorization",
+          "note"
+        ],
+        "title": "PosPaymentOut",
+        "type": "object"
+      },
+      "PosSaleIn": {
+        "properties": {
+          "customer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opcional no balcão.",
+            "title": "Customer Id"
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiscountIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "payments": {
+            "description": "Formas de pagamento (até 5; uma só de dinheiro). Vazio só quando o total é zero.",
+            "items": {
+              "$ref": "#/components/schemas/PosPaymentIn"
+            },
+            "maxItems": 5,
+            "title": "Payments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "payments"
+        ],
+        "title": "PosSaleIn",
+        "type": "object"
+      },
+      "PosSaleOut": {
+        "description": "Dados do recibo não fiscal (o frontend monta com a marca da empresa).",
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "change": {
+            "description": "Troco total entregue ao cliente.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Change",
+            "type": "string"
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderOut"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PosPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_number": {
+            "title": "Session Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order",
+          "session_id",
+          "session_number",
+          "payments",
+          "change",
+          "cancelled"
+        ],
+        "title": "PosSaleOut",
         "type": "object"
       },
       "PriceListCreate": {
@@ -6769,23 +7029,340 @@
         "title": "SegmentTemplateOut",
         "type": "object"
       },
-      "SessionOut": {
+      "SessionCloseIn": {
         "properties": {
-          "expires_at": {
-            "description": "Fim da sessão por ociosidade (renova a cada uso).",
-            "format": "date-time",
-            "title": "Expires At",
+          "counted_cash": {
+            "description": "Dinheiro contado na gaveta ao fechar.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Counted Cash",
             "type": "string"
           },
-          "user": {
-            "$ref": "#/components/schemas/UserOut"
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "session_id": {
+            "description": "O caixa que está sendo fechado. Já fechado: devolve o mesmo (reenvio).",
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
           }
         },
         "required": [
-          "user",
-          "expires_at"
+          "session_id",
+          "counted_cash"
         ],
-        "title": "SessionOut",
+        "title": "SessionCloseIn",
+        "type": "object"
+      },
+      "SessionDetailOut": {
+        "properties": {
+          "close_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Note"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "closed_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed By"
+          },
+          "counted_cash": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dinheiro contado ao fechar.",
+            "title": "Counted Cash"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Contado menos esperado (positivo = sobra). `null` se aberto ou sem conferir.",
+            "title": "Difference"
+          },
+          "expected_cash": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dinheiro esperado na gaveta. `null` sem `caixa.conferir`.",
+            "title": "Expected Cash"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/sysordem_api__pos__schemas__MovementOut"
+            },
+            "title": "Movements",
+            "type": "array"
+          },
+          "number": {
+            "description": "Sequencial por empresa.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "opened_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened By"
+          },
+          "opening_amount": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Opening Amount",
+            "type": "string"
+          },
+          "sale_count": {
+            "description": "Vendas do PDV neste caixa (sem as canceladas).",
+            "title": "Sale Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "aberto",
+              "fechado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supplies": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Suprimentos. `null` sem `caixa.conferir`.",
+            "title": "Supplies"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MethodTotalOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vendas por forma de pagamento. `null` sem `caixa.conferir`.",
+            "title": "Totals"
+          },
+          "withdrawals": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sangrias. `null` sem `caixa.conferir`.",
+            "title": "Withdrawals"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "opening_amount",
+          "opened_by",
+          "opened_at",
+          "sale_count",
+          "closed_by",
+          "closed_at",
+          "counted_cash",
+          "close_note",
+          "expected_cash",
+          "difference",
+          "totals",
+          "supplies",
+          "withdrawals",
+          "movements"
+        ],
+        "title": "SessionDetailOut",
+        "type": "object"
+      },
+      "SessionOpenIn": {
+        "properties": {
+          "opening_amount": {
+            "description": "Troco inicial: dinheiro na gaveta ao abrir.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Opening Amount",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opening_amount"
+        ],
+        "title": "SessionOpenIn",
+        "type": "object"
+      },
+      "SessionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Envie em `cursor` para a próxima página.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "SessionPage",
+        "type": "object"
+      },
+      "SessionSummary": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` enquanto aberto.",
+            "title": "Difference"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "sale_count": {
+            "title": "Sale Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "aberto",
+              "fechado"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "opened_at",
+          "closed_at",
+          "sale_count",
+          "difference"
+        ],
+        "title": "SessionSummary",
         "type": "object"
       },
       "ShippingAccountOut": {
@@ -8526,6 +9103,309 @@
         "title": "WholesaleStatus",
         "type": "object"
       },
+      "sysordem_api__auth__schemas__SessionOut": {
+        "properties": {
+          "expires_at": {
+            "description": "Fim da sessão por ociosidade (renova a cada uso).",
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user",
+          "expires_at"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "sysordem_api__pos__schemas__MovementOut": {
+        "properties": {
+          "amount": {
+            "description": "Sempre positivo; o tipo diz se entra ou sai.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "venda",
+              "estorno",
+              "suprimento",
+              "sangria"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "dinheiro",
+              "pix",
+              "cartao_debito",
+              "cartao_credito",
+              "outro"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "method",
+          "amount",
+          "order_id",
+          "order_number",
+          "reason",
+          "created_by",
+          "created_at"
+        ],
+        "title": "MovementOut",
+        "type": "object"
+      },
+      "sysordem_api__pos__schemas__SessionOut": {
+        "properties": {
+          "close_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Note"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "closed_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed By"
+          },
+          "counted_cash": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dinheiro contado ao fechar.",
+            "title": "Counted Cash"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Contado menos esperado (positivo = sobra). `null` se aberto ou sem conferir.",
+            "title": "Difference"
+          },
+          "expected_cash": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dinheiro esperado na gaveta. `null` sem `caixa.conferir`.",
+            "title": "Expected Cash"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "description": "Sequencial por empresa.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "opened_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened By"
+          },
+          "opening_amount": {
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Opening Amount",
+            "type": "string"
+          },
+          "sale_count": {
+            "description": "Vendas do PDV neste caixa (sem as canceladas).",
+            "title": "Sale Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "aberto",
+              "fechado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supplies": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Suprimentos. `null` sem `caixa.conferir`.",
+            "title": "Supplies"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MethodTotalOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vendas por forma de pagamento. `null` sem `caixa.conferir`.",
+            "title": "Totals"
+          },
+          "withdrawals": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sangrias. `null` sem `caixa.conferir`.",
+            "title": "Withdrawals"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "opening_amount",
+          "opened_by",
+          "opened_at",
+          "sale_count",
+          "closed_by",
+          "closed_at",
+          "counted_cash",
+          "close_note",
+          "expected_cash",
+          "difference",
+          "totals",
+          "supplies",
+          "withdrawals"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
       "sysordem_api__pricing__schemas__QuoteIn": {
         "properties": {
           "customer_id": {
@@ -8685,6 +9565,130 @@
         ],
         "title": "QuoteOut",
         "type": "object"
+      },
+      "sysordem_api__stock__schemas__MovementOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Usuário; null quando foi o sistema.",
+            "title": "Created By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MovementItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reversed_by_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Se este movimento já foi estornado.",
+            "title": "Reversed By Id"
+          },
+          "reverses_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em um estorno: o movimento estornado.",
+            "title": "Reverses Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Origem automática, ex.: `pedido`. Manual: null.",
+            "title": "Source Type"
+          },
+          "type": {
+            "enum": [
+              "entrada",
+              "saida",
+              "ajuste",
+              "estorno",
+              "venda"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "warehouse": {
+            "$ref": "#/components/schemas/WarehouseOut"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "warehouse",
+          "reason",
+          "source_type",
+          "source_id",
+          "reverses_id",
+          "reversed_by_id",
+          "created_by",
+          "created_at",
+          "items"
+        ],
+        "title": "MovementOut",
+        "type": "object"
       }
     }
   },
@@ -8825,7 +9829,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionOut"
+                  "$ref": "#/components/schemas/sysordem_api__auth__schemas__SessionOut"
                 }
               }
             },
@@ -9145,7 +10149,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionOut"
+                  "$ref": "#/components/schemas/sysordem_api__auth__schemas__SessionOut"
                 }
               }
             },
@@ -16711,6 +17715,803 @@
         ]
       }
     },
+    "/api/v1/pos/sales": {
+      "post": {
+        "description": "Exige `caixa.operar` e `Idempotency-Key`. Numa transação: cria o pedido de balcão (retirada), aplica preço e limites de desconto do pedido, baixa o estoque, marca como entregue e lança as formas de pagamento no caixa aberto. Em dinheiro, envie o valor entregue pelo cliente: o troco é calculado. Reenvio com a mesma chave devolve a mesma venda (200).",
+        "operationId": "pdv_vender",
+        "parameters": [
+          {
+            "description": "Obrigatório. Gere uma por ação (ex.: UUID) e reenvie a mesma em caso de falha de rede: nada é lançado duas vezes.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Obrigatório. Gere uma por ação (ex.: UUID) e reenvie a mesma em caso de falha de rede: nada é lançado duas vezes.",
+              "maxLength": 96,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosSaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosSaleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Venda rápida no balcão",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
+    "/api/v1/pos/sales/{order_id}": {
+      "get": {
+        "description": "Exige `pedidos.ver`. Dados do recibo não fiscal (reimpressão).",
+        "operationId": "pdv_ver_venda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosSaleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recibo da venda",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
+    "/api/v1/pos/sales/{order_id}/cancel": {
+      "post": {
+        "description": "Exige `pedidos.cancelar`. Só enquanto o caixa da venda estiver aberto: devolve ao estoque e lança o estorno no caixa. Caixa fechado: 409 `caixa_da_venda_fechado`. Cancelar de novo devolve a venda.",
+        "operationId": "pdv_cancelar_venda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosCancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosSaleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Cancelar venda do PDV",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
+    "/api/v1/pos/session": {
+      "get": {
+        "description": "Exige `caixa.operar`. `null` quando não há caixa aberto. Esperado, diferença e totais só com `caixa.conferir` (fechamento cego para a equipe).",
+        "operationId": "pdv_caixa_aberto",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/sysordem_api__pos__schemas__SessionOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Pdv Caixa Aberto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Caixa aberto",
+        "tags": [
+          "pdv"
+        ]
+      },
+      "post": {
+        "description": "Exige `caixa.operar`. Informa o troco inicial. Um caixa aberto por empresa: abrir de novo responde 409 `caixa_ja_aberto`.",
+        "operationId": "pdv_abrir_caixa",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionOpenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sysordem_api__pos__schemas__SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Abrir o caixa",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
+    "/api/v1/pos/session/close": {
+      "post": {
+        "description": "Exige `caixa.operar`. Informa o caixa e o dinheiro contado; o backend grava o esperado e a diferença. Caixa já fechado: devolve o mesmo (reenvio seguro).",
+        "operationId": "pdv_fechar_caixa",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCloseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sysordem_api__pos__schemas__SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Fechar o caixa",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
+    "/api/v1/pos/session/movements": {
+      "post": {
+        "description": "Exige `caixa.operar` e `Idempotency-Key`. Motivo obrigatório. Reenvio com a mesma chave devolve o mesmo movimento (200). Sangria maior que o dinheiro esperado: 409.",
+        "operationId": "pdv_lancar_movimento",
+        "parameters": [
+          {
+            "description": "Obrigatório. Gere uma por ação (ex.: UUID) e reenvie a mesma em caso de falha de rede: nada é lançado duas vezes.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Obrigatório. Gere uma por ação (ex.: UUID) e reenvie a mesma em caso de falha de rede: nada é lançado duas vezes.",
+              "maxLength": 96,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sysordem_api__pos__schemas__MovementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Sangria ou suprimento",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
+    "/api/v1/pos/sessions": {
+      "get": {
+        "description": "Exige `caixa.conferir`. Do mais recente para o mais antigo.",
+        "operationId": "pdv_listar_caixas",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Histórico de caixas",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
+    "/api/v1/pos/sessions/{session_id}": {
+      "get": {
+        "description": "Exige `caixa.conferir`.",
+        "operationId": "pdv_ver_caixa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Caixa com os movimentos",
+        "tags": [
+          "pdv"
+        ]
+      }
+    },
     "/api/v1/price-lists": {
       "get": {
         "description": "Exige `catalogo.ver`. A lista `atacado` vem primeiro (é criada na primeira consulta, inativa e com mínimo de 6 peças); depois as personalizadas, por nome.",
@@ -19014,7 +20815,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MovementOut"
+                  "$ref": "#/components/schemas/sysordem_api__stock__schemas__MovementOut"
                 }
               }
             },
@@ -19024,7 +20825,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MovementOut"
+                  "$ref": "#/components/schemas/sysordem_api__stock__schemas__MovementOut"
                 }
               }
             },
@@ -19108,7 +20909,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MovementOut"
+                  "$ref": "#/components/schemas/sysordem_api__stock__schemas__MovementOut"
                 }
               }
             },
@@ -19220,7 +21021,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MovementOut"
+                  "$ref": "#/components/schemas/sysordem_api__stock__schemas__MovementOut"
                 }
               }
             },

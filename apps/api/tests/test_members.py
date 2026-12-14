@@ -37,6 +37,8 @@ def test_permissoes_por_papel(cenario: Cenario) -> None:
     assert dono == {
         "role": "dono",
         "permissions": [
+            "caixa.conferir",
+            "caixa.operar",
             "catalogo.editar",
             "catalogo.ver",
             "clientes.anonimizar",
@@ -68,6 +70,7 @@ def test_permissoes_por_papel(cenario: Cenario) -> None:
     assert cenario.caio.get("/api/v1/me/permissions").json() == {
         "role": "equipe",
         "permissions": [
+            "caixa.operar",
             "catalogo.ver",
             "clientes.editar",
             "clientes.ver",

@@ -41,6 +41,10 @@ Channel = Literal["balcao", "whatsapp", "manual", "loja", "marketplace", "api"]
 PanelChannel = Literal["balcao", "whatsapp", "manual"]
 DeliveryMethod = Literal["retirada", "entrega"]
 PaymentMethod = Literal["dinheiro", "pix", "cartao_credito", "cartao_debito", "boleto", "outro"]
+# `misto`: venda do PDV paga em mais de uma forma (detalhe no caixa, ADR-0035).
+PaymentMethodOut = Literal[
+    "dinheiro", "pix", "cartao_credito", "cartao_debito", "boleto", "outro", "misto"
+]
 FulfillmentStatus = Literal["em_separacao", "embalado", "despachado", "entregue"]
 Reason = Annotated[str, Field(min_length=3, max_length=200)]
 Notes = Annotated[str, Field(max_length=500)]
@@ -264,7 +268,7 @@ class OrderOut(BaseModel):
     shipping_amount: MoneyOut
     total: MoneyOut
     wholesale: WholesaleStatus | None = Field(description="Situação do atacado no cálculo.")
-    payment_method: PaymentMethod | None
+    payment_method: PaymentMethodOut | None
     notes: str | None
     expires_at: datetime | None = Field(
         description="Em `aguardando_pagamento`: depois disso o pedido é cancelado sozinho."

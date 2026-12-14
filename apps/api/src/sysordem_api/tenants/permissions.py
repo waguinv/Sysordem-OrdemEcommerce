@@ -36,6 +36,8 @@ class Permission(StrEnum):
     PAGAMENTOS_VER = "pagamentos.ver"
     PAGAMENTOS_CONFIGURAR = "pagamentos.configurar"
     MARCA_EDITAR = "marca.editar"
+    CAIXA_OPERAR = "caixa.operar"
+    CAIXA_CONFERIR = "caixa.conferir"
 
 
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
@@ -54,6 +56,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     # Clientes: cadastra e edita no balcão, mas vê o CPF mascarado; fornecedores não (ADR-0021).
     # Pedidos: vende, confirma pagamento recebido e expede; desconto até o limite da empresa;
     # cancelar não (ADR-0022).
+    # Caixa: abre, vende, lança sangria e suprimento e fecha sem ver o esperado (ADR-0035).
     "equipe": frozenset(
         {
             Permission.EMPRESA_VER,
@@ -66,6 +69,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
             Permission.PEDIDOS_CRIAR,
             Permission.PEDIDOS_CONFIRMAR,
             Permission.PEDIDOS_EXPEDIR,
+            Permission.CAIXA_OPERAR,
         }
     ),
 }
