@@ -39,11 +39,14 @@ sudo chmod 600 /etc/lojavirtual/git-credenciais
 
 ## 2. Baixar o código e conferir o servidor (só leitura)
 ```
-sudo git -c credential.helper="store --file=/etc/lojavirtual/git-credenciais" clone https://github.com/waguinv/Sysordem-OrdemEcommerce.git /opt/lojavirtual
+sudo git -c credential.helper= -c credential.helper="store --file=/etc/lojavirtual/git-credenciais" clone https://github.com/waguinv/Sysordem-OrdemEcommerce.git /opt/lojavirtual
 ```
 ```
-sudo git -C /opt/lojavirtual config credential.helper "store --file=/etc/lojavirtual/git-credenciais"
+sudo git -C /opt/lojavirtual config --add credential.helper "" && sudo git -C /opt/lojavirtual config --add credential.helper "store --file=/etc/lojavirtual/git-credenciais"
 ```
+O `credential.helper` vazio faz o git da loja ignorar o helper global do root. O servidor é compartilhado, e esse helper
+pode guardar o token de outros sistemas: sem permissão de ler o CI daqui, a atualização automática ficaria parada em
+"aguardando o CI". O instalador da atualização automática (passo 7) refaz essa configuração.
 ```
 sudo bash /opt/lojavirtual/infra/deploy/verificar_servidor.sh
 ```

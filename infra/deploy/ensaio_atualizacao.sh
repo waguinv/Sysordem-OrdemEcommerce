@@ -65,7 +65,9 @@ mkdir -p "$t/site"
 printf '{"commit": "%s"}' "\$(git -C "$t/servidor" rev-parse HEAD)" > "$t/site/versao.json"
 EOF
 chmod +x "$t/implantar.sh"
-printf 'https://x-access-token:token-de-ensaio@github.com\n' > "$t/credenciais"
+# Uma linha de outro sistema antes da nossa (como grava o helper global do root): vale só a x-access-token.
+printf 'https://waguinv:token-de-outro-sistema@github.com\nhttps://x-access-token:token-de-ensaio@github.com\n' \
+  > "$t/credenciais"
 
 rodar() {
   env LV_GITHUB_API="http://127.0.0.1:$(cat "$t/porta")" LV_REPO=waguinv/ensaio LV_LOCK="$t/trava" \
