@@ -657,6 +657,10 @@ async def _out(db: AsyncSession, order: Order, show_document: bool) -> OrderOut:
 # ---------- leitura ----------
 
 
+async def order_out(db: AsyncSession, order: Order, show_document: bool) -> OrderOut:
+    return await _out(db, order, show_document)
+
+
 async def get_order(
     db: AsyncSession, tenant_id: uuid.UUID, order_id: uuid.UUID, *, show_document: bool
 ) -> OrderOut:
@@ -769,24 +773,19 @@ async def _insert(
     _audit(db, order, actor, AuditAction.PEDIDO_CRIADO, {"canal": order.channel})
     if body.close:
         await _close(db, order, actor, permissions)
-    await db.commit()
 
 
-async def create_order(
+async def build_order(
     db: AsyncSession,
     tenant_id: uuid.UUID,
     actor: Actor,
     permissions: frozenset[Permission],
     body: OrderCreate,
     idempotency_key: str,
-) -> tuple[OrderOut, bool]:
-    """Devolve o pedido e se ele foi criado agora (`False` = reenvio da mesma chave)."""
-    show = Permission.CLIENTES_DOCUMENTO in permissions
-    body_hash = request_hash(body)
-    existing = await _replay(db, tenant_id, idempotency_key, body_hash)
-    if existing is not None:
-        return await _out(db, existing, show), False
-
+    body_hash: str,
+) -> Order:
+    """Cria o pedido (e fecha, se `body.close`) na transação de quem chama, sem commit.
+    Usado pela rota de pedidos e pela venda do PDV (ADR-0035)."""
     now = utcnow()
     order = Order(
         id=uuid.uuid4(),
@@ -809,8 +808,39 @@ async def create_order(
     await _set_delivery(db, tenant_id, order, body.delivery)
     # Valida variantes, unidade e cliente antes de gastar um número.
     await _quote(db, tenant_id, body.customer_id, [(i.variant_id, i.quantity) for i in body.items])
+    await _insert(db, order, actor, permissions, body)
+    return order
+
+
+async def replay(db: AsyncSession, tenant_id: uuid.UUID, key: str, body_hash: str) -> Order | None:
+    """O pedido já criado com esta chave (mesmo corpo), ou `None`. Outro corpo: erro."""
+    return await _replay(db, tenant_id, key, body_hash)
+
+
+def is_idempotency_race(e: IntegrityError) -> bool:
+    return _constraint(e) == "uq_orders_idempotencia"
+
+
+async def create_order(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    actor: Actor,
+    permissions: frozenset[Permission],
+    body: OrderCreate,
+    idempotency_key: str,
+) -> tuple[OrderOut, bool]:
+    """Devolve o pedido e se ele foi criado agora (`False` = reenvio da mesma chave)."""
+    show = Permission.CLIENTES_DOCUMENTO in permissions
+    body_hash = request_hash(body)
+    existing = await _replay(db, tenant_id, idempotency_key, body_hash)
+    if existing is not None:
+        return await _out(db, existing, show), False
+
     try:
-        await _insert(db, order, actor, permissions, body)
+        order = await build_order(
+            db, tenant_id, actor, permissions, body, idempotency_key, body_hash
+        )
+        await db.commit()
     except IntegrityError as e:
         # Mesma chave enviada duas vezes ao mesmo tempo: o segundo espera o primeiro no índice
         # único (no flush ou no commit) e devolve o pedido dele.
@@ -979,6 +1009,21 @@ async def cancel_order(
         await cancel_locked(db, order, actor, body.reason)
         await db.commit()
     return await _out(db, order, show_document)
+
+
+async def cancel_pos_sale_locked(db: AsyncSession, order: Order, actor: Actor, reason: str) -> None:
+    """Cancela a venda do PDV já entregue (exceção do ADR-0035 ao ADR-0022: só com o caixa
+    da venda aberto, conferido por quem chama). Estorna a venda no estoque. Sem commit."""
+    if order.status != "entregue" or order.reservation_id is None:
+        raise OrderError("transicao_invalida", {"status": order.status})
+    try:
+        await stock.reverse_sale(
+            db, order.tenant_id, order.reservation_id, reason=reason, actor=actor
+        )
+    except stock.StockError as e:
+        raise OrderError(e.code, e.details) from None
+    _event(db, order, "cancelado", actor.user_id, reason)
+    _audit(db, order, actor, AuditAction.PEDIDO_CANCELADO, {"de": "entregue", "pdv": True}, reason)
 
 
 async def cancel_locked(db: AsyncSession, order: Order, actor: Actor, reason: str) -> None:

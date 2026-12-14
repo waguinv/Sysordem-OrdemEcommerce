@@ -14,6 +14,7 @@ from sysordem_api.messaging import models as messaging_models  # noqa: F401
 from sysordem_api.orders import models as orders_models  # noqa: F401
 from sysordem_api.parties import models as parties_models  # noqa: F401
 from sysordem_api.payments import models as payments_models  # noqa: F401
+from sysordem_api.pos import models as pos_models  # noqa: F401
 from sysordem_api.pricing import models as pricing_models  # noqa: F401
 from sysordem_api.shipping import models as shipping_models  # noqa: F401
 from sysordem_api.stock import models as stock_models  # noqa: F401
