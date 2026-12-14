@@ -29,7 +29,7 @@ SHP-001,Expedição,P1,A,Adaptador ShippingProvider + Melhor Envio sandbox (part
 SHP-002,Expedição,P1,A,Formas de entrega por empresa: retirada / entrega própria por faixas de CEP / transportadora e frete grátis (ADR-0034),SHP-001,6
 POS-001,PDV,P0,A,Caixa e venda rápida com maquininha separada (registro manual; ADR-0035),ORD-001,6
 POS-002,PDV,P0,B,PDV no celular e recibo com marca,POS-001,6
-AUT-001,Automações,P0,A,n8n em modo fila e 3 fluxos (novo pedido pagamento estoque baixo),ORD-001,6
+AUT-001,Automações,P0,A,Eventos assinados para o n8n existente e fluxos (novo pedido pagamento estoque baixo resumo do dia; ADR-0036),ORD-001,6
 AI-001,IA,P1,A,Cadastro de produto por foto com Claude Haiku 5.5 (revisão humana),CAT-001,6
 DSH-001,Dashboard,P0,B,Dashboard essencial,ORD-001,6
 FIN-001,Financeiro,P1,A,Contas a pagar/receber e baixa,ORD-001,7+

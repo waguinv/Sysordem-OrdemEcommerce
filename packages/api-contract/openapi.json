@@ -481,6 +481,258 @@
         "title": "AttributeValuesAdd",
         "type": "object"
       },
+      "AutomationEventOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Resumo do último erro, ex.: \"HTTP 500\" ou \"sem resposta\". Sem dados.",
+            "title": "Last Error"
+          },
+          "next_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` se entregue ou se falhou.",
+            "title": "Next Attempt At"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "entregue",
+              "falhou"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "pedido.novo",
+              "pagamento.confirmado",
+              "estoque.baixo",
+              "resumo.diario",
+              "teste"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "attempts",
+          "last_error",
+          "created_at",
+          "delivered_at",
+          "next_attempt_at"
+        ],
+        "title": "AutomationEventOut",
+        "type": "object"
+      },
+      "AutomationEventPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AutomationEventOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Envie em `cursor` para a próxima página.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AutomationEventPage",
+        "type": "object"
+      },
+      "AutomationSettingsOut": {
+        "properties": {
+          "daily_summary_hour": {
+            "title": "Daily Summary Hour",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "enum": [
+                "pedido.novo",
+                "pagamento.confirmado",
+                "estoque.baixo",
+                "resumo.diario"
+              ],
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "low_stock_threshold": {
+            "title": "Low Stock Threshold",
+            "type": "integer"
+          },
+          "notify_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify Email"
+          },
+          "platform_ready": {
+            "description": "`false` quando a plataforma ainda não tem o endereço do n8n: nada é enviado, mesmo ligado.",
+            "title": "Platform Ready",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "enabled",
+          "events",
+          "notify_email",
+          "low_stock_threshold",
+          "daily_summary_hour",
+          "platform_ready",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "AutomationSettingsOut",
+        "type": "object"
+      },
+      "AutomationSettingsUpdate": {
+        "description": "Troca a configuração inteira (envie o formulário todo).",
+        "properties": {
+          "daily_summary_hour": {
+            "default": 20,
+            "description": "Hora do resumo do dia (horário de Brasília).",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Daily Summary Hour",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "enum": [
+                "pedido.novo",
+                "pagamento.confirmado",
+                "estoque.baixo",
+                "resumo.diario"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Events",
+            "type": "array"
+          },
+          "low_stock_threshold": {
+            "default": 2,
+            "description": "Avisa quando o disponível de uma variante cai para este valor ou menos.",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Low Stock Threshold",
+            "type": "integer"
+          },
+          "notify_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem recebe os avisos. Obrigatório para ligar.",
+            "title": "Notify Email"
+          }
+        },
+        "title": "AutomationSettingsUpdate",
+        "type": "object"
+      },
       "BalanceOut": {
         "properties": {
           "available": {
@@ -10189,6 +10441,314 @@
         "summary": "Trocar o token da sessão",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/automation-events": {
+      "get": {
+        "description": "Exige `empresa.ver`. Do mais recente para o mais antigo. Sem o conteúdo.",
+        "operationId": "automacoes_listar_eventos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pendente",
+                    "entregue",
+                    "falhou"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationEventPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Últimas entregas ao n8n",
+        "tags": [
+          "automacoes"
+        ]
+      }
+    },
+    "/api/v1/automation-settings": {
+      "get": {
+        "description": "Exige `empresa.ver`. Empresa que nunca configurou vem desligada. `platform_ready` diz se a plataforma já tem o n8n configurado.",
+        "operationId": "automacoes_ver_automacoes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Automações da empresa",
+        "tags": [
+          "automacoes"
+        ]
+      },
+      "put": {
+        "description": "Exige `empresa.editar`. Troca a configuração inteira. Para ligar, informe o e-mail que recebe os avisos e ao menos um evento.",
+        "operationId": "automacoes_alterar_automacoes",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Alterar as automações",
+        "tags": [
+          "automacoes"
+        ]
+      }
+    },
+    "/api/v1/automation-settings/test": {
+      "post": {
+        "description": "Exige `empresa.editar`. Grava um evento `teste`, entregue pelo worker na próxima rodada. Sem n8n na plataforma: 409 `automacao_indisponivel`. Automações desligadas: 409 `automacao_desligada`.",
+        "operationId": "automacoes_enviar_teste",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enviar um evento de teste",
+        "tags": [
+          "automacoes"
         ]
       }
     },
