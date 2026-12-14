@@ -34,5 +34,6 @@
 | 0030 | Expedição parte A: tarefa de separação automática, leitura, faltas com decisão do gestor, conferência e volumes | [ADR-0030](ADR-0030-separacao-e-conferencia.md) |
 | 0031 | Expedição parte B: romaneio de despacho por leitura dos volumes e código de retirada no balcão | [ADR-0031](ADR-0031-romaneio-e-retirada.md) |
 | 0032 | Frete parte 1: conexão com o Melhor Envio (OAuth) e cotação por volumes; etiqueta só depois do sandbox | [ADR-0032](ADR-0032-frete-melhor-envio.md) |
+| 0033 | Implantação no servidor compartilhado: Compose próprio (lojavirtual), nginx do servidor, atualização automática com CI aprovado | [ADR-0033](ADR-0033-implantacao-servidor-compartilhado.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

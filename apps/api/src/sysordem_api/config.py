@@ -8,7 +8,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="API_", env_file=".env", extra="ignore")
+    # Variável vazia conta como ausente: "API_ME_CLIENT_ID=" no arquivo de produção desliga o
+    # recurso em vez de virar um valor vazio (que quebraria a cifra ou a conexão).
+    model_config = SettingsConfigDict(
+        env_prefix="API_", env_file=".env", extra="ignore", env_ignore_empty=True
+    )
 
     env: Literal["local", "test", "staging", "production"] = "local"
     database_url: SecretStr
@@ -98,7 +102,11 @@ class DatabaseSettings(BaseSettings):
     sysordem_app, sujeito ao RLS (ADR-0016). Sem a URL de migração, cai na URL da API.
     """
 
-    model_config = SettingsConfigDict(env_prefix="API_", env_file=".env", extra="ignore")
+    # Variável vazia conta como ausente: "API_ME_CLIENT_ID=" no arquivo de produção desliga o
+    # recurso em vez de virar um valor vazio (que quebraria a cifra ou a conexão).
+    model_config = SettingsConfigDict(
+        env_prefix="API_", env_file=".env", extra="ignore", env_ignore_empty=True
+    )
 
     migration_database_url: SecretStr | None = None
     database_url: SecretStr | None = None

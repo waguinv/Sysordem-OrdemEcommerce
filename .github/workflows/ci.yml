@@ -95,3 +95,77 @@ jobs:
       - name: Derruba o ambiente
         if: always()
         run: docker compose --env-file .env.example down -v
+
+  # Ensaio da implantação no servidor (infra/deploy), com os mesmos scripts. Nada aqui acessa o servidor real.
+  ensaio-implantacao:
+    name: Ensaio da implantação (servidor compartilhado)
+    runs-on: ubuntu-latest
+    env:
+      USUARIO_EMAIL: dono@exemplo.com.br
+      BACKUP_DIR: /tmp/backups-ensaio
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - name: Scripts sem erro de sintaxe
+        run: for f in infra/deploy/*.sh; do bash -n "$f"; done
+      - name: Atualização automática (CI pendente, reprovado, aprovado, git pull à mão, falha, divergência)
+        run: bash infra/deploy/ensaio_atualizacao.sh
+      - name: Instalar nginx e um site vizinho, como os outros sistemas do servidor
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nginx
+          sudo mkdir -p /var/www/vizinho
+          echo "site vizinho" | sudo tee /var/www/vizinho/index.html > /dev/null
+          printf 'server { listen 80; server_name vizinho.exemplo.test; root /var/www/vizinho; }\n' | sudo tee /etc/nginx/sites-available/vizinho > /dev/null
+          sudo ln -s /etc/nginx/sites-available/vizinho /etc/nginx/sites-enabled/vizinho
+          sudo systemctl start nginx && sudo nginx -s reload
+          sudo sha256sum /etc/nginx/sites-available/vizinho /etc/nginx/nginx.conf | tee /tmp/vizinho.sha
+      - name: Gerar segredos de ensaio
+        run: |
+          cd infra/deploy
+          awk '{ if ($0 ~ /=troque-por-um-valor-gerado$/) { cmd = "openssl rand -hex 32"; cmd | getline v; close(cmd); sub(/troque-por-um-valor-gerado$/, v) } print }' .env.example > .env.producao
+          chave="$(python3 -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())")"
+          sed -i "s|^API_PAYMENTS_KEY=.*|API_PAYMENTS_KEY=$chave|" .env.producao
+          chmod 600 .env.producao
+          for s in DOCS_SENHA SMOKE_PASSWORD; do v="$(openssl rand -hex 16)"; echo "::add-mask::$v"; echo "$s=$v" >> "$GITHUB_ENV"; done
+      - name: Verificação do servidor não altera nada
+        run: sudo bash infra/deploy/verificar_servidor.sh
+      - name: Instalar o site no nginx
+        run: sudo env DOCS_SENHA="$DOCS_SENHA" ./infra/deploy/instalar_nginx.sh
+      - name: Segunda instalação não sobrescreve
+        run: |
+          if sudo ./infra/deploy/instalar_nginx.sh; then echo "::error::sobrescreveu o site"; exit 1; fi
+      - name: Primeira implantação
+        run: sudo env BACKUP_DIR="$BACKUP_DIR" ./infra/deploy/implantar.sh
+      - name: Criar o primeiro usuário
+        run: printf '%s\n' "$SMOKE_PASSWORD" | sudo ./infra/deploy/compose.sh exec -T api python -m sysordem_api.cli criar-usuario --email "$USUARIO_EMAIL" --nome "Dono Ensaio" --senha-stdin
+      - name: Teste de fumaça
+        run: sudo env SMOKE_PASSWORD="$SMOKE_PASSWORD" DOCS_SENHA="$DOCS_SENHA" GITHUB_ACTIONS=true ./infra/deploy/teste_fumaca.sh "$USUARIO_EMAIL"
+      - name: A API não recebe a senha do dono do banco
+        run: |
+          # "if" e não "!": no bash do Actions, "! comando" não derruba o passo quando falha.
+          for v in POSTGRES_PASSWORD APP_DB_PASSWORD API_MIGRATION_DATABASE_URL; do
+            if sudo ./infra/deploy/compose.sh exec -T api printenv "$v" > /dev/null; then echo "::error::API recebeu $v"; exit 1; fi
+          done
+          test "$(sudo ./infra/deploy/compose.sh exec -T api printenv API_ENV)" = "staging"
+      - name: Site vizinho continua igual e no ar
+        run: |
+          sudo sha256sum -c /tmp/vizinho.sha
+          test "$(curl -s -H 'Host: vizinho.exemplo.test' http://127.0.0.1/)" = "site vizinho"
+      - name: Atualizar de novo preserva os dados e faz backup
+        run: |
+          sudo env BACKUP_DIR="$BACKUP_DIR" ./infra/deploy/implantar.sh
+          test "$(sudo ls "$BACKUP_DIR" | wc -l)" -ge 1
+          test "$(sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d lojavirtual -Atc "select count(*) from users where email='$USUARIO_EMAIL'")" = "1"
+      - name: Restaurar o backup em um banco separado
+        run: |
+          arquivo="$(sudo ls -t "$BACKUP_DIR" | head -1)"
+          sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d postgres -c "CREATE DATABASE restaurado"
+          sudo gzip -dc "$BACKUP_DIR/$arquivo" | sudo ./infra/deploy/compose.sh exec -T postgres psql -q -v ON_ERROR_STOP=1 -U lojavirtual -d restaurado > /dev/null
+          test "$(sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d restaurado -Atc "select count(*) from users where email='$USUARIO_EMAIL'")" = "1"
+      - name: Registros em caso de falha
+        if: failure()
+        run: |
+          sudo ./infra/deploy/compose.sh ps -a || true
+          sudo ./infra/deploy/compose.sh logs --tail 60 api worker 2>&1 | tail -80 || true
+          sudo tail -20 /var/log/nginx/error.log || true

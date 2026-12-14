@@ -1,0 +1,135 @@
+# Produção do Ordem+ E-commerce (lojavirtual). Use sempre pelo compose.sh, que passa o arquivo de segredos.
+# Servidor compartilhado com outros sistemas SysOrdem: nomes próprios (lojavirtual_*), rede própria,
+# porta própria e limite de memória em cada serviço. Banco, Redis e armazenamento não publicam porta;
+# a API só escuta em 127.0.0.1 e a entrada é o nginx do servidor.
+name: lojavirtual
+
+# Credenciais da API: papel sysordem_app, sujeito ao RLS (ADR-0016). A senha do dono do banco
+# (POSTGRES_PASSWORD) só vai para o postgres e para a etapa de migração.
+x-api-env: &api-env
+  API_DATABASE_URL: postgresql://sysordem_app:${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}@postgres:5432/lojavirtual
+  API_REDIS_URL: redis://redis:6379/0
+  API_STORAGE_ENDPOINT_URL: http://storage:8333
+  API_STORAGE_BUCKET: lojavirtual-arquivos
+  API_STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?defina STORAGE_ACCESS_KEY}
+  API_STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?defina STORAGE_SECRET_KEY}
+  # O nginx do servidor chega à API pelo gateway da rede abaixo; só ele pode informar o IP real.
+  API_TRUSTED_PROXIES: 172.31.251.1
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: lojavirtual
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: lojavirtual
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Só o papel da API; o banco do n8n não existe em produção por enquanto.
+      - ../postgres/02-app-role.sh:/docker-entrypoint-initdb.d/02-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lojavirtual -d lojavirtual"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    # Só contadores de login e estados de conexão de curta duração: nada a gravar em disco.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  storage:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION:?defina SEAWEEDFS_VERSION}
+    restart: unless-stopped
+    mem_limit: 256m
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY:?defina STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY:?defina STORAGE_SECRET_KEY}
+    volumes: [storagedata:/data]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      retries: 30
+
+  # Etapas da implantação (implantar.sh roda com "run --rm"); não sobem com "up".
+  storage-init:
+    profiles: ["etapas"]
+    image: lojavirtual-api:atual
+    restart: "no"
+    command:
+      - python
+      - -c
+      - |
+        import os, boto3
+        from botocore.config import Config
+        s3 = boto3.client("s3", endpoint_url="http://storage:8333", region_name="us-east-1",
+                          aws_access_key_id=os.environ["KEY"], aws_secret_access_key=os.environ["SECRET"],
+                          config=Config(s3={"addressing_style": "path"}))
+        if "lojavirtual-arquivos" not in [b["Name"] for b in s3.list_buckets().get("Buckets", [])]:
+            s3.create_bucket(Bucket="lojavirtual-arquivos")
+        print("armazenamento pronto")
+    environment:
+      KEY: ${STORAGE_ACCESS_KEY:?defina STORAGE_ACCESS_KEY}
+      SECRET: ${STORAGE_SECRET_KEY:?defina STORAGE_SECRET_KEY}
+    healthcheck:
+      disable: true
+
+  # Migrações em etapa própria (ADR-0016): só aqui entra a credencial do dono do banco.
+  migrate:
+    profiles: ["etapas"]
+    image: lojavirtual-api:atual
+    restart: "no"
+    command: ["python", "-m", "sysordem_api.migrate", "upgrade"]
+    environment:
+      API_MIGRATION_DATABASE_URL: postgresql://lojavirtual:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/lojavirtual
+    healthcheck:
+      disable: true
+
+  api:
+    build: ../../apps/api
+    image: lojavirtual-api:atual
+    restart: unless-stopped
+    mem_limit: 512m
+    # Só as linhas API_* do .env.producao (o compose.sh gera este arquivo a cada uso).
+    env_file: .env.api
+    environment: *api-env
+    ports: ["127.0.0.1:${PORTA_API:-8021}:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+
+  # Rotinas a cada minuto (ADR-0024). Mesma imagem e mesma credencial da API; sem porta.
+  worker:
+    image: lojavirtual-api:atual
+    restart: unless-stopped
+    mem_limit: 256m
+    command: ["python", "-m", "sysordem_api.worker"]
+    env_file: .env.api
+    environment: *api-env
+    stop_grace_period: 30s
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.251.0/24
+          gateway: 172.31.251.1
+
+volumes:
+  pgdata:
+  storagedata:
