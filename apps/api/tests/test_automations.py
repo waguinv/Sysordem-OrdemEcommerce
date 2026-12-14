@@ -134,7 +134,7 @@ def test_configuracao_permissoes_auditoria_e_isolamento(
         "estoque.baixo",
         "resumo.diario",
     ]
-    _erro(cenario.caio.put(CFG, json=LIGADO), 403, "permissao_negada")
+    _erro(cenario.caio.put(CFG, json=LIGADO), 403, "sem_permissao")
     _erro(cenario.bia.put(CFG, json={"enabled": True}), 422, "validacao")
 
     salvo = _ok(cenario.bia.put(CFG, json=LIGADO | {"events": ["estoque.baixo", "pedido.novo"]}))
@@ -325,7 +325,7 @@ def test_evento_de_teste(
     _erro(cenario.bia.post(teste), 409, "automacao_indisponivel")  # plataforma sem n8n
     monkeypatch.setattr(automations_router, "_pronta", lambda _s: True)
     _erro(cenario.bia.post(teste), 409, "automacao_desligada")
-    _erro(cenario.caio.post(teste), 403, "permissao_negada")
+    _erro(cenario.caio.post(teste), 403, "sem_permissao")
     _ok(cenario.bia.put(CFG, json=LIGADO))
     ev = _ok(cenario.bia.post(teste), 201)
     assert (ev["type"], ev["status"], ev["attempts"]) == ("teste", "pendente", 0)
