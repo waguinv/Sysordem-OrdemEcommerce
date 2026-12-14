@@ -115,3 +115,13 @@ def test_dono_e_administrador_cuidam_da_marca_e_a_equipe_nao() -> None:
     assert Permission.MARCA_EDITAR in permissions_for("administrador")
     assert Permission.MARCA_EDITAR not in permissions_for("equipe")
     assert Permission.EMPRESA_VER in permissions_for("equipe")
+
+
+def test_caixa_equipe_opera_mas_nao_confere() -> None:
+    """ADR-0035: todos operam o caixa; esperado e diferença só dono e administrador
+    (fechamento cego para a equipe)."""
+    for role in ("dono", "administrador", "equipe"):
+        assert Permission.CAIXA_OPERAR in permissions_for(role)
+    assert Permission.CAIXA_CONFERIR in permissions_for("dono")
+    assert Permission.CAIXA_CONFERIR in permissions_for("administrador")
+    assert Permission.CAIXA_CONFERIR not in permissions_for("equipe")

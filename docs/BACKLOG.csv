@@ -27,7 +27,7 @@ FUL-002,Expedição,P0,B,Telas de separação conferência despacho e leitura po
 FUL-003,Expedição,P0,B,Etiquetas de volume e tags de produto (Code 128) com impressão,FUL-001,5
 SHP-001,Expedição,P1,A,Adaptador ShippingProvider + Melhor Envio sandbox (parte A: conexão e cotação ADR-0032; parte B: etiquetas),FUL-001,6
 SHP-002,Expedição,P1,A,Formas de entrega por empresa: retirada / entrega própria por faixas de CEP / transportadora e frete grátis (ADR-0034),SHP-001,6
-POS-001,PDV,P0,A,Caixa e venda rápida com maquininha separada (registro manual),ORD-001,6
+POS-001,PDV,P0,A,Caixa e venda rápida com maquininha separada (registro manual; ADR-0035),ORD-001,6
 POS-002,PDV,P0,B,PDV no celular e recibo com marca,POS-001,6
 AUT-001,Automações,P0,A,n8n em modo fila e 3 fluxos (novo pedido pagamento estoque baixo),ORD-001,6
 AI-001,IA,P1,A,Cadastro de produto por foto com Claude Haiku 5.5 (revisão humana),CAT-001,6

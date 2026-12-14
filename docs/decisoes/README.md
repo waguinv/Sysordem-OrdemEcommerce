@@ -36,5 +36,6 @@
 | 0032 | Frete parte 1: conexão com o Melhor Envio (OAuth) e cotação por volumes; etiqueta só depois do sandbox | [ADR-0032](ADR-0032-frete-melhor-envio.md) |
 | 0033 | Implantação no servidor compartilhado: Compose próprio (lojavirtual), nginx do servidor, atualização automática com CI aprovado | [ADR-0033](ADR-0033-implantacao-servidor-compartilhado.md) |
 | 0034 | Formas de entrega escolhidas por cada empresa: retirada, entrega própria por faixas de CEP e transportadora, com frete grátis | [ADR-0034](ADR-0034-formas-de-entrega-por-empresa.md) |
+| 0035 | PDV: um caixa por empresa (abertura, sangria, suprimento, fechamento cego) e venda rápida com várias formas de pagamento e troco | [ADR-0035](ADR-0035-pdv-caixa-e-venda-rapida.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).
