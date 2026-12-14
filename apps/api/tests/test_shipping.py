@@ -26,6 +26,7 @@ from sysordem_api.shipping.provider import (
     ProviderError,
     ProviderRejected,
     QuoteRequest,
+    Service,
     Tokens,
 )
 
@@ -88,6 +89,18 @@ class FakeShipper:
             Option("2", "SEDEX", "Correios", Decimal("52.40"), 1, 2),
             Option("3", ".Package", "Jadlog", None, None, None, "Não atende o trecho"),
             Option("1", "PAC", "Correios", Decimal("31.90"), 6, 8),
+        ]
+
+    async def services(self, access_token: str) -> list[Service]:
+        if self.fail == "auth":
+            raise ProviderAuthError("401")
+        if self.fail == "down":
+            raise ProviderError("500")
+        assert access_token.startswith("AT-secreto-")
+        return [
+            Service("3", ".Package", "Jadlog"),
+            Service("2", "SEDEX", "Correios"),
+            Service("1", "PAC", "Correios"),
         ]
 
     async def aclose(self) -> None:

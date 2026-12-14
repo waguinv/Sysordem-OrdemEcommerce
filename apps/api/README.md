@@ -138,6 +138,13 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - **Variáveis** (sem elas, frete indisponível e o resto funciona): `API_ME_CLIENT_ID`, `API_ME_CLIENT_SECRET`, `API_ME_REDIRECT_URI` (`https://<api>/api/v1/shipping/melhorenvio/callback`, igual ao cadastrado no aplicativo do Melhor Envio), `API_ME_API_URL` (padrão: sandbox), `API_ME_USER_AGENT` (nome da aplicação e e-mail de suporte, exigido pelo Melhor Envio), `API_SHIPPING_RETURN_URL` (tela do painel).
 - **NÃO verificado no sandbox** ainda: nada de frete está declarado pronto antes disso.
 
+## Formas de entrega por empresa (SHP-002, ADR-0034)
+- **Cada loja escolhe o que oferece** em `GET/PUT /delivery-settings` (`empresa.editar`): retirada (instruções e prazo), entrega própria, transportadora (serviços escolhidos, acréscimo e dias a mais) e frete grátis a partir de um valor (entrega própria e/ou a transportadora mais barata). Empresa nova começa com tudo desligado.
+- **Entrega própria por faixas de CEP** em `/delivery-zones` (até 100; faixas ativas não se cruzam: 409 `faixa_sobreposta`).
+- **Serviços da transportadora conectada** em `GET /delivery-settings/carrier-services` (Melhor Envio: `GET /api/v2/me/shipment/services`, só leitura).
+- **Opções para o checkout** em `POST /delivery-options` (`pedidos.criar`): CEP, subtotal e volumes (ou o pacote padrão). Preço e frete grátis calculados no servidor. Problema na transportadora não é erro: as opções dela somem e `carrier_status` diz o motivo.
+- Migração 0019 (`delivery_settings`, `delivery_zones`, com RLS). **NÃO verificado no sandbox:** a lista de serviços do Melhor Envio.
+
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.

@@ -58,6 +58,13 @@ class Option:
     error: str | None = None
 
 
+@dataclass(frozen=True)
+class Service:
+    service_id: str
+    service: str
+    company: str | None
+
+
 class ShippingProvider(Protocol):
     name: str  # identificador gravado no banco e usado nas rotas
     label: str
@@ -71,5 +78,7 @@ class ShippingProvider(Protocol):
     async def refresh(self, refresh_token: str) -> Tokens: ...
 
     async def quote(self, access_token: str, req: QuoteRequest) -> list[Option]: ...
+
+    async def services(self, access_token: str) -> list[Service]: ...
 
     async def aclose(self) -> None: ...
