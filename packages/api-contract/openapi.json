@@ -3460,6 +3460,42 @@
         "title": "InviteOut",
         "type": "object"
       },
+      "LimitOut": {
+        "properties": {
+          "key": {
+            "enum": [
+              "produtos",
+              "usuarios",
+              "pedidos_mes"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = sem limite.",
+            "title": "Max"
+          },
+          "used": {
+            "minimum": 0.0,
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "used"
+        ],
+        "title": "LimitOut",
+        "type": "object"
+      },
       "LocalDeliveryConfig": {
         "properties": {
           "enabled": {
@@ -9597,6 +9633,102 @@
           "role"
         ],
         "title": "TenantOut",
+        "type": "object"
+      },
+      "TenantPlanOut": {
+        "properties": {
+          "access_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = sem prazo.",
+            "title": "Access Until"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dias até o fim do prazo (ou do teste); null sem prazo.",
+            "title": "Days Left"
+          },
+          "features": {
+            "description": "Recursos que o plano inclui.",
+            "items": {
+              "enum": [
+                "pagamentos_online",
+                "frete_integrado",
+                "automacoes",
+                "pdv",
+                "atacado"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "grace_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/LimitOut"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "plan_code": {
+            "title": "Plan Code",
+            "type": "string"
+          },
+          "plan_name": {
+            "title": "Plan Name",
+            "type": "string"
+          },
+          "situation": {
+            "description": "ACTIVE: em dia. GRACE: venceu, na tolerância (mostrar aviso amarelo). BLOCKED: cadastros novos bloqueados (aviso vermelho); a loja virtual segue vendendo.",
+            "enum": [
+              "ACTIVE",
+              "GRACE",
+              "BLOCKED"
+            ],
+            "title": "Situation",
+            "type": "string"
+          },
+          "trial": {
+            "description": "Empresa no teste grátis do cadastro aberto.",
+            "title": "Trial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plan_code",
+          "plan_name",
+          "trial",
+          "situation",
+          "limits",
+          "features"
+        ],
+        "title": "TenantPlanOut",
         "type": "object"
       },
       "TenantUpdate": {
@@ -24705,6 +24837,58 @@
         "summary": "Trocar o papel de um membro",
         "tags": [
           "empresas"
+        ]
+      }
+    },
+    "/api/v1/tenant/plan": {
+      "get": {
+        "description": "Qualquer membro. Plano, situação da cobrança, prazo, limites com o uso atual e recursos incluídos. Erros que as outras rotas passam a dar por causa do plano: 402 `assinatura_bloqueada` (cadastro novo com a cobrança bloqueada), 402 `limite_do_plano` (`details`: limite, uso, maximo), 402 `recurso_fora_do_plano` (`details.recurso`) e 403 `empresa_suspensa`. Criar empresa responde 409 `teste_ja_usado` se a pessoa já é dona de uma empresa em teste.",
+        "operationId": "planos_plano",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Plano e situação da empresa ativa",
+        "tags": [
+          "planos"
         ]
       }
     },

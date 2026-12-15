@@ -41,5 +41,6 @@
 | 0037 | Suporte padrão SysOrdem: chamados assinados para a Central (caixa de saída) e situação e resposta de volta | [ADR-0037](ADR-0037-suporte-padrao-sysordem-chamados.md) |
 | 0038 | Suporte remoto pelo SysOrdem Remote Support: link assinado da página de suporte, sem guardar o link | [ADR-0038](ADR-0038-suporte-remoto-pelo-remote-support.md) |
 | 0039 | Verificação em duas etapas: código de aplicativo autenticador (TOTP), códigos de recuperação e segunda etapa exigida em pagamentos, equipe e anonimização | [ADR-0039](ADR-0039-verificacao-em-duas-etapas.md) |
+| 0040 | Planos, limites e cobrança pela Central: cadastro aberto com teste de 14 dias, loja segue vendendo no atraso, API `sysordem.product.admin/v1` | [ADR-0040](ADR-0040-planos-limites-e-cobranca-pela-central.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).
