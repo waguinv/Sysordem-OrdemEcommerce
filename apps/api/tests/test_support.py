@@ -155,7 +155,7 @@ def _evento(
 
 def test_sem_central_so_whatsapp_e_nada_entra(cenario: Cenario, sync_engine: Engine) -> None:
     canais = _ok(cenario.caio.get("/api/v1/support/channels"))
-    assert canais == {"central_ready": False, "whatsapp_url": None}
+    assert canais == {"central_ready": False, "whatsapp_url": None, "remote_ready": False}
     _erro(cenario.caio.post(TICKETS, json=RELATO), 409, "central_indisponivel")
     # Segredo curto conta como desligado.
     _ligar(cenario.caio, support_central_secret=SecretStr("curto"))
