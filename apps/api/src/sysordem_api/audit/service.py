@@ -16,11 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sysordem_api.audit.models import AuditEntry
 
-Origin = Literal["api", "cli", "worker", "webhook"]
+Origin = Literal["api", "cli", "worker", "webhook", "central"]
 
 
 class AuditAction(StrEnum):
     EMPRESA_CRIADA = "empresa.criada"
+    EMPRESA_SUSPENSA = "empresa.suspensa"
+    EMPRESA_REATIVADA = "empresa.reativada"
+    ASSINATURA_ALTERADA = "assinatura.alterada"
     EMPRESA_RENOMEADA = "empresa.renomeada"
     MEMBRO_PAPEL_ALTERADO = "membro.papel_alterado"
     MEMBRO_REMOVIDO = "membro.removido"

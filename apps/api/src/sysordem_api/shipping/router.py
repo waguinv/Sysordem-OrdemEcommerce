@@ -18,6 +18,7 @@ from fastapi.responses import RedirectResponse
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, OptionalSessionDep, RedisDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.plans import service as plans
 from sysordem_api.shipping import service
 from sysordem_api.shipping.registry import ShippingDep
 from sysordem_api.shipping.schemas import (
@@ -89,7 +90,7 @@ async def conta_frete(ctx: VerEmpresa, db: DbDep, runtime: ShippingDep) -> Shipp
     "/shipping/account/connect",
     response_model=ShippingConnectOut,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 409, 422),
+    responses=error_responses(401, 402, 403, 409, 422),
     summary="Conectar o provedor de frete (1 clique)",
     description=(
         "Exige `pagamentos.configurar` (só o dono). Devolve o endereço de autorização do "
@@ -98,8 +99,9 @@ async def conta_frete(ctx: VerEmpresa, db: DbDep, runtime: ShippingDep) -> Shipp
     ),
 )
 async def conectar_frete(
-    body: ShippingConnectIn, ctx: Configurar, redis: RedisDep, runtime: ShippingDep
+    body: ShippingConnectIn, ctx: Configurar, redis: RedisDep, runtime: ShippingDep, db: DbDep
 ) -> ShippingConnectOut:
+    await plans.check(db, ctx.tenant, operational=True, feature="frete_integrado")
     try:
         return await service.start_connect(
             runtime, redis, ctx.tenant_id, ctx.user.id, body.provider

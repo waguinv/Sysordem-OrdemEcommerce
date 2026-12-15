@@ -93,3 +93,32 @@ plano nenhum: qualquer pessoa logada cria uma empresa e usa tudo, sem prazo.
 - **Só pela Central (sem cadastro aberto):** decisão 1 do dono.
 - **Tirar a loja do ar no atraso:** decisão 2 do dono; prejudica o cliente final e a imagem da loja.
 - **Cobrança direta no produto (Asaas aqui):** duplicaria o que a Central já faz para todos os produtos.
+
+## Implementação (parte 2, 15/12/2026)
+
+- **Migração 0025** (só acrescenta): tabela `plans` com `teste` e `padrao` sem limites e com todos os
+  recursos; em `tenants`, `plan_code`, `status`, `trial`, `access_until`, `grace_days`,
+  `blocked_by_central` e `contract_ref` (as empresas existentes ficam `padrao`, `ACTIVE`, sem prazo);
+  tabela `central_audit_log`; origem `central` na auditoria das empresas. A descida recusa se já
+  houver registro da Central na auditoria (imutável).
+- **Regras** em `plans/service.py`, chamadas nas rotas depois da permissão:
+  - produto: criar (cobrança em dia + limite) e reativar (limite);
+  - convite: cobrança em dia + limite de usuários (convites pendentes contam); aceite confere de novo;
+  - pedido do painel e venda do PDV: limite de pedidos no mês;
+  - abrir caixa: recurso `pdv`; listas de preço (criar, alterar, gravar preços): recurso `atacado`;
+  - conectar pagamentos e frete, ligar automações: recurso + cobrança em dia (desligar é livre);
+  - criar empresa: teste grátis, uma em teste por dono, e não abre outra com uma bloqueada.
+- **API da Central** em `plans/central.py`. A lista de empresas usa a política de leitura
+  `empresas_rotina` (só `tenants`, ADR-0024); contagens e escritas rodam com o RLS de cada empresa.
+- **Ainda não feito:**
+  - a loja virtual pública ainda não existe na API; quando existir, deve sair do ar com a empresa
+    `SUSPENDED` (e só com ela);
+  - o limite é conferido antes de gravar, sem trava: dois cadastros no mesmo instante podem passar
+    um a mais (aceitável para limite comercial);
+  - o reenvio de um pedido com a mesma `Idempotency-Key` no limite exato recebe 402 em vez do
+    pedido original;
+  - na Central: cliente `ecommerceAdmin`, tela e ligação com contrato e Asaas (repositório
+    `central-sysordem`);
+  - no servidor: gerar `API_CENTRAL_ADMIN_SECRET` (e o mesmo na Central) e reinstalar o site do
+    nginx com a linha `/api/central/` (a API já recusa sem ela).
+

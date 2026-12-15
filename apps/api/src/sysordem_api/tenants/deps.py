@@ -17,6 +17,7 @@ from sysordem_api.tenants.models import Tenant
 from sysordem_api.tenants.permissions import Permission, permissions_for
 
 SEM_EMPRESA = AppError(409, "sem_empresa_ativa", "Escolha uma empresa para continuar.")
+SUSPENSA = AppError(403, "empresa_suspensa", "Esta empresa está suspensa. Fale com a SysOrdem.")
 SEM_PERMISSAO = AppError(403, "sem_permissao", "Você não tem permissão para esta ação.")
 # ADR-0039 §7: estas permissões exigem a segunda etapa na sessão.
 SENSITIVE: frozenset[Permission] = frozenset(
@@ -63,6 +64,8 @@ async def require_tenant(request: Request, current: SessionDep, db: DbDep) -> Te
     if found is None:  # vínculo removido depois da escolha: limpa e pede nova escolha
         await service.set_active(db, current.session.id, None)
         raise SEM_EMPRESA
+    if found[0].status == "SUSPENDED":  # suspensão administrativa pela Central (ADR-0040)
+        raise SUSPENSA
     # Vínculo conferido: a partir daqui, toda transação da requisição roda com a empresa no RLS.
     await set_rls_context(db, current.user.id, tenant_id)
     return TenantContext(

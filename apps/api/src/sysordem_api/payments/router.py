@@ -36,6 +36,7 @@ from sysordem_api.payments.schemas import (
     ProviderOut,
     RefundIn,
 )
+from sysordem_api.plans import service as plans
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -111,7 +112,7 @@ async def ver_conta(ctx: VerConta, db: DbDep, runtime: RuntimeDep) -> PaymentAcc
     "/payments/account/connect",
     response_model=ConnectOut,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 409, 422),
+    responses=error_responses(401, 402, 403, 409, 422),
     summary="Conectar o provedor escolhido (1 clique)",
     description=(
         "Exige `pagamentos.configurar` (só o dono). Devolve o endereço de autorização do "
@@ -124,8 +125,10 @@ async def ver_conta(ctx: VerConta, db: DbDep, runtime: RuntimeDep) -> PaymentAcc
     ),
 )
 async def conectar(
-    body: ConnectIn, ctx: Configurar, runtime: RuntimeDep, redis: RedisDep
+    body: ConnectIn, ctx: Configurar, runtime: RuntimeDep, redis: RedisDep, db: DbDep
 ) -> ConnectOut:
+    # Plano (ADR-0040): recurso do plano e cobrança em dia para ligar.
+    await plans.check(db, ctx.tenant, operational=True, feature="pagamentos_online")
     try:
         return await service.start_connect(
             runtime, redis, ctx.tenant_id, ctx.user.id, body.provider

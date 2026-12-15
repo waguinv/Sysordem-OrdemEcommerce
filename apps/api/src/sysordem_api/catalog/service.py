@@ -954,3 +954,8 @@ async def find_by_code(
         matched=matched,
         variant=_variant_out(variant, options.get(variant.id, []), show_cost),
     )
+
+
+async def product_status(db: AsyncSession, product_id: uuid.UUID) -> str | None:
+    """Situação atual do produto (RLS da empresa ativa já aplicado)."""
+    return await db.scalar(select(Product.status).where(Product.id == product_id))

@@ -46,6 +46,7 @@ def make_settings(**overrides: object) -> Settings:
         # Segunda etapa nas ações sensíveis (ADR-0039): desligada nos testes dos outros módulos;
         # test_mfa.py liga e confere a regra.
         "mfa_required_for_sensitive": False,
+        "trial_one_per_owner": False,
     }
     return Settings(**(base | overrides))  # type: ignore[arg-type]
 

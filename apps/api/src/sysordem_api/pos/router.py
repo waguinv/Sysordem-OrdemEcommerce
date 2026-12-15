@@ -15,6 +15,7 @@ from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
 from sysordem_api.orders.service import OrderError
+from sysordem_api.plans import service as plans
 from sysordem_api.pos import service
 from sysordem_api.pos.schemas import (
     MovementIn,
@@ -112,14 +113,16 @@ async def caixa_aberto(ctx: Operar, db: DbDep) -> SessionOut | None:
     response_model=SessionOut,
     status_code=201,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 409, 422),
+    responses=error_responses(401, 402, 403, 409, 422),
     summary="Abrir o caixa",
     description=(
         "Exige `caixa.operar`. Informa o troco inicial. Um caixa aberto por empresa: "
-        "abrir de novo responde 409 `caixa_ja_aberto`."
+        "abrir de novo responde 409 `caixa_ja_aberto`. Sem o recurso `pdv` no plano: 402 "
+        "`recurso_fora_do_plano`."
     ),
 )
 async def abrir_caixa(body: SessionOpenIn, ctx: Operar, db: DbDep) -> SessionOut:
+    await plans.check(db, ctx.tenant, feature="pdv")
     try:
         return await service.open_session(
             db, ctx.tenant_id, ctx.actor, body, conferir=_confere(ctx)
@@ -213,7 +216,7 @@ async def ver_caixa(session_id: UUID, ctx: Conferir, db: DbDep) -> SessionDetail
     response_model=PosSaleOut,
     status_code=201,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 404, 409, 422),
+    responses=error_responses(401, 402, 403, 404, 409, 422),
     summary="Venda rápida no balcão",
     description=(
         "Exige `caixa.operar` e `Idempotency-Key`. Numa transação: cria o pedido de balcão "
@@ -226,6 +229,7 @@ async def ver_caixa(session_id: UUID, ctx: Conferir, db: DbDep) -> SessionDetail
 async def vender(
     body: PosSaleIn, key: IdempotencyKey, ctx: Operar, db: DbDep, response: Response
 ) -> PosSaleOut:
+    await plans.check(db, ctx.tenant, slot="pedidos_mes")
     try:
         out, created = await service.sell(db, ctx.tenant_id, ctx.actor, ctx.permissions, body, key)
     except (service.PosError, OrderError) as e:

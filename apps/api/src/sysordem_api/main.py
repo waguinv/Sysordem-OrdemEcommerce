@@ -25,6 +25,8 @@ from sysordem_api.orders.router import router as orders_router
 from sysordem_api.parties.router import router as parties_router
 from sysordem_api.payments import registry as payments_registry
 from sysordem_api.payments.router import router as payments_router
+from sysordem_api.plans.central import CentralError, central_error_handler
+from sysordem_api.plans.central import router as central_router
 from sysordem_api.plans.router import router as plans_router
 from sysordem_api.pos.router import router as pos_router
 from sysordem_api.pricing.router import router as pricing_router
@@ -122,6 +124,9 @@ def create_app(
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=trusted or "127.0.0.1")
     app.include_router(health.router)  # /health fica fora da versão, para orquestradores
     app.include_router(api_v1())
+    # Administração pela Central (ADR-0040): fora de /api/v1 e do contrato público.
+    app.include_router(central_router)
+    app.add_exception_handler(CentralError, central_error_handler)
     return app
 
 

@@ -12,7 +12,9 @@ from sqlalchemy.exc import IntegrityError
 from sysordem_api.audit.service import Actor
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, SessionDep
+from sysordem_api.db import set_rls_context
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.plans import service as plans
 from sysordem_api.tenants import service
 from sysordem_api.tenants.deps import (
     SEM_PERMISSAO,
@@ -105,15 +107,25 @@ async def ativa(ctx: TenantDep) -> TenantOut:
     response_model=TenantOut,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_csrf_header)],
-    responses=error_responses(401, 403, 409, 422),
+    responses=error_responses(401, 402, 403, 409, 422),
     summary="Criar empresa (o usuário vira dono e ela fica ativa)",
-    description="409 slug_em_uso quando o endereço já pertence a outra empresa.",
+    description=(
+        "A empresa nasce no teste grátis de 14 dias (ADR-0040). 409 `slug_em_uso` quando o "
+        "endereço já pertence a outra empresa; 409 `teste_ja_usado` quando a pessoa já é dona "
+        "de uma empresa em teste; 402 `assinatura_bloqueada` quando é dona de uma empresa "
+        "bloqueada por atraso."
+    ),
 )
 async def criar(body: TenantCreate, current: SessionDep, db: DbDep, request: Request) -> TenantOut:
     actor = Actor(user_id=current.user.id, origin="api", request_id=request.state.request_id)
+    day = plans.today()
+    await set_rls_context(db, current.user.id)  # só os vínculos do próprio usuário
+    await plans.ensure_can_create_tenant(
+        db, current.user.id, day, one_trial=request.app.state.settings.trial_one_per_owner
+    )
     try:
         tenant = await service.create(
-            db, current.user.id, current.session.id, body.name, body.slug, actor
+            db, current.user.id, current.session.id, body.name, body.slug, actor, day
         )
     except IntegrityError:
         await db.rollback()

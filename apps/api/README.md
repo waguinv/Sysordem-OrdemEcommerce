@@ -212,6 +212,19 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Perdeu celular e códigos: depois de o suporte confirmar a identidade, no servidor
   `./compose.sh exec api python -m sysordem_api.cli desligar-mfa --email <e-mail>`.
 
+## Planos e cobrança pela Central (SUB-001, ADR-0040)
+- **Teste grátis:** empresa criada pelo cadastro nasce no plano `teste` por 14 dias, sem tolerância.
+  Uma empresa em teste por dono (409 `teste_ja_usado`).
+- **Situação** calculada (`plans/service.py`): `ACTIVE`, `GRACE` (venceu, na tolerância) e `BLOCKED`.
+  Bloqueada, só os cadastros novos param (402 `assinatura_bloqueada`); a loja segue vendendo.
+- **Limites** (`produtos`, `usuarios`, `pedidos_mes`) e **recursos** (`pagamentos_online`,
+  `frete_integrado`, `automacoes`, `pdv`, `atacado`) vêm da tabela `plans`. O limite só recusa o que
+  aumenta o uso (402 `limite_do_plano`); recurso fora do plano: 402 `recurso_fora_do_plano`.
+- **Suspensão** pela Central: 403 `empresa_suspensa` para todos da empresa.
+- **API da Central** `/api/central/v1` (`plans/central.py`, contrato `sysordem.product.admin/v1`):
+  só de dentro do servidor, assinada com `API_CENTRAL_ADMIN_SECRET`. Descrita em
+  `docs/integracao/central-admin.md`; fora do OpenAPI público.
+
 ## Convites e nova senha (FND-004, ADR-0028)
 
 - **E-mail por SMTP genérico** (`mailer.py`): `API_SMTP_HOST`, `API_SMTP_PORT` (587), `API_SMTP_SECURITY` (`starttls`, `ssl` ou `none`), `API_SMTP_USER`, `API_SMTP_PASSWORD`, `API_EMAIL_FROM` e `API_APP_BASE_URL` (endereço do app web nos links; em produção `https://lojavirtual.sysordemsistemas.com.br`). Sem host, nada é enviado: o convite sai com `email_sent=false`. Provedor de produção: Brevo, plano gratuito (ADR-0028).

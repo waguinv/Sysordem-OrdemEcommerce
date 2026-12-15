@@ -193,7 +193,8 @@ def test_eventos_gravados_na_transacao_da_venda(cenario: Cenario, sync_engine: E
     }
     assert eventos[1]["payload"]["data"]["payment_method"] == "pix"
     texto = json.dumps([e["payload"] for e in eventos], ensure_ascii=False)
-    assert "Maria" not in texto and "982" not in texto  # sem dado pessoal do cliente
+    # Sem dado pessoal do cliente (o CPF inteiro: pedaços dele podem aparecer num UUID aleatório).
+    assert "Maria" not in texto and "529.982.247-25" not in texto and "52998224725" not in texto
 
     # Pedido recusado (sem estoque) não deixa aviso: o evento cai junto com a transação.
     r = cenario.bia.post(

@@ -11576,7 +11576,7 @@
         ]
       },
       "put": {
-        "description": "Exige `empresa.editar`. Troca a configuração inteira. Para ligar, informe o e-mail que recebe os avisos e ao menos um evento.",
+        "description": "Exige `empresa.editar`. Troca a configuração inteira. Para ligar, informe o e-mail que recebe os avisos e ao menos um evento. Ligar exige o recurso `automacoes` no plano e a cobrança em dia (402); desligar é sempre livre.",
         "operationId": "automacoes_alterar_automacoes",
         "parameters": [
           {
@@ -11628,6 +11628,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -16787,6 +16797,16 @@
             },
             "description": "Bad Request"
           },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -18014,6 +18034,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -19476,6 +19506,16 @@
             },
             "description": "Unauthorized"
           },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
           "403": {
             "content": {
               "application/json": {
@@ -19773,6 +19813,16 @@
             },
             "description": "Unauthorized"
           },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
           "403": {
             "content": {
               "application/json": {
@@ -20056,7 +20106,7 @@
         ]
       },
       "post": {
-        "description": "Exige `caixa.operar`. Informa o troco inicial. Um caixa aberto por empresa: abrir de novo responde 409 `caixa_ja_aberto`.",
+        "description": "Exige `caixa.operar`. Informa o troco inicial. Um caixa aberto por empresa: abrir de novo responde 409 `caixa_ja_aberto`. Sem o recurso `pdv` no plano: 402 `recurso_fora_do_plano`.",
         "operationId": "pdv_abrir_caixa",
         "parameters": [
           {
@@ -20108,6 +20158,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -20610,6 +20670,16 @@
             },
             "description": "Unauthorized"
           },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
           "403": {
             "content": {
               "application/json": {
@@ -20793,6 +20863,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -21060,6 +21140,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -21357,7 +21447,7 @@
         ]
       },
       "post": {
-        "description": "Exige `catalogo.editar`. Gera uma variante por combinação da grade, com SKU automático (`<código>-<valor>-<valor>`). 404 `categoria_nao_encontrada`; 422 `grade_invalida` (atributo repetido ou valor que não é do atributo) e `grade_grande_demais` (mais de 200 combinações).",
+        "description": "Exige `catalogo.editar`. Gera uma variante por combinação da grade, com SKU automático (`<código>-<valor>-<valor>`). 404 `categoria_nao_encontrada`; 422 `grade_invalida` (atributo repetido ou valor que não é do atributo) e `grade_grande_demais` (mais de 200 combinações). 402 `assinatura_bloqueada` ou `limite_do_plano` (ADR-0040).",
         "operationId": "catalogo_criar_produto",
         "parameters": [
           {
@@ -21409,6 +21499,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -21541,7 +21641,7 @@
         ]
       },
       "patch": {
-        "description": "Exige `catalogo.editar`. `status: inativo` tira o produto de venda (nada é apagado). 404 `produto_nao_encontrado` ou `categoria_nao_encontrada`.",
+        "description": "Exige `catalogo.editar`. `status: inativo` tira o produto de venda (nada é apagado). 404 `produto_nao_encontrado` ou `categoria_nao_encontrada`. Reativar acima do limite do plano: 402 `limite_do_plano`.",
         "operationId": "catalogo_alterar_produto",
         "parameters": [
           {
@@ -21603,6 +21703,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -22166,6 +22276,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -24394,7 +24514,7 @@
         ]
       },
       "post": {
-        "description": "Exige `membros.gerenciar`; convidar `dono` exige ser dono (403 `sem_permissao`). Envia um link que vale 7 dias. Convidar de novo o mesmo e-mail cancela o link anterior e manda outro. 409 `ja_e_membro`. Entra na auditoria (sem o e-mail).",
+        "description": "Exige `membros.gerenciar`; convidar `dono` exige ser dono (403 `sem_permissao`). Envia um link que vale 7 dias. Convidar de novo o mesmo e-mail cancela o link anterior e manda outro. 409 `ja_e_membro`. Entra na auditoria (sem o e-mail). 402 `assinatura_bloqueada` ou `limite_do_plano` (convites pendentes contam como usuários, ADR-0040).",
         "operationId": "acesso_convidar",
         "parameters": [
           {
@@ -24446,6 +24566,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {
@@ -24894,7 +25024,7 @@
     },
     "/api/v1/tenants": {
       "post": {
-        "description": "409 slug_em_uso quando o endereço já pertence a outra empresa.",
+        "description": "A empresa nasce no teste grátis de 14 dias (ADR-0040). 409 `slug_em_uso` quando o endereço já pertence a outra empresa; 409 `teste_ja_usado` quando a pessoa já é dona de uma empresa em teste; 402 `assinatura_bloqueada` quando é dona de uma empresa bloqueada por atraso.",
         "operationId": "empresas_criar",
         "parameters": [
           {
@@ -24946,6 +25076,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
           },
           "403": {
             "content": {

@@ -21,6 +21,7 @@ from sysordem_api.automations.schemas import (
 )
 from sysordem_api.config import Settings
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.plans import service as plans
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -69,16 +70,19 @@ async def ver_automacoes(
     "/automation-settings",
     response_model=AutomationSettingsOut,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 422),
+    responses=error_responses(401, 402, 403, 422),
     summary="Alterar as automações",
     description=(
         "Exige `empresa.editar`. Troca a configuração inteira. Para ligar, informe o e-mail "
-        "que recebe os avisos e ao menos um evento."
+        "que recebe os avisos e ao menos um evento. Ligar exige o recurso `automacoes` no plano "
+        "e a cobrança em dia (402); desligar é sempre livre."
     ),
 )
 async def alterar_automacoes(
     body: AutomationSettingsUpdate, ctx: EditarEmpresa, db: DbDep, settings: SettingsDep
 ) -> AutomationSettingsOut:
+    if body.enabled:
+        await plans.check(db, ctx.tenant, operational=True, feature="automacoes")
     return await service.update_settings(db, ctx.tenant_id, ctx.actor, body, _pronta(settings))
 
 

@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import Select, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,12 +61,17 @@ async def create(
     name: str,
     slug: str,
     actor: Actor,
+    today: date,
 ) -> Tenant:
-    """Cria a empresa com o usuário como dono e a torna ativa na sessão (uma transação)."""
+    """Cria a empresa com o usuário como dono e a torna ativa na sessão (uma transação).
+    Cadastro aberto: nasce no teste grátis (ADR-0040)."""
+    from sysordem_api.plans.service import start_trial  # plans importa os modelos daqui
+
     tenant_id = uuid.uuid4()
     # O contexto precisa apontar para a empresa nova: as políticas só deixam inserir nela.
     await set_rls_context(db, user_id, tenant_id)
     tenant = Tenant(id=tenant_id, name=name.strip(), slug=slug)
+    start_trial(tenant, today)
     db.add(tenant)
     await db.flush()
     db.add(TenantMembership(tenant_id=tenant_id, user_id=user_id, role="dono"))

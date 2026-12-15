@@ -32,6 +32,7 @@ from sysordem_api.orders.schemas import (
 )
 from sysordem_api.payments import service as payments
 from sysordem_api.payments.registry import RuntimeDep
+from sysordem_api.plans import service as plans
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -175,7 +176,7 @@ async def listar_pedidos(
     dependencies=_CSRF,
     responses={
         200: {"model": OrderOut, "description": "Reenvio com a mesma `Idempotency-Key`."},
-        **error_responses(401, 403, 404, 409, 422),
+        **error_responses(401, 402, 403, 404, 409, 422),
     },
     summary="Criar pedido (orçamento ou já fechado)",
     description=(
@@ -194,6 +195,7 @@ async def criar_pedido(
     response: Response,
     idempotency_key: IdempotencyKey,
 ) -> OrderOut:
+    await plans.check(db, ctx.tenant, slot="pedidos_mes")  # 402 `limite_do_plano`
     try:
         out, created = await service.create_order(
             db, ctx.tenant_id, ctx.actor, ctx.permissions, body, idempotency_key
