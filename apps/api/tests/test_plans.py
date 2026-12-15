@@ -182,7 +182,8 @@ def test_limite_de_produtos_so_recusa_o_que_aumenta_o_uso(
     # Editar o que já existe continua livre.
     _ok(cenario.bia.patch(f"{P}/{saia['id']}", json={"name": "Saia longa"}))
     _ok(cenario.bia.patch(f"{P}/{saia['id']}", json={"status": "ativo"}))
-    # A outra empresa (outro plano) não é afetada.
+    # A outra empresa, em outro plano, não é afetada.
+    _empresa(sync_engine, cenario.b, plan_code="padrao")
     _ok(cenario.dani.post(P, json={"name": "Boné", "price": "10"}), 201)
     _ok(cenario.dani.post(P, json={"name": "Saia", "price": "10"}), 201)
     usos = {x["key"]: x for x in _ok(cenario.ana.get(PLANO))["limits"]}

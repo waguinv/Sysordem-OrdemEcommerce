@@ -85,7 +85,7 @@ async def create(
         action=AuditAction.EMPRESA_CRIADA,
         entity_type="empresa",
         entity_id=tenant_id,
-        changes={"slug": slug, "plano": tenant.plan_code, "acesso_ate": str(tenant.access_until)},
+        changes={"slug": slug},
     )
     await db.commit()
     return tenant
