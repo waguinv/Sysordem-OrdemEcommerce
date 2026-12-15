@@ -1,0 +1,157 @@
+{
+  "name": "Ordem+ E-commerce: avisos da loja",
+  "nodes": [
+    {
+      "id": "b1f0a001-0000-4000-8000-000000000001",
+      "name": "Webhook Ordem+",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b1f0a001-0000-4000-8000-0000000000aa",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ordem-mais-avisos",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "b1f0a001-0000-4000-8000-000000000002",
+      "name": "Calcular assinatura",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.headers['x-ordem-timestamp'] + '.' + JSON.stringify($json.body) }}",
+        "dataPropertyName": "assinatura_calculada",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "",
+          "name": "Ordem+ segredo dos avisos"
+        }
+      }
+    },
+    {
+      "id": "b1f0a001-0000-4000-8000-000000000003",
+      "name": "Conferir e montar e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Ordem+ E-commerce: confere o aviso e monta o e-mail (ADR-0036).\n// Assinatura errada ou horário fora de 5 minutos: erro (a loja recebe HTTP 500 e tenta de novo).\nconst JANELA_S = 300;\nconst req = $('Webhook Ordem+').first().json;\nconst calculada = $input.first().json.assinatura_calculada;\nconst recebida = String(req.headers['x-ordem-assinatura'] || '');\nif (recebida !== 'sha256=' + calculada) {\n  throw new Error('Assinatura inválida: confira o segredo na credencial Crypto.');\n}\nconst ts = Number(req.headers['x-ordem-timestamp']);\nif (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > JANELA_S) {\n  throw new Error('Aviso fora do horário (relógio ou reenvio).');\n}\nconst ev = req.body;\n\n// Descarta aviso repetido (a loja entrega \"pelo menos uma vez\").\nconst memoria = $getWorkflowStaticData('global');\nmemoria.vistos = memoria.vistos || [];\nif (memoria.vistos.includes(ev.id)) {\n  return [{ json: { enviar: false, motivo: 'repetido', id: ev.id } }];\n}\nmemoria.vistos.push(ev.id);\nif (memoria.vistos.length > 500) memoria.vistos = memoria.vistos.slice(-500);\n\nconst reais = (v) => 'R$ ' + String(v).replace('.', ',');\nconst loja = (ev.tenant && ev.tenant.name) || 'sua loja';\nconst d = ev.data || {};\nconst canais = { loja: 'loja virtual', balcao: 'balcão', whatsapp: 'WhatsApp', manual: 'painel', marketplace: 'marketplace', api: 'integração' };\nconst formas = { dinheiro: 'dinheiro', pix: 'Pix', cartao_credito: 'cartão de crédito', cartao_debito: 'cartão de débito', boleto: 'boleto', outro: 'outra', misto: 'mais de uma forma' };\nlet assunto = '';\nlet texto = '';\nswitch (ev.type) {\n  case 'pedido.novo':\n    assunto = `Novo pedido nº ${d.number} — ${reais(d.total)}`;\n    texto = `${loja}: chegou o pedido nº ${d.number}.\\nCanal: ${canais[d.channel] || d.channel}\\nItens: ${d.items}\\nTotal: ${reais(d.total)}`;\n    break;\n  case 'pagamento.confirmado':\n    assunto = `Pagamento confirmado — pedido nº ${d.number}`;\n    texto = `${loja}: o pagamento do pedido nº ${d.number} foi confirmado.\\nForma: ${formas[d.payment_method] || d.payment_method}\\nTotal: ${reais(d.total)}`;\n    break;\n  case 'estoque.baixo':\n    assunto = `Estoque baixo: ${d.product}${d.options ? ' (' + d.options + ')' : ''}`;\n    texto = `${loja}: ${d.product}${d.options ? ' — ' + d.options : ''} (SKU ${d.sku}) está com ${d.available} disponível(is). Seu limite de aviso é ${d.threshold}.`;\n    break;\n  case 'resumo.diario':\n    assunto = `Resumo do dia ${d.date.split('-').reverse().join('/')}`;\n    texto = [\n      `${loja}: resumo de hoje.`,\n      `Pedidos novos: ${d.new_orders}`,\n      `Pagamentos confirmados: ${d.confirmed_orders} (${reais(d.confirmed_total)})`,\n      `Vendas no balcão (PDV): ${d.pos_sales} (${reais(d.pos_total)})`,\n      `Cancelados: ${d.cancelled_orders}`,\n      `Produtos com estoque baixo: ${d.low_stock_variants}`,\n    ].join('\\n');\n    break;\n  case 'teste':\n    assunto = 'Teste das automações do Ordem+';\n    texto = `${loja}: as automações estão funcionando. Este é só um teste.`;\n    break;\n  default:\n    return [{ json: { enviar: false, motivo: 'tipo desconhecido', id: ev.id } }];\n}\nreturn [{ json: { enviar: true, para: ev.notify_email, assunto, texto: texto + '\\n\\nAviso automático do Ordem+ E-commerce.' } }];\n"
+      }
+    },
+    {
+      "id": "b1f0a001-0000-4000-8000-000000000004",
+      "name": "Enviar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.enviar }}",
+              "value2": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b1f0a001-0000-4000-8000-000000000005",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        -100
+      ],
+      "parameters": {
+        "fromEmail": "TROQUE-pelo-remetente@seudominio.com.br",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP dos avisos"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Ordem+": {
+      "main": [
+        [
+          {
+            "node": "Calcular assinatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular assinatura": {
+      "main": [
+        [
+          {
+            "node": "Conferir e montar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir e montar e-mail": {
+      "main": [
+        [
+          {
+            "node": "Enviar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar?": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
