@@ -7,13 +7,12 @@ ver `docs/integracao/central-admin.md`.
 from fastapi import APIRouter
 
 from sysordem_api.auth.deps import DbDep
-from sysordem_api.errors import AppError, error_responses
+from sysordem_api.errors import error_responses
+from sysordem_api.plans import service
 from sysordem_api.plans.schemas import TenantPlanOut
 from sysordem_api.tenants.deps import TenantDep
 
 router = APIRouter(tags=["planos"])
-
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 
 
 @router.get(
@@ -31,4 +30,4 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
     ),
 )
 async def plano(ctx: TenantDep, db: DbDep) -> TenantPlanOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.tenant_plan(db, ctx.tenant)

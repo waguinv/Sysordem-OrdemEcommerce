@@ -35,6 +35,7 @@ from sysordem_api.catalog.schemas import (
 )
 from sysordem_api.catalog.templates import TEMPLATES
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.plans import service as plans
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
@@ -79,6 +80,7 @@ def _grade(items: list[GradeSelection]) -> list[tuple[UUID, list[UUID]]]:
 _CSRF = [Depends(require_csrf_header)]
 _LER = error_responses(401, 403, 409)
 _EDITAR = error_responses(401, 403, 404, 409, 422)
+_EDITAR_PLANO = error_responses(401, 402, 403, 404, 409, 422)  # ADR-0040
 
 
 # ---------- atributos ----------
@@ -317,16 +319,18 @@ async def listar_produtos(
     response_model=ProductOut,
     status_code=status.HTTP_201_CREATED,
     dependencies=_CSRF,
-    responses=_EDITAR,
+    responses=_EDITAR_PLANO,
     summary="Criar produto com grade",
     description=(
         "Exige `catalogo.editar`. Gera uma variante por combinação da grade, com SKU "
         "automático (`<código>-<valor>-<valor>`). 404 `categoria_nao_encontrada`; 422 "
         "`grade_invalida` (atributo repetido ou valor que não é do atributo) e "
-        "`grade_grande_demais` (mais de 200 combinações)."
+        "`grade_grande_demais` (mais de 200 combinações). 402 `assinatura_bloqueada` ou "
+        "`limite_do_plano` (ADR-0040)."
     ),
 )
 async def criar_produto(body: ProductCreate, ctx: Editar, db: DbDep) -> ProductOut:
+    await plans.check(db, ctx.tenant, operational=True, slot="produtos")
     try:
         return await service.create_product(
             db,
@@ -363,16 +367,19 @@ async def ver_produto(product_id: UUID, ctx: Ver, db: DbDep) -> ProductOut:
     "/products/{product_id}",
     response_model=ProductOut,
     dependencies=_CSRF,
-    responses=_EDITAR,
+    responses=_EDITAR_PLANO,
     summary="Alterar dados do produto",
     description=(
         "Exige `catalogo.editar`. `status: inativo` tira o produto de venda (nada é apagado). "
-        "404 `produto_nao_encontrado` ou `categoria_nao_encontrada`."
+        "404 `produto_nao_encontrado` ou `categoria_nao_encontrada`. Reativar acima do limite "
+        "do plano: 402 `limite_do_plano`."
     ),
 )
 async def alterar_produto(
     product_id: UUID, body: ProductUpdate, ctx: Editar, db: DbDep
 ) -> ProductOut:
+    if body.status == "ativo" and await service.product_status(db, product_id) == "inativo":
+        await plans.check(db, ctx.tenant, slot="produtos")  # reativar aumenta o uso
     try:
         return await service.update_product(
             db,

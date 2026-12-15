@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.plans import service as plans
 from sysordem_api.pricing import service
 from sysordem_api.pricing.schemas import (
     PriceListCreate,
@@ -70,7 +71,7 @@ async def listar_listas(ctx: Ver, db: DbDep) -> list[PriceListOut]:
     response_model=PriceListOut,
     status_code=201,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 409, 422),
+    responses=error_responses(401, 402, 403, 409, 422),
     summary="Criar lista de preço personalizada",
     description=(
         "Exige `catalogo.editar`. Nasce ativa e vazia. Nome repetido na empresa → 409 "
@@ -78,6 +79,7 @@ async def listar_listas(ctx: Ver, db: DbDep) -> list[PriceListOut]:
     ),
 )
 async def criar_lista(body: PriceListCreate, ctx: Editar, db: DbDep) -> PriceListOut:
+    await plans.check(db, ctx.tenant, feature="atacado")
     try:
         return await service.create_price_list(db, ctx.tenant_id, ctx.actor, body.name)
     except service.PricingError as e:
@@ -102,7 +104,7 @@ async def ver_lista(price_list_id: UUID, ctx: Ver, db: DbDep) -> PriceListOut:
     "/price-lists/{price_list_id}",
     response_model=PriceListOut,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 404, 409, 422),
+    responses=error_responses(401, 402, 403, 404, 409, 422),
     summary="Renomear, ligar/desligar ou mudar o mínimo do atacado",
     description=(
         "Exige `catalogo.editar`. Lista não se apaga: fica `inativa` (pedidos antigos guardam "
@@ -114,6 +116,7 @@ async def ver_lista(price_list_id: UUID, ctx: Ver, db: DbDep) -> PriceListOut:
 async def alterar_lista(
     price_list_id: UUID, body: PriceListUpdate, ctx: Editar, db: DbDep
 ) -> PriceListOut:
+    await plans.check(db, ctx.tenant, feature="atacado")
     try:
         return await service.update_price_list(db, ctx.tenant_id, ctx.actor, price_list_id, body)
     except service.PricingError as e:
@@ -162,7 +165,7 @@ async def listar_precos(
     "/price-lists/{price_list_id}/items",
     response_model=PriceListItemsResult,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 404, 409, 422),
+    responses=error_responses(401, 402, 403, 404, 409, 422),
     summary="Gravar preços da lista (em lote)",
     description=(
         "Exige `catalogo.editar`. Até 500 variantes por chamada; `price: null` tira a variante "
@@ -174,6 +177,7 @@ async def listar_precos(
 async def gravar_precos(
     price_list_id: UUID, body: PriceListItemsSet, ctx: Editar, db: DbDep
 ) -> PriceListItemsResult:
+    await plans.check(db, ctx.tenant, feature="atacado")
     try:
         return await service.set_items(db, ctx.tenant_id, ctx.actor, price_list_id, body)
     except service.PricingError as e:

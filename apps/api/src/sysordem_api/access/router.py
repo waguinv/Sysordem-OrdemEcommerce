@@ -90,12 +90,13 @@ def _ip(request: Request) -> str:
     response_model=InviteOut,
     status_code=status.HTTP_201_CREATED,
     dependencies=_CSRF,
-    responses=error_responses(401, 403, 409, 422),
+    responses=error_responses(401, 402, 403, 409, 422),
     summary="Convidar alguém para a empresa por e-mail",
     description=(
         "Exige `membros.gerenciar`; convidar `dono` exige ser dono (403 `sem_permissao`). Envia "
         "um link que vale 7 dias. Convidar de novo o mesmo e-mail cancela o link anterior e manda "
-        "outro. 409 `ja_e_membro`. Entra na auditoria (sem o e-mail)."
+        "outro. 409 `ja_e_membro`. Entra na auditoria (sem o e-mail). 402 `assinatura_bloqueada` "
+        "ou `limite_do_plano` (convites pendentes contam como usuários, ADR-0040)."
     ),
 )
 async def convidar(
@@ -166,7 +167,7 @@ async def ler_convite(
     "/invites/accept",
     response_model=InviteAcceptOut,
     dependencies=_CSRF,
-    responses=error_responses(400, 409, 422, 429, 503),
+    responses=error_responses(400, 402, 409, 422, 429, 503),
     summary="Aceitar um convite",
     description=(
         "Com sessão: a conta logada precisa ter o e-mail convidado (409 `convite_de_outro_email`). "

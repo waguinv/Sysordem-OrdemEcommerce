@@ -21,6 +21,7 @@ from sysordem_api.auth.service import IssuedSession, hash_token, issue_session, 
 from sysordem_api.config import Settings
 from sysordem_api.db import set_rls_context, utcnow
 from sysordem_api.mailer import Mail, Mailer, try_send
+from sysordem_api.plans import service as plans
 from sysordem_api.tenants.deps import TenantContext
 from sysordem_api.tenants.models import Tenant, TenantMembership
 
@@ -135,6 +136,8 @@ async def create_invite(
             raise AccessError("sem_permissao")
         previous.revoked_at = now
         await db.flush()  # libera o índice de convite pendente antes do novo
+    # Plano (ADR-0040): o convite pendente já ocupa a vaga; o reenvio acima liberou a dele.
+    await plans.check(db, ctx.tenant, operational=True, slot="usuarios")
     token, token_hash = new_token()
     inv = TenantInvite(
         id=uuid.uuid4(),
@@ -285,6 +288,7 @@ async def accept_invite(
     if member is not None:
         raise AccessError("ja_e_membro")
     await set_rls_context(db, user.id, inv.tenant_id)
+    await plans.ensure_seat_on_accept(db, inv.tenant_id)
     db.add(TenantMembership(tenant_id=inv.tenant_id, user_id=user.id, role=inv.role))
     inv.accepted_at = utcnow()
     inv.accepted_by = user.id

@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     # Verificação em duas etapas (FND-003, ADR-0039). Ligado: as ações sensíveis exigem a segunda
     # etapa na sessão. Desligar só em teste ou emergência.
     mfa_required_for_sensitive: bool = True
+    # SUB-001 (ADR-0040): uma empresa em teste grátis por dono. Os testes desligam e ligam.
+    trial_one_per_owner: bool = True
     mfa_issuer: str = "Ordem+ E-commerce"
 
     # Suporte padrão SysOrdem (SUP-001, ADR-0037): API da SysOrdem Central (termina em `/api`)
@@ -93,6 +95,10 @@ class Settings(BaseSettings):
     # desta integração (32+ caracteres). Sem os dois, o cartão de suporte remoto não aparece.
     remote_support_url: str | None = None
     remote_support_secret: SecretStr | None = None
+    # Planos e cobrança pela Central (SUB-001, ADR-0040): segredo HMAC da API de administração
+    # `/api/central/v1` (32+ caracteres; o mesmo ECOMMERCE_ADMIN_SECRET da Central). Sem ele,
+    # essa API responde 503 e nada muda.
+    central_admin_secret: SecretStr | None = None
 
     # E-mail por SMTP (FND-004, ADR-0028). Sem host, nada é enviado: convites saem com
     # `email_sent=false` e o pedido de nova senha responde 202 do mesmo jeito.
