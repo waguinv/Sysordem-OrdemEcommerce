@@ -3942,6 +3942,190 @@
         "title": "MethodTotalOut",
         "type": "object"
       },
+      "MfaChallengeOut": {
+        "description": "Resposta 202 do login quando a pessoa tem a verificação ligada: falta o código.",
+        "properties": {
+          "challenge": {
+            "description": "Identificador opaco do desafio. Vale 5 minutos e só uma vez.",
+            "title": "Challenge",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "mfa_required": {
+            "const": true,
+            "default": true,
+            "title": "Mfa Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "challenge",
+          "expires_at"
+        ],
+        "title": "MfaChallengeOut",
+        "type": "object"
+      },
+      "MfaCodeRequest": {
+        "properties": {
+          "code": {
+            "description": "6 dígitos do aplicativo autenticador ou um código de recuperação.",
+            "pattern": "^(\\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "MfaCodeRequest",
+        "type": "object"
+      },
+      "MfaEventOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "mfa.ativada",
+              "mfa.desativada",
+              "mfa.codigos_gerados",
+              "mfa.codigo_recuperacao_usado"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "this_session": {
+            "description": "O evento aconteceu nesta sessão.",
+            "title": "This Session",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "occurred_at",
+          "this_session"
+        ],
+        "title": "MfaEventOut",
+        "type": "object"
+      },
+      "MfaSetupOut": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "issuer": {
+            "title": "Issuer",
+            "type": "string"
+          },
+          "otpauth_uri": {
+            "description": "Endereço otpauth:// para gerar o QR Code no navegador.",
+            "title": "Otpauth Uri",
+            "type": "string"
+          },
+          "secret": {
+            "description": "Segredo em base32, para digitar no aplicativo. Mostrado só agora.",
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauth_uri",
+          "issuer",
+          "account"
+        ],
+        "title": "MfaSetupOut",
+        "type": "object"
+      },
+      "MfaStatusOut": {
+        "properties": {
+          "available": {
+            "description": "False quando o servidor não tem a chave de cifra (409 ao ativar).",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "enabled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled At"
+          },
+          "recent_events": {
+            "description": "Últimos 10 eventos, do mais novo ao mais antigo.",
+            "items": {
+              "$ref": "#/components/schemas/MfaEventOut"
+            },
+            "title": "Recent Events",
+            "type": "array"
+          },
+          "recovery_codes_left": {
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Recovery Codes Left",
+            "type": "integer"
+          },
+          "required": {
+            "description": "A pessoa é dona ou administradora em alguma empresa: precisa ligar antes das ações sensíveis (pagamentos, equipe, anonimizar cliente).",
+            "title": "Required",
+            "type": "boolean"
+          },
+          "session_verified": {
+            "description": "Esta sessão passou pela segunda etapa.",
+            "title": "Session Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "required",
+          "available",
+          "session_verified",
+          "recovery_codes_left",
+          "recent_events"
+        ],
+        "title": "MfaStatusOut",
+        "type": "object"
+      },
+      "MfaVerifyRequest": {
+        "properties": {
+          "challenge": {
+            "maxLength": 128,
+            "minLength": 20,
+            "title": "Challenge",
+            "type": "string"
+          },
+          "code": {
+            "description": "6 dígitos do aplicativo ou um código de recuperação (XXXXX-XXXXX).",
+            "pattern": "^(\\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge",
+          "code"
+        ],
+        "title": "MfaVerifyRequest",
+        "type": "object"
+      },
       "MovementIn": {
         "properties": {
           "amount": {
@@ -7125,6 +7309,25 @@
           "unavailable_reason"
         ],
         "title": "QuoteOption",
+        "type": "object"
+      },
+      "RecoveryCodesOut": {
+        "properties": {
+          "codes": {
+            "description": "Mostrados uma única vez. Cada um vale uma vez.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 10,
+            "title": "Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "codes"
+        ],
+        "title": "RecoveryCodesOut",
         "type": "object"
       },
       "RefundIn": {
@@ -10573,7 +10776,7 @@
     },
     "/api/v1/auth/login": {
       "post": {
-        "description": "Cria a sessão e devolve o cookie HttpOnly. Erro 401 usa sempre a mesma mensagem, exista ou não o e-mail. 429 quando há tentativas demais (ver Retry-After). 503 se o controle de tentativas estiver fora do ar (falha fechada).",
+        "description": "Cria a sessão e devolve o cookie HttpOnly. Erro 401 usa sempre a mesma mensagem, exista ou não o e-mail. 429 quando há tentativas demais (ver Retry-After). 503 se o controle de tentativas estiver fora do ar (falha fechada). 202 sem cookie quando falta a segunda etapa (ADR-0039).",
         "operationId": "auth_login",
         "parameters": [
           {
@@ -10615,6 +10818,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaChallengeOut"
+                }
+              }
+            },
+            "description": "Senha certa, mas a pessoa tem a verificação em duas etapas ligada (ADR-0039): sem cookie; conclua em POST /auth/mfa/verify."
           },
           "401": {
             "content": {
@@ -10731,6 +10944,108 @@
           }
         },
         "summary": "Sair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/verify": {
+      "post": {
+        "description": "Depois do 202 do login. Recebe o desafio e o código do aplicativo (ou um de recuperação), cria a sessão e devolve o cookie. 401 `codigo_invalido` (o desafio aceita 5 erros) ou `desafio_expirado` (5 minutos, ou erros demais: volte para a senha).",
+        "operationId": "auth_verificar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sysordem_api__auth__schemas__SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Segunda etapa do login",
         "tags": [
           "auth"
         ]
@@ -16495,6 +16810,419 @@
           }
         },
         "summary": "Usuário da sessão atual",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me/mfa": {
+      "get": {
+        "description": "Da própria pessoa: se está ligada, se é obrigatória para o papel dela e os últimos eventos.",
+        "operationId": "auth_situacao",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Situação da verificação em duas etapas",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me/mfa/confirm": {
+      "post": {
+        "description": "Recebe o primeiro código do aplicativo: liga a verificação, marca esta sessão como verificada, encerra as outras sessões e devolve os 10 códigos de recuperação (só agora).",
+        "operationId": "auth_confirmar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Confirmar a ativação",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me/mfa/disable": {
+      "post": {
+        "description": "Pede um código válido. Apaga o segredo e os códigos de recuperação e encerra as outras sessões. Dono e administrador perdem acesso às ações sensíveis até ligar de novo.",
+        "operationId": "auth_desligar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Desligar a verificação em duas etapas",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me/mfa/recovery-codes": {
+      "post": {
+        "description": "Pede um código válido. Os 10 códigos anteriores deixam de valer.",
+        "operationId": "auth_novos_codigos",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Gerar novos códigos de recuperação",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me/mfa/setup": {
+      "post": {
+        "description": "Gera um segredo pendente (substitui um anterior ainda não confirmado) e devolve o texto e o endereço otpauth:// para o QR Code. Nada muda até confirmar com um código. 409 se já está ligada ou se o servidor não tem a chave de cifra.",
+        "operationId": "auth_comecar",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaSetupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Começar a ativação",
         "tags": [
           "auth"
         ]

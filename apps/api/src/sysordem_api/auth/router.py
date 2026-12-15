@@ -16,7 +16,7 @@ from sysordem_api.auth.deps import (
     SettingsDep,
 )
 from sysordem_api.auth.ratelimit import LoginLimiter
-from sysordem_api.auth.schemas import LoginRequest, SessionOut, UserOut
+from sysordem_api.auth.schemas import LoginRequest, MfaChallengeOut, SessionOut, UserOut
 from sysordem_api.config import Settings
 from sysordem_api.errors import AppError, ErrorBody, error_responses
 
@@ -29,6 +29,13 @@ INDISPONIVEL = AppError(
 )
 
 _LOGIN_RESPONSES = error_responses(401, 403, 422, 503) | {
+    202: {
+        "model": MfaChallengeOut,
+        "description": (
+            "Senha certa, mas a pessoa tem a verificação em duas etapas ligada (ADR-0039): sem "
+            "cookie; conclua em POST /auth/mfa/verify."
+        ),
+    },
     429: {
         "model": ErrorBody,
         "description": "Tentativas demais.",
@@ -38,7 +45,7 @@ _LOGIN_RESPONSES = error_responses(401, 403, 422, 503) | {
                 "schema": {"type": "integer"},
             }
         },
-    }
+    },
 }
 
 
@@ -88,7 +95,8 @@ def _client_ip(request: Request) -> str:
     description=(
         "Cria a sessão e devolve o cookie HttpOnly. Erro 401 usa sempre a mesma mensagem, "
         "exista ou não o e-mail. 429 quando há tentativas demais (ver Retry-After). "
-        "503 se o controle de tentativas estiver fora do ar (falha fechada)."
+        "503 se o controle de tentativas estiver fora do ar (falha fechada). 202 sem cookie "
+        "quando falta a segunda etapa (ADR-0039)."
     ),
 )
 async def login(

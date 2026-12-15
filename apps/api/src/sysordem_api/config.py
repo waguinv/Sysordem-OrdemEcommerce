@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     automation_webhook_url: str | None = None
     automation_secret: SecretStr | None = None
 
+    # Verificação em duas etapas (FND-003, ADR-0039). Ligado: as ações sensíveis exigem a segunda
+    # etapa na sessão. Desligar só em teste ou emergência.
+    mfa_required_for_sensitive: bool = True
+    mfa_issuer: str = "Ordem+ E-commerce"
+
     # Suporte padrão SysOrdem (SUP-001, ADR-0037): API da SysOrdem Central (termina em `/api`)
     # e o segredo HMAC do produto (32+ caracteres; menor que isso, desligado). Sem os dois,
     # abrir chamado responde 409 e a tela oferece só o WhatsApp do suporte.
