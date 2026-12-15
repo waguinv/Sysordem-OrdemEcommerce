@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     support_instance_id: str = "ecommerce-local"
     # Número do WhatsApp do suporte da SysOrdem (só dígitos, com DDI).
     support_whatsapp: str | None = Field(default=None, pattern=r"^\d{10,15}$")
+    # Suporte remoto (SUP-001 parte B, ADR-0038): painel do SysOrdem Remote Support e o segredo
+    # desta integração (32+ caracteres). Sem os dois, o cartão de suporte remoto não aparece.
+    remote_support_url: str | None = None
+    remote_support_secret: SecretStr | None = None
 
     # E-mail por SMTP (FND-004, ADR-0028). Sem host, nada é enviado: convites saem com
     # `email_sent=false` e o pedido de nova senha responde 202 do mesmo jeito.

@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Integer,
     SmallInteger,
     String,
     Text,
@@ -67,3 +68,17 @@ class CentralEventSeen(Base):
     type: Mapped[str] = mapped_column(String(20))
     applied: Mapped[bool] = mapped_column(Boolean)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RemoteSupportRequest(Base):
+    """Pedido de suporte remoto (ADR-0038). Sem o link: ele leva o acesso e não é guardado."""
+
+    __tablename__ = "remote_support_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("tenants.id"))
+    requester_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    ticket_number: Mapped[int | None] = mapped_column(Integer)
+    link_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

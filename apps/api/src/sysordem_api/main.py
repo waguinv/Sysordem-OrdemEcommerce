@@ -30,6 +30,7 @@ from sysordem_api.shipping import registry as shipping_registry
 from sysordem_api.shipping.delivery_router import router as delivery_router
 from sysordem_api.shipping.router import router as shipping_router
 from sysordem_api.stock.router import router as stock_router
+from sysordem_api.support import remote as remote_support
 from sysordem_api.support.router import router as support_router
 from sysordem_api.tenants.router import router as tenants_router
 
@@ -85,6 +86,7 @@ def create_app(
         app.state.shipping = shipping_registry.build(cfg)
         app.state.storage = storage.build(cfg)
         app.state.mailer = mailer.build(cfg)
+        app.state.remote_support = remote_support.from_settings(cfg)
         app.state.checks = {"postgres": check_db, "redis": check_redis, "rls": check_rls}
         app.state.ready_timeout_s = cfg.ready_timeout_s
         try:
