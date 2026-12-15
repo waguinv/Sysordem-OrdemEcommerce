@@ -17,6 +17,7 @@ from sysordem_api.automations import service as automations
 from sysordem_api.db import set_rls_context, utcnow
 from sysordem_api.orders import service as orders
 from sysordem_api.stock import service as stock
+from sysordem_api.support import service as support
 from sysordem_api.tenants.models import Tenant
 
 log = logging.getLogger(__name__)
@@ -107,4 +108,50 @@ async def run_automations(
                 await db.rollback()
                 result.errors += 1
                 log.error("automações: empresa %s falhou (%s)", tenant_id, type(e).__name__)
+    return result
+
+
+@dataclass
+class SupportRunResult:
+    tenants: int = 0
+    sent: int = 0
+    retried: int = 0
+    failed: int = 0
+    errors: int = 0
+
+    @property
+    def changed(self) -> bool:
+        return bool(self.sent or self.retried or self.failed or self.errors)
+
+
+async def run_support(
+    maker: async_sessionmaker[AsyncSession],
+    http: httpx.AsyncClient,
+    central: support.Central,
+    now: datetime | None = None,
+) -> SupportRunResult:
+    """Envia os chamados pendentes à SysOrdem Central, empresa por empresa (ADR-0037).
+    No máximo `support.BATCH` envios por rodada, somando as empresas."""
+    if not central.ready:
+        return SupportRunResult()
+    now = now or utcnow()
+    async with maker() as db:
+        ids = await tenant_ids(db)
+    result = SupportRunResult(tenants=len(ids))
+    for tenant_id in ids:
+        budget = support.BATCH - result.sent - result.retried - result.failed
+        if budget <= 0:
+            break
+        async with maker() as db:
+            await set_rls_context(db, None, tenant_id)
+            try:
+                d = await support.deliver_due(db, tenant_id, http, central, now, budget)
+                await db.commit()
+                result.sent += d.sent
+                result.retried += d.retried
+                result.failed += d.failed
+            except Exception as e:  # uma empresa não pode parar as outras
+                await db.rollback()
+                result.errors += 1
+                log.error("suporte: empresa %s falhou (%s)", tenant_id, type(e).__name__)
     return result

@@ -19,6 +19,7 @@ from sysordem_api.pos import models as pos_models  # noqa: F401
 from sysordem_api.pricing import models as pricing_models  # noqa: F401
 from sysordem_api.shipping import models as shipping_models  # noqa: F401
 from sysordem_api.stock import models as stock_models  # noqa: F401
+from sysordem_api.support import models as support_models  # noqa: F401
 from sysordem_api.tenants import models as tenant_models  # noqa: F401
 
 config = context.config

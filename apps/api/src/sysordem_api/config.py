@@ -76,6 +76,15 @@ class Settings(BaseSettings):
     automation_webhook_url: str | None = None
     automation_secret: SecretStr | None = None
 
+    # Suporte padrão SysOrdem (SUP-001, ADR-0037): API da SysOrdem Central (termina em `/api`)
+    # e o segredo HMAC do produto (32+ caracteres; menor que isso, desligado). Sem os dois,
+    # abrir chamado responde 409 e a tela oferece só o WhatsApp do suporte.
+    support_central_url: str | None = None
+    support_central_secret: SecretStr | None = None
+    support_instance_id: str = "ecommerce-local"
+    # Número do WhatsApp do suporte da SysOrdem (só dígitos, com DDI).
+    support_whatsapp: str | None = Field(default=None, pattern=r"^\d{10,15}$")
+
     # E-mail por SMTP (FND-004, ADR-0028). Sem host, nada é enviado: convites saem com
     # `email_sent=false` e o pedido de nova senha responde 202 do mesmo jeito.
     smtp_host: str | None = None

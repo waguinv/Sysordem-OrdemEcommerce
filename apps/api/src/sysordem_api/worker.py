@@ -19,11 +19,13 @@ from sysordem_api import jobs
 from sysordem_api.automations import service as automations
 from sysordem_api.config import Settings, get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
+from sysordem_api.support import service as support
 
 log = logging.getLogger("sysordem_api.worker")
 
 LOCK_KEY = "worker:vencimentos"
 AUTOMATIONS_LOCK_KEY = "worker:automacoes"
+SUPPORT_LOCK_KEY = "worker:suporte"
 
 
 async def tick(
@@ -52,6 +54,21 @@ async def automations_tick(
     return await jobs.run_automations(maker, http, platform)
 
 
+async def support_tick(
+    maker: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    interval_s: int,
+    http: httpx.AsyncClient,
+    central: support.Central,
+) -> jobs.SupportRunResult | None:
+    """Uma rodada de envio dos chamados à SysOrdem Central (ADR-0037), com trava própria."""
+    if not central.ready:
+        return None
+    if not await redis.set(SUPPORT_LOCK_KEY, "1", nx=True, ex=max(interval_s - 1, 1)):
+        return None
+    return await jobs.run_support(maker, http, central)
+
+
 def platform(cfg: Settings) -> automations.Platform:
     secret = cfg.automation_secret.get_secret_value() if cfg.automation_secret else None
     return automations.Platform(cfg.automation_webhook_url, secret)
@@ -63,6 +80,7 @@ async def run(cfg: Settings, stop: asyncio.Event) -> None:
     maker = make_sessionmaker(engine)
     http = httpx.AsyncClient()
     n8n = platform(cfg)
+    hub = support.central_from(cfg)
     log.info(
         "worker no ar (a cada %ss; automações %s)",
         cfg.worker_interval_s,
@@ -95,6 +113,18 @@ async def run(cfg: Settings, stop: asyncio.Event) -> None:
                     )
             except Exception as e:
                 log.error("worker: automações falharam (%s)", type(e).__name__)
+            try:
+                sup = await support_tick(maker, redis, cfg.worker_interval_s, http, hub)
+                if sup is not None and sup.changed:
+                    log.info(
+                        "suporte: %s enviados, %s a tentar, %s recusados, %s falhas",
+                        sup.sent,
+                        sup.retried,
+                        sup.failed,
+                        sup.errors,
+                    )
+            except Exception as e:
+                log.error("worker: envio ao suporte falhou (%s)", type(e).__name__)
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), cfg.worker_interval_s)
     finally:

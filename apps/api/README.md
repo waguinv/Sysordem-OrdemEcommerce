@@ -165,6 +165,14 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Os eventos não levam nome, documento, telefone nem endereço de cliente. `GET /automation-events` mostra as últimas entregas. Os entregues há mais de 30 dias saem da fila.
 - Migração 0021 cria `automation_settings`, `automation_events` e `automation_low_stock`, com RLS.
 
+## Suporte padrão SysOrdem: chamados (SUP-001 parte A, ADR-0037)
+- Qualquer membro abre chamado em `POST /support/tickets` (até 10 por hora). Quem tem `empresa.editar` vê os chamados da empresa toda; os demais, só os seus. `GET /support/channels` diz se a Central está ligada e traz o link do WhatsApp do suporte.
+- Sem `API_SUPPORT_CENTRAL_URL` e `API_SUPPORT_CENTRAL_SECRET` (32+ caracteres), abrir chamado responde 409 `central_indisponivel`.
+- O chamado é a própria caixa de saída (`support_tickets`). O worker (trava `worker:suporte`) envia `POST {central}/v1/tickets` no contrato `sysordem.support.ticket/v1`, assinado com `X-SysOrdem-Signature: sha256=HMAC("<ts>.<corpo>")`, `Idempotency-Key` = id do chamado. `201`/`409` = enviado; `408`, `429`, `5xx` e rede tentam de novo em 1, 2, 4… até 60 min (12 tentativas); outro `4xx` marca `falhou`.
+- A Central devolve situação e resposta em `POST /support/central/events` (público, assinado com o mesmo segredo, janela de 300 s, idempotente pelo `event_id`). A política `consulta_central` deixa o aviso enxergar só o chamado informado, para achar a empresa.
+- Sai da plataforma só: empresa (nome e `slug`), quem pediu, tela, versão e relato. Urgente vai com o prefixo `Urgente:` no relato.
+- Migração 0022 cria `support_tickets` e `support_central_events`, com RLS.
+
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.
@@ -176,7 +184,7 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Processo à parte, mesmo código e mesma configuração da API: `uv run python -m sysordem_api.worker` (no Docker: `python -m sysordem_api.worker`).
 - A cada `API_WORKER_INTERVAL_S` segundos (padrão 60) roda `jobs.expire_due`: cancela os pedidos com prazo vencido (libera a reserva e cancela o Pix pendente) e marca como vencidas as reservas que passaram da validade, empresa por empresa, com o RLS da empresa.
 - Vários workers no ar rodam uma vez só por intervalo (trava `worker:vencimentos` no Redis).
-- Na mesma rodada, as automações (ADR-0036) rodam com a trava `worker:automacoes`.
+- Na mesma rodada, as automações (ADR-0036) rodam com a trava `worker:automacoes` e o envio dos chamados de suporte (ADR-0037) com a trava `worker:suporte`.
 - A lista de empresas vem da política `empresas_rotina` (migração 0010): só leitura de `tenants`, e só na transação que liga `app.rotina_sistema`.
 - Sem o worker no ar, nada quebra: abrir o pedido ou a lista já aplica o vencimento.
 
