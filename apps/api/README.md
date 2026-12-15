@@ -212,6 +212,16 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Perdeu celular e códigos: depois de o suporte confirmar a identidade, no servidor
   `./compose.sh exec api python -m sysordem_api.cli desligar-mfa --email <e-mail>`.
 
+## Registros (SEC-001, parte B)
+- Em `staging` e `production`, API e worker escrevem **uma linha JSON por registro** na saída padrão
+  (`observability.py`): `em`, `nivel`, `origem`, `msg` e só os campos `metodo`, `rota`, `status`, `ms`
+  e `request_id`. Outros campos passados em `extra=` são descartados.
+- **Uma linha por requisição**, com a rota modelo (`/products/{product_id}`). Sem IP, consulta, corpo,
+  cabeçalhos ou usuário. Erro 5xx ou mais de 2 s sai como `WARNING`. As checagens de saúde só aparecem
+  quando falham. O registro de acesso do uvicorn fica desligado (`--no-access-log`).
+- O `request_id` é o mesmo do cabeçalho `X-Request-ID` e da tela de erro: é ele que liga a reclamação
+  do cliente à linha do registro.
+
 ## Planos e cobrança pela Central (SUB-001, ADR-0040)
 - **Teste grátis:** empresa criada pelo cadastro nasce no plano `teste` por 14 dias, sem tolerância.
   Uma empresa em teste por dono (409 `teste_ja_usado`).

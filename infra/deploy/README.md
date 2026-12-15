@@ -113,6 +113,7 @@ Copie os backups para fora do servidor de tempos em tempos. Eles não incluem as
 ## Comandos úteis
 - Situação: `sudo ./compose.sh ps`
 - Registros da API: `sudo ./compose.sh logs --tail 50 api`
+- Uma requisição pelo código mostrado na tela de erro: `sudo ./compose.sh logs api | grep <código>` (registros em JSON, sem dados pessoais)
 - **Nunca** rode `docker compose` na raiz do repositório no servidor: aquele arquivo é o de desenvolvimento, com o nome de
   projeto `sysordem`, que no servidor já pertence a outro sistema. Use sempre o `compose.sh` desta pasta.
 - **Nunca** rode `docker system prune`, `docker volume prune` nem `docker compose down -v`: apagam dados deste e de outros sistemas.
