@@ -19,6 +19,8 @@ from sysordem_api.config import Settings
 from sysordem_api.errors import AppError, error_responses
 from sysordem_api.support import service
 from sysordem_api.support.schemas import (
+    RemoteSupportLink,
+    RemoteSupportStatus,
     SupportChannelsOut,
     SupportTicketCreate,
     SupportTicketDetail,
@@ -41,6 +43,22 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "muitos_chamados": (429, "Muitos chamados em pouco tempo. Tente de novo em alguns minutos."),
     "chamado_nao_encontrado": (404, "Chamado não encontrado."),
     "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
+    "remoto_indisponivel": (
+        409,
+        "O suporte remoto não está disponível. Abra um chamado ou fale pelo WhatsApp.",
+    ),
+    "remoto_fora_do_ar": (
+        502,
+        "O suporte remoto não respondeu. Tente de novo em instantes ou abra um chamado.",
+    ),
+    "remoto_recusado": (
+        409,
+        "Não foi possível abrir o suporte remoto. Abra um chamado ou fale pelo WhatsApp.",
+    ),
+    "remoto_muitos_pedidos": (
+        429,
+        "Muitos pedidos de suporte remoto agora. Aguarde alguns minutos.",
+    ),
 }
 
 
@@ -201,3 +219,38 @@ async def eventos_da_central(request: Request, db: DbDep, settings: SettingsDep)
         request_id=getattr(request.state, "request_id", None),
     )
     return Response(status_code=status_code)
+
+
+_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
+
+@router.post(
+    "/support/remote",
+    response_model=RemoteSupportLink,
+    dependencies=_CSRF,
+    responses=error_responses(401, 403, 409, 429, 502),
+    summary="Iniciar suporte remoto",
+    description=(
+        "Qualquer membro. Pede ao SysOrdem Remote Support o link da página de suporte (RustDesk "
+        "configurado; o técnico só entra com a autorização na página e o aceite no RustDesk). "
+        "Pedido aberto há menos de 8 h é reaproveitado: gera outro link para o mesmo chamado e o "
+        "anterior deixa de valer. O link não é guardado. Sem a integração na plataforma: 409 "
+        "`remoto_indisponivel`. Painel fora do ar: 502 `remoto_fora_do_ar`. Auditado."
+    ),
+)
+async def iniciar_suporte_remoto(ctx: TenantDep, db: DbDep) -> RemoteSupportLink:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.get(
+    "/support/remote/status",
+    response_model=RemoteSupportStatus,
+    responses=error_responses(401, 403, 409, 502),
+    summary="Situação do suporte remoto",
+    description=(
+        "Qualquer membro. Diz se o técnico pediu acesso (`authorization_pending`), para o aviso no "
+        "cartão. Sem pedido aberto (ou encerrado pelo técnico): `open=false`."
+    ),
+)
+async def situacao_suporte_remoto(ctx: TenantDep, db: DbDep) -> RemoteSupportStatus:
+    raise _NAO_IMPLEMENTADO

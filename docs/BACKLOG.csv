@@ -43,7 +43,7 @@ MKT-001,Marketplace,P1,A,Framework de conectores e SyncJob,FND-001,pós-MVP
 MKT-002,Marketplace,P2,A,Primeiro conector após validação,MKT-001,pós-MVP
 POS-003,PDV,P2,A,Integração com maquininha (Mercado Pago Point primeiro),POS-001;PAY-001,pós-MVP
 AI-002,IA,P2,A,Assistente somente leitura com autorização,TEN-002,pós-MVP
-SUP-001,Suporte,P0,A,Suporte padrão SysOrdem (backend): chamados do Preciso de ajuda ao SysOrdem Central (HMAC + fila de reenvio) + eventos de volta (parte A, ADR-0037) + pedido de suporte remoto (Remote Support, parte B) — spec 21,TEN-002;FND-001,6
+SUP-001,Suporte,P0,A,Suporte padrão SysOrdem (backend): chamados do Preciso de ajuda ao SysOrdem Central (HMAC + fila de reenvio) + eventos de volta (parte A, ADR-0037) + pedido de suporte remoto (Remote Support, parte B, ADR-0038) — spec 21,TEN-002;FND-001,6
 SUP-002,Suporte,P0,B,Suporte padrão SysOrdem (telas): Preciso de ajuda com código de tela + Meus chamados + cartão de suporte remoto + botão WhatsApp — spec 21,SUP-001,6
 WRK-001,Plataforma,P0,A,Worker com rotinas agendadas: vencimento de pedidos e reservas (ADR-0024),ORD-001;PAY-001,4
 DEP-001,Plataforma,P0,A,"Implantação no servidor compartilhado (ADR-0033): Compose de produção, nginx, backup, atualização automática com CI aprovado, versao.json e ensaio no CI",FND-001,6
