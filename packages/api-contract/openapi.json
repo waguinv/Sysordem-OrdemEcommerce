@@ -8420,6 +8420,437 @@
         "title": "SupplierUpdate",
         "type": "object"
       },
+      "SupportChannelsOut": {
+        "description": "O que o botão \"Preciso de ajuda\" pode oferecer agora.",
+        "properties": {
+          "central_ready": {
+            "description": "A plataforma está ligada à SysOrdem Central: dá para abrir chamado.",
+            "title": "Central Ready",
+            "type": "boolean"
+          },
+          "whatsapp_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link `wa.me` do suporte já com nome e código da empresa e nome de quem pede. Vazio se a plataforma não configurou o número.",
+            "title": "Whatsapp Url"
+          }
+        },
+        "required": [
+          "central_ready"
+        ],
+        "title": "SupportChannelsOut",
+        "type": "object"
+      },
+      "SupportTicketCreate": {
+        "description": "Chamado aberto pelo botão \"Preciso de ajuda\". Não escreva dados de clientes no relato.",
+        "properties": {
+          "app_version": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[\\w.\\-+]*$",
+            "title": "App Version",
+            "type": "string"
+          },
+          "did_what": {
+            "default": "",
+            "description": "O que estava fazendo.",
+            "maxLength": 4000,
+            "title": "Did What",
+            "type": "string"
+          },
+          "expected": {
+            "default": "",
+            "description": "O que esperava que acontecesse.",
+            "maxLength": 4000,
+            "title": "Expected",
+            "type": "string"
+          },
+          "happened": {
+            "description": "O que aconteceu (obrigatório).",
+            "maxLength": 4000,
+            "minLength": 5,
+            "title": "Happened",
+            "type": "string"
+          },
+          "screen_code": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z0-9]{2,6}(-[A-Z0-9]{2,6}){1,3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Código da tela de onde a pessoa veio.",
+            "title": "Screen Code"
+          },
+          "screen_name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Screen Name",
+            "type": "string"
+          },
+          "screen_path": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "pattern": "^/[A-Za-z0-9/_\\-\\[\\].]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen Path"
+          },
+          "urgency": {
+            "default": "normal",
+            "enum": [
+              "normal",
+              "urgente"
+            ],
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "happened"
+        ],
+        "title": "SupportTicketCreate",
+        "type": "object"
+      },
+      "SupportTicketDetail": {
+        "properties": {
+          "central_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Número na SysOrdem Central (ex.: `CTR-00042`), depois de entregue.",
+            "title": "Central Ref"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivery": {
+            "description": "`enviando` até a Central receber; `falhou` se ela recusou ou desistimos.",
+            "enum": [
+              "enviando",
+              "enviado",
+              "falhou"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "did_what": {
+            "title": "Did What",
+            "type": "string"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "happened": {
+            "title": "Happened",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "description": "Foi aberto por quem está consultando.",
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "protocol": {
+            "description": "Número do chamado no Ordem+ (ex.: `ECO-3F9A1C`).",
+            "title": "Protocol",
+            "type": "string"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Resposta da SysOrdem, quando houver.",
+            "title": "Reply"
+          },
+          "requester_name": {
+            "title": "Requester Name",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "screen_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen Code"
+          },
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          },
+          "screen_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen Path"
+          },
+          "status": {
+            "enum": [
+              "novo",
+              "em_analise",
+              "resolvido"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unread": {
+            "description": "Tem novidade (situação ou resposta) que quem abriu ainda não viu.",
+            "title": "Unread",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "urgency": {
+            "enum": [
+              "normal",
+              "urgente"
+            ],
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "protocol",
+          "status",
+          "delivery",
+          "urgency",
+          "screen_code",
+          "screen_name",
+          "happened",
+          "unread",
+          "requester_name",
+          "mine",
+          "created_at",
+          "updated_at",
+          "did_what",
+          "expected",
+          "screen_path",
+          "replied_at",
+          "resolved_at"
+        ],
+        "title": "SupportTicketDetail",
+        "type": "object"
+      },
+      "SupportTicketOut": {
+        "properties": {
+          "central_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Número na SysOrdem Central (ex.: `CTR-00042`), depois de entregue.",
+            "title": "Central Ref"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivery": {
+            "description": "`enviando` até a Central receber; `falhou` se ela recusou ou desistimos.",
+            "enum": [
+              "enviando",
+              "enviado",
+              "falhou"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "happened": {
+            "title": "Happened",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "description": "Foi aberto por quem está consultando.",
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "protocol": {
+            "description": "Número do chamado no Ordem+ (ex.: `ECO-3F9A1C`).",
+            "title": "Protocol",
+            "type": "string"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Resposta da SysOrdem, quando houver.",
+            "title": "Reply"
+          },
+          "requester_name": {
+            "title": "Requester Name",
+            "type": "string"
+          },
+          "screen_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen Code"
+          },
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "novo",
+              "em_analise",
+              "resolvido"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unread": {
+            "description": "Tem novidade (situação ou resposta) que quem abriu ainda não viu.",
+            "title": "Unread",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "urgency": {
+            "enum": [
+              "normal",
+              "urgente"
+            ],
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "protocol",
+          "status",
+          "delivery",
+          "urgency",
+          "screen_code",
+          "screen_name",
+          "happened",
+          "unread",
+          "requester_name",
+          "mine",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SupportTicketOut",
+        "type": "object"
+      },
+      "SupportTicketPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupportTicketOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SupportTicketPage",
+        "type": "object"
+      },
       "TaskItemOut": {
         "properties": {
           "barcode": {
@@ -8895,6 +9326,21 @@
           "name"
         ],
         "title": "TenantUpdate",
+        "type": "object"
+      },
+      "UnreadCount": {
+        "properties": {
+          "count": {
+            "description": "Chamados de quem consulta com novidade não vista.",
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "UnreadCount",
         "type": "object"
       },
       "UserOut": {
@@ -22124,6 +22570,492 @@
         "summary": "Alterar fornecedor",
         "tags": [
           "fornecedores"
+        ]
+      }
+    },
+    "/api/v1/support/central/events": {
+      "post": {
+        "description": "Público; vale pela assinatura (`X-SysOrdem-Timestamp` e `X-SysOrdem-Signature: sha256=HMAC(segredo, \"<ts>.<corpo>\")`). Tipos `status_changed` e `replied`; situações `NEW`, `IN_REVIEW` e `RESOLVED`. Idempotente pelo `event_id`.",
+        "operationId": "suporte_eventos_da_central",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Aplicado, repetido ou mais antigo que o último (ignorado)."
+          },
+          "401": {
+            "description": "Assinatura inválida, fora da janela ou Central não configurada."
+          },
+          "404": {
+            "description": "Chamado desconhecido."
+          },
+          "422": {
+            "description": "Corpo fora do contrato `sysordem.support.event/v1`."
+          }
+        },
+        "summary": "Eventos da SysOrdem Central",
+        "tags": [
+          "suporte"
+        ]
+      }
+    },
+    "/api/v1/support/channels": {
+      "get": {
+        "description": "Qualquer membro. Diz se dá para abrir chamado (Central configurada) e traz o link do WhatsApp do suporte já preenchido.",
+        "operationId": "suporte_canais",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportChannelsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Canais do Preciso de ajuda",
+        "tags": [
+          "suporte"
+        ]
+      }
+    },
+    "/api/v1/support/tickets": {
+      "get": {
+        "description": "Do mais recente para o mais antigo. Quem tem `empresa.editar` vê os da empresa toda; os demais, só os que abriram. `mine=true` limita aos próprios.",
+        "operationId": "suporte_listar_chamados",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "novo",
+                    "em_analise",
+                    "resolvido"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Mine",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Meus chamados",
+        "tags": [
+          "suporte"
+        ]
+      },
+      "post": {
+        "description": "Qualquer membro. Grava o chamado e a entrega à SysOrdem Central na mesma transação; o worker envia assinado. Sem a Central configurada: 409 `central_indisponivel` (use o WhatsApp). Mais de 10 por pessoa por hora: 429 `muitos_chamados`. Auditado.",
+        "operationId": "suporte_abrir_chamado",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportTicketCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Abrir chamado",
+        "tags": [
+          "suporte"
+        ]
+      }
+    },
+    "/api/v1/support/tickets/unread": {
+      "get": {
+        "description": "Quantos chamados de quem consulta têm resposta ou situação nova não vista.",
+        "operationId": "suporte_novidades",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Novidades no sino",
+        "tags": [
+          "suporte"
+        ]
+      }
+    },
+    "/api/v1/support/tickets/{ticket_id}": {
+      "get": {
+        "description": "Mesma regra de visibilidade da lista; chamado de outra pessoa (sem `empresa.editar`) ou de outra empresa: 404.",
+        "operationId": "suporte_ver_chamado",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detalhe do chamado",
+        "tags": [
+          "suporte"
+        ]
+      }
+    },
+    "/api/v1/support/tickets/{ticket_id}/read": {
+      "post": {
+        "description": "Apaga a novidade do sino. Só quem abriu; para os demais não muda nada.",
+        "operationId": "suporte_marcar_visto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Marcar como visto",
+        "tags": [
+          "suporte"
         ]
       }
     },

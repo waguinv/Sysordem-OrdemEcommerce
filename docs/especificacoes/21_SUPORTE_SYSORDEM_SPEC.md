@@ -27,7 +27,7 @@
 - Produto: `sysordem-ecommerce` (cabeçalho `X-SysOrdem-Product`). **A conferir:** cadastrar o Ordem+ E-commerce no "Universo SysOrdem" da Central (endereço de eventos e de verificação).
 - Envio: `POST {SUPPORT_CENTRAL_URL}/v1/tickets`, contrato `sysordem.support.ticket/v1`, cabeçalhos `X-SysOrdem-Timestamp`, `X-SysOrdem-Signature: sha256=<HMAC("<ts>.<corpo>")>` e `Idempotency-Key`. Central responde `201 {"central_ref"}`; repetição `409` com o mesmo `central_ref`.
 - **Fila persistente (outbox)** no banco, na mesma transação do chamado; o worker envia com espera exponencial (1, 2, 4… até 60 min; até 12 tentativas). `408/409/429/5xx`/rede reagendam; outros `4xx` marcam falha. Com a integração desligada nada entra na fila.
-- Volta: a Central envia `sysordem.support.event/v1` (`status_changed`, `replied`) assinados do mesmo jeito para `/api/v1/suporte/central/eventos`. Conferir assinatura e janela de 300 s; idempotente. Situações: `NEW` (Novo), `IN_REVIEW` (Em análise), `RESOLVED` (Resolvido). Notas internas nunca saem da Central.
+- Volta: a Central envia `sysordem.support.event/v1` (`status_changed`, `replied`) assinados do mesmo jeito para `/api/v1/support/central/events`. Conferir assinatura e janela de 300 s; idempotente. Situações: `NEW` (Novo), `IN_REVIEW` (Em análise), `RESOLVED` (Resolvido). Notas internas nunca saem da Central.
 
 ### Suporte remoto → SysOrdem Remote Support
 - Cliente assinado (HMAC, segredo próprio) pede um link de sessão ao Remote Support; guarda **só** a referência do pedido, o número do chamado e as datas. **O link não é guardado** (leva token): abrir de novo gera outro e o anterior deixa de valer. Pedido com mais de 8 h, ou com chamado encerrado, dá lugar a um novo.

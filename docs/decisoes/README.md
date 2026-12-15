@@ -38,5 +38,6 @@
 | 0034 | Formas de entrega escolhidas por cada empresa: retirada, entrega própria por faixas de CEP e transportadora, com frete grátis | [ADR-0034](ADR-0034-formas-de-entrega-por-empresa.md) |
 | 0035 | PDV: um caixa por empresa (abertura, sangria, suprimento, fechamento cego) e venda rápida com várias formas de pagamento e troco | [ADR-0035](ADR-0035-pdv-caixa-e-venda-rapida.md) |
 | 0036 | Automações: eventos assinados (HMAC) na caixa de saída, entregues pelo worker ao n8n que já existe no servidor | [ADR-0036](ADR-0036-automacoes-eventos-assinados-n8n.md) |
+| 0037 | Suporte padrão SysOrdem: chamados assinados para a Central (caixa de saída) e situação e resposta de volta | [ADR-0037](ADR-0037-suporte-padrao-sysordem-chamados.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).
