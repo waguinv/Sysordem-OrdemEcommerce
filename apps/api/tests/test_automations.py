@@ -135,7 +135,7 @@ def test_configuracao_permissoes_auditoria_e_isolamento(
         "resumo.diario",
     ]
     _erro(cenario.caio.put(CFG, json=LIGADO), 403, "sem_permissao")
-    _erro(cenario.bia.put(CFG, json={"enabled": True}), 422, "validacao")
+    _erro(cenario.bia.put(CFG, json={"enabled": True}), 422, "dados_invalidos")
 
     salvo = _ok(cenario.bia.put(CFG, json=LIGADO | {"events": ["estoque.baixo", "pedido.novo"]}))
     assert salvo["notify_email"] == "avisos@loja.com"
