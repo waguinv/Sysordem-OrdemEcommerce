@@ -217,7 +217,8 @@ def test_novos_codigos_e_desligar(
     desafio = _login_202(c, "ana@exemplo.com")
     _erro(c.post(VERIFY, json={"challenge": desafio, "code": antigos[1]}), 401, "codigo_invalido")
 
-    _ok(ana.post(DISABLE, json={"code": novos[0]}), 204)
+    relogio.andar()  # horários diferentes: a lista de eventos vem do mais novo ao mais antigo
+    _ok(ana.post(DISABLE, json={"code": relogio.codigo(segredo)}), 204)
     s = _ok(ana.get(STATUS))
     assert (s["enabled"], s["session_verified"], s["recovery_codes_left"]) == (False, False, 0)
     assert s["recent_events"][0]["action"] == "mfa.desativada"
