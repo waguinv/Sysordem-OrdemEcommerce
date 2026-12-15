@@ -163,3 +163,17 @@ def test_entrega_resume_o_erro_sem_dados() -> None:
 
 def test_desiste_depois_de_24_horas() -> None:
     assert timedelta(hours=24) == service.GIVE_UP_AFTER
+
+
+def test_fluxo_do_n8n_confere_os_mesmos_cabecalhos() -> None:
+    """O fluxo versionado em infra/n8n precisa ler os cabeçalhos que a loja envia."""
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[3]
+    fluxo = json.loads((raiz / "infra/n8n/avisos-da-loja.json").read_text(encoding="utf-8"))
+    tipos = {n["type"] for n in fluxo["nodes"]}
+    assert {"n8n-nodes-base.webhook", "n8n-nodes-base.crypto", "n8n-nodes-base.code"} <= tipos
+    texto = json.dumps(fluxo)
+    for cabecalho in (service.SIGNATURE_HEADER, "X-Ordem-Timestamp"):
+        assert cabecalho.lower() in texto
+    assert "const JANELA_S = 300;" in texto
