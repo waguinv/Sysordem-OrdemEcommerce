@@ -33,7 +33,7 @@ AUT-001,Automações,P0,A,Eventos assinados para o n8n existente e fluxos (novo 
 AI-001,IA,P1,A,Cadastro de produto por foto com Claude Haiku 5.5 (revisão humana),CAT-001,6
 DSH-001,Dashboard,P0,B,Dashboard essencial,ORD-001,6
 FIN-001,Financeiro,P1,A,Contas a pagar/receber e baixa,ORD-001,7+
-SEC-001,Segurança,P0,A,Endurecimento de segurança backup testado e observabilidade,Todos,7
+SEC-001,Segurança,P0,A,"Endurecimento de segurança, backup testado e observabilidade (parte A: backup cifrado e teste de restauração; B: logs estruturados; C: análise de dependências no CI)",Todos,7
 A11Y-001,Qualidade,P0,B,Acessibilidade WCAG AA e testes E2E dos fluxos críticos,Todos,7
 SUB-001,SaaS,P0,A,"Planos e entitlements (ADR-0040: teste de 14 dias, limites e recursos por plano, cobrança pela Central via sysordem.product.admin/v1)",TEN-001,7+
 PUR-001,Compras,P1,A,Pedido de compra e recebimento,INV-001,pós-MVP

@@ -52,4 +52,11 @@ systemctl is-active certbot.timer 2>/dev/null | sed 's/^/renovação automática
 secao "Firewall"
 command -v ufw >/dev/null 2>&1 && ufw status 2>&1 | head -12 || echo "ufw não instalado"
 
+secao "Backups (SEC-001)"
+versao gpg --version
+chave="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/backup.key"
+[ -s "$chave" ] && echo "chave dos backups: existe (conteúdo não exibido)" || echo "chave dos backups: NÃO EXISTE (backups sem cifra)"
+ls -t /var/backups/lojavirtual 2>/dev/null | head -3 | sed 's/^/recente: /' || echo "sem backups"
+crontab -l 2>/dev/null | grep -E 'backup.sh|testar_restauracao.sh' | sed 's/^/agendado: /' || echo "nada agendado no cron do root"
+
 printf '\nFim. Nada foi alterado.\n'
