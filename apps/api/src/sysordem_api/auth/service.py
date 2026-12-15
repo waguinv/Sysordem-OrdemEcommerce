@@ -78,8 +78,11 @@ def _new_session(
     return IssuedSession(token=token, session=session, user=user)
 
 
-async def issue_session(db: AsyncSession, user: User, settings: Settings) -> IssuedSession:
+async def issue_session(
+    db: AsyncSession, user: User, settings: Settings, mfa_verified_at: datetime | None = None
+) -> IssuedSession:
     issued = _new_session(db, user, settings)
+    issued.session.mfa_verified_at = mfa_verified_at  # ADR-0039: login com a segunda etapa
     await db.commit()
     return issued
 
@@ -139,5 +142,6 @@ async def rotate(
         return None
     issued = _new_session(db, user, settings, absolute_expires_at=session.absolute_expires_at)
     issued.session.active_tenant_id = session.active_tenant_id  # mantém a empresa escolhida
+    issued.session.mfa_verified_at = session.mfa_verified_at  # e a segunda etapa (ADR-0039)
     await db.commit()
     return issued

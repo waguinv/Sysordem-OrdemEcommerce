@@ -202,6 +202,16 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Entrar: `POST /api/v1/auth/login` com o cabeçalho `X-Requested-With: sysordem`. A sessão fica num cookie HttpOnly.
 - No Compose local o cookie não usa `Secure` (não há HTTPS); staging e produção recusam essa configuração.
 
+## Verificação em duas etapas (FND-003, ADR-0039)
+- Código de 6 dígitos de aplicativo autenticador (TOTP), ativado pela própria pessoa em `/me/mfa`
+  (`setup` → QR Code, `confirm` → liga e devolve 10 códigos de recuperação, mostrados uma vez).
+- Com ela ligada, o login responde **202** sem cookie e termina em `POST /auth/mfa/verify`.
+- `pagamentos.configurar`, `membros.gerenciar` e `clientes.anonimizar` exigem a segunda etapa:
+  403 `mfa_obrigatorio` com `details.acao` = `ativar` ou `entrar_de_novo`.
+- Segredo cifrado com `API_PAYMENTS_KEY`; sem ela, ativar responde 409 `mfa_indisponivel`.
+- Perdeu celular e códigos: depois de o suporte confirmar a identidade, no servidor
+  `./compose.sh exec api python -m sysordem_api.cli desligar-mfa --email <e-mail>`.
+
 ## Convites e nova senha (FND-004, ADR-0028)
 
 - **E-mail por SMTP genérico** (`mailer.py`): `API_SMTP_HOST`, `API_SMTP_PORT` (587), `API_SMTP_SECURITY` (`starttls`, `ssl` ou `none`), `API_SMTP_USER`, `API_SMTP_PASSWORD`, `API_EMAIL_FROM` e `API_APP_BASE_URL` (endereço do app web nos links; em produção `https://lojavirtual.sysordemsistemas.com.br`). Sem host, nada é enviado: o convite sai com `email_sent=false`. Provedor de produção: Brevo, plano gratuito (ADR-0028).

@@ -43,6 +43,9 @@ def make_settings(**overrides: object) -> Settings:
         "database_url": app_url(),
         # Chave de teste da cifra dos tokens de pagamento (nunca usada fora dos testes).
         "payments_key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        # Segunda etapa nas ações sensíveis (ADR-0039): desligada nos testes dos outros módulos;
+        # test_mfa.py liga e confere a regra.
+        "mfa_required_for_sensitive": False,
     }
     return Settings(**(base | overrides))  # type: ignore[arg-type]
 
