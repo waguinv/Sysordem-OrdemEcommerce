@@ -39,6 +39,10 @@ class SupportChannelsOut(BaseModel):
             "Vazio se a plataforma não configurou o número."
         ),
     )
+    remote_ready: bool = Field(
+        default=False,
+        description="A plataforma está ligada ao SysOrdem Remote Support: mostra o cartão.",
+    )
 
 
 class SupportTicketCreate(BaseModel):
@@ -96,3 +100,25 @@ class SupportTicketPage(BaseModel):
 
 class UnreadCount(BaseModel):
     count: int = Field(ge=0, description="Chamados de quem consulta com novidade não vista.")
+
+
+class RemoteSupportLink(BaseModel):
+    """Link da página de suporte remoto. Abra em outra aba; não guarde nem registre em log."""
+
+    url: str = Field(description="Página de suporte do painel; o acesso vai depois do `#`.")
+    expires_at: datetime
+    ticket_number: int = Field(description="Número do chamado no painel de suporte remoto.")
+
+
+class RemoteSupportStatus(BaseModel):
+    """Situação do pedido aberto da empresa. Consulte no máximo a cada 15 s, com a tela visível."""
+
+    open: bool = Field(description="Há pedido de suporte remoto aberto (menos de 8 h).")
+    ticket_number: int | None = None
+    device_registered: bool = Field(
+        default=False, description="O computador já foi informado na página de suporte."
+    )
+    authorization_pending: bool = Field(
+        default=False, description="O técnico pediu acesso e falta autorizar na página de suporte."
+    )
+    session_status: str | None = Field(default=None, max_length=30)

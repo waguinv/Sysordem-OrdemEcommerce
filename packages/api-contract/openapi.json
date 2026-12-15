@@ -7142,6 +7142,83 @@
         "title": "RefundIn",
         "type": "object"
       },
+      "RemoteSupportLink": {
+        "description": "Link da página de suporte remoto. Abra em outra aba; não guarde nem registre em log.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "ticket_number": {
+            "description": "Número do chamado no painel de suporte remoto.",
+            "title": "Ticket Number",
+            "type": "integer"
+          },
+          "url": {
+            "description": "Página de suporte do painel; o acesso vai depois do `#`.",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "ticket_number"
+        ],
+        "title": "RemoteSupportLink",
+        "type": "object"
+      },
+      "RemoteSupportStatus": {
+        "description": "Situação do pedido aberto da empresa. Consulte no máximo a cada 15 s, com a tela visível.",
+        "properties": {
+          "authorization_pending": {
+            "default": false,
+            "description": "O técnico pediu acesso e falta autorizar na página de suporte.",
+            "title": "Authorization Pending",
+            "type": "boolean"
+          },
+          "device_registered": {
+            "default": false,
+            "description": "O computador já foi informado na página de suporte.",
+            "title": "Device Registered",
+            "type": "boolean"
+          },
+          "open": {
+            "description": "Há pedido de suporte remoto aberto (menos de 8 h).",
+            "title": "Open",
+            "type": "boolean"
+          },
+          "session_status": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Status"
+          },
+          "ticket_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Number"
+          }
+        },
+        "required": [
+          "open"
+        ],
+        "title": "RemoteSupportStatus",
+        "type": "object"
+      },
       "ReturnIn": {
         "properties": {
           "reason": {
@@ -8426,6 +8503,12 @@
           "central_ready": {
             "description": "A plataforma está ligada à SysOrdem Central: dá para abrir chamado.",
             "title": "Central Ready",
+            "type": "boolean"
+          },
+          "remote_ready": {
+            "default": false,
+            "description": "A plataforma está ligada ao SysOrdem Remote Support: mostra o cartão.",
+            "title": "Remote Ready",
             "type": "boolean"
           },
           "whatsapp_url": {
@@ -22639,6 +22722,170 @@
           }
         },
         "summary": "Canais do Preciso de ajuda",
+        "tags": [
+          "suporte"
+        ]
+      }
+    },
+    "/api/v1/support/remote": {
+      "post": {
+        "description": "Qualquer membro. Pede ao SysOrdem Remote Support o link da página de suporte (RustDesk configurado; o técnico só entra com a autorização na página e o aceite no RustDesk). Pedido aberto há menos de 8 h é reaproveitado: gera outro link para o mesmo chamado e o anterior deixa de valer. O link não é guardado. Sem a integração na plataforma: 409 `remoto_indisponivel`. Painel fora do ar: 502 `remoto_fora_do_ar`. Auditado.",
+        "operationId": "suporte_iniciar_suporte_remoto",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteSupportLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Iniciar suporte remoto",
+        "tags": [
+          "suporte"
+        ]
+      }
+    },
+    "/api/v1/support/remote/status": {
+      "get": {
+        "description": "Qualquer membro. Diz se o técnico pediu acesso (`authorization_pending`), para o aviso no cartão. Sem pedido aberto (ou encerrado pelo técnico): `open=false`.",
+        "operationId": "suporte_situacao_suporte_remoto",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteSupportStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Situação do suporte remoto",
         "tags": [
           "suporte"
         ]
