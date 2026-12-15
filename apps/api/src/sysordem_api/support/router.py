@@ -14,8 +14,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from sysordem_api.auth.csrf import require_csrf_header
-from sysordem_api.auth.deps import DbDep
+from sysordem_api.auth.deps import DbDep, SettingsDep
+from sysordem_api.config import Settings
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.support import service
 from sysordem_api.support.schemas import (
     SupportChannelsOut,
     SupportTicketCreate,
@@ -25,7 +27,8 @@ from sysordem_api.support.schemas import (
     TicketStatus,
     UnreadCount,
 )
-from sysordem_api.tenants.deps import TenantDep
+from sysordem_api.tenants.deps import TenantContext, TenantDep
+from sysordem_api.tenants.permissions import Permission
 
 router = APIRouter(tags=["suporte"])
 
@@ -40,7 +43,20 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
 }
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
+def _erro(e: service.SupportError) -> AppError:
+    status, message = _ERRORS[e.code]
+    return AppError(status, e.code, message)
+
+
+def central(settings: Settings) -> service.Central:
+    return service.central_from(settings)
+
+
+def _viewer(ctx: TenantContext) -> service.Viewer:
+    return service.Viewer(
+        ctx.tenant_id, ctx.user.id, sees_all=Permission.EMPRESA_EDITAR in ctx.permissions
+    )
 
 
 @router.get(
@@ -53,8 +69,8 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
         "WhatsApp do suporte já preenchido."
     ),
 )
-async def canais(ctx: TenantDep, db: DbDep) -> SupportChannelsOut:
-    raise _NAO_IMPLEMENTADO
+async def canais(ctx: TenantDep, settings: SettingsDep) -> SupportChannelsOut:
+    return service.channels(central(settings), settings.support_whatsapp, ctx.tenant, ctx.user.name)
 
 
 @router.post(
@@ -70,8 +86,23 @@ async def canais(ctx: TenantDep, db: DbDep) -> SupportChannelsOut:
         "WhatsApp). Mais de 10 por pessoa por hora: 429 `muitos_chamados`. Auditado."
     ),
 )
-async def abrir_chamado(body: SupportTicketCreate, ctx: TenantDep, db: DbDep) -> SupportTicketOut:
-    raise _NAO_IMPLEMENTADO
+async def abrir_chamado(
+    body: SupportTicketCreate, ctx: TenantDep, db: DbDep, settings: SettingsDep
+) -> SupportTicketOut:
+    try:
+        return await service.open_ticket(
+            db,
+            central=central(settings),
+            tenant=ctx.tenant,
+            user_id=ctx.user.id,
+            user_name=ctx.user.name,
+            user_email=ctx.user.email,
+            role=ctx.role,
+            actor=ctx.actor,
+            body=body,
+        )
+    except service.SupportError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -92,7 +123,12 @@ async def listar_chamados(
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> SupportTicketPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_tickets(
+            db, _viewer(ctx), status=status, mine=mine, cursor=cursor, limit=limit
+        )
+    except service.SupportError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -103,7 +139,7 @@ async def listar_chamados(
     description="Quantos chamados de quem consulta têm resposta ou situação nova não vista.",
 )
 async def novidades(ctx: TenantDep, db: DbDep) -> UnreadCount:
-    raise _NAO_IMPLEMENTADO
+    return await service.unread_count(db, _viewer(ctx))
 
 
 @router.get(
@@ -117,7 +153,10 @@ async def novidades(ctx: TenantDep, db: DbDep) -> UnreadCount:
     ),
 )
 async def ver_chamado(ticket_id: UUID, ctx: TenantDep, db: DbDep) -> SupportTicketDetail:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.get_ticket(db, _viewer(ctx), ticket_id)
+    except service.SupportError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -129,7 +168,11 @@ async def ver_chamado(ticket_id: UUID, ctx: TenantDep, db: DbDep) -> SupportTick
     description="Apaga a novidade do sino. Só quem abriu; para os demais não muda nada.",
 )
 async def marcar_visto(ticket_id: UUID, ctx: TenantDep, db: DbDep) -> Response:
-    raise _NAO_IMPLEMENTADO
+    try:
+        await service.mark_read(db, _viewer(ctx), ticket_id)
+    except service.SupportError as e:
+        raise _erro(e) from None
+    return Response(status_code=204)
 
 
 @router.post(
@@ -148,5 +191,13 @@ async def marcar_visto(ticket_id: UUID, ctx: TenantDep, db: DbDep) -> Response:
         "`NEW`, `IN_REVIEW` e `RESOLVED`. Idempotente pelo `event_id`."
     ),
 )
-async def eventos_da_central(request: Request, db: DbDep) -> Response:
-    raise _NAO_IMPLEMENTADO
+async def eventos_da_central(request: Request, db: DbDep, settings: SettingsDep) -> Response:
+    status_code = await service.handle_event(
+        db,
+        central(settings),
+        timestamp=request.headers.get("x-sysordem-timestamp"),
+        signature=request.headers.get("x-sysordem-signature"),
+        body=await request.body(),
+        request_id=getattr(request.state, "request_id", None),
+    )
+    return Response(status_code=status_code)

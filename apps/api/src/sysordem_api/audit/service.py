@@ -77,6 +77,8 @@ class AuditAction(StrEnum):
     CAIXA_FECHADO = "caixa.fechado"
     CAIXA_VENDA_CANCELADA = "caixa.venda_cancelada"
     AUTOMACOES_ALTERADAS = "automacoes.alteradas"
+    SUPORTE_CHAMADO_ABERTO = "suporte.chamado_aberto"
+    SUPORTE_CHAMADO_ATUALIZADO = "suporte.chamado_atualizado"
 
 
 @dataclass(frozen=True)
