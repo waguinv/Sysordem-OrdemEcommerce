@@ -26,4 +26,6 @@ HEALTHCHECK --interval=10s --timeout=3s --retries=6 \
 # Migrações NÃO rodam aqui: são etapa própria do deploy (`python -m sysordem_api.migrate upgrade`
 # com API_MIGRATION_DATABASE_URL), para a API nunca ter a credencial do dono (ADR-0016).
 # IP real do cliente: tratado no app (API_TRUSTED_PROXIES), por isso --no-proxy-headers aqui.
-CMD ["uvicorn", "sysordem_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
+# Registro de acesso: o da API (observability.py, sem IP nem consulta), por isso --no-access-log.
+CMD ["uvicorn", "sysordem_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", \
+     "--no-access-log"]

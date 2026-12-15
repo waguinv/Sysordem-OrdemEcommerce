@@ -21,6 +21,7 @@ from sysordem_api.config import Settings, get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
 from sysordem_api.fulfillment.router import router as fulfillment_router
 from sysordem_api.messaging.router import router as messaging_router
+from sysordem_api.observability import AccessLog, configure_logging
 from sysordem_api.orders.router import router as orders_router
 from sysordem_api.parties.router import router as parties_router
 from sysordem_api.payments import registry as payments_registry
@@ -108,6 +109,8 @@ def create_app(
     # Documentação interativa só fora de produção (spec 06: OpenAPI em ambiente protegido).
     env = settings.env if settings else os.environ.get("API_ENV", "local")
     show_docs = env != "production"
+    if env in ("staging", "production"):
+        configure_logging()  # JSON na saída padrão (os testes e o uso local ficam como estão)
     app = FastAPI(
         title="SysOrdem API",
         version="0.1.0",
@@ -122,6 +125,8 @@ def create_app(
     # para esta ser a única fonte da regra.
     trusted = settings.trusted_proxies if settings else os.environ.get("API_TRUSTED_PROXIES")
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=trusted or "127.0.0.1")
+    # Registro de acesso sem dado pessoal (SEC-001); por fora de tudo, para medir o tempo total.
+    app.add_middleware(AccessLog)
     app.include_router(health.router)  # /health fica fora da versão, para orquestradores
     app.include_router(api_v1())
     # Administração pela Central (ADR-0040): fora de /api/v1 e do contrato público.

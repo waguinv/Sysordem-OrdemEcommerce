@@ -9,6 +9,7 @@ mais de um worker no ar: uma trava no Redis garante uma rodada por intervalo.
 import asyncio
 import contextlib
 import logging
+import os
 import signal
 
 import httpx2 as httpx
@@ -19,6 +20,7 @@ from sysordem_api import jobs
 from sysordem_api.automations import service as automations
 from sysordem_api.config import Settings, get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
+from sysordem_api.observability import configure_logging
 from sysordem_api.support import service as support
 
 log = logging.getLogger("sysordem_api.worker")
@@ -144,7 +146,12 @@ async def _main() -> None:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    if os.environ.get("API_ENV") in ("staging", "production"):
+        configure_logging()  # mesmo formato JSON da API (SEC-001)
+    else:
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s"
+        )
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(_main())
 
