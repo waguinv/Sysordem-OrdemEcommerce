@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 from sysordem_api.access import models as access_models  # noqa: F401
 from sysordem_api.audit import models as audit_models  # noqa: F401
 from sysordem_api.auth import models  # noqa: F401  (registra as tabelas no metadata)
+from sysordem_api.automations import models as automation_models  # noqa: F401
 from sysordem_api.brand import models as brand_models  # noqa: F401
 from sysordem_api.catalog import models as catalog_models  # noqa: F401
 from sysordem_api.db import Base

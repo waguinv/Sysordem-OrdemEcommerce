@@ -153,6 +153,18 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - O recibo não fiscal sai de `GET /pos/sales/{order_id}`.
 - Migração 0020 cria `cash_sessions`, `pos_sales` e `cash_movements`, com RLS. Os movimentos só se acrescentam.
 
+## Automações para o n8n (AUT-001, ADR-0036)
+- A empresa liga os avisos em `PUT /automation-settings` (`empresa.editar`): eventos, e-mail que recebe, limite de estoque baixo e hora do resumo do dia (Brasília). Começa desligado.
+- `pedido.novo` (pedido fechado ou venda do PDV) e `pagamento.confirmado` entram na caixa de saída (`automation_events`) **na mesma transação** da venda: se a venda falhar, o aviso some junto.
+- O worker (trava própria `worker:automacoes`), a cada rodada:
+  - procura **estoque baixo**: avisa só quando a variante cruza o limite e avisa de novo depois que ela subir e cair outra vez;
+  - monta o **resumo do dia** uma vez por dia, a partir da hora escolhida;
+  - **entrega** os pendentes por `POST` em `API_AUTOMATION_WEBHOOK_URL`.
+- A assinatura vai no cabeçalho `X-Ordem-Assinatura` como `sha256=` + HMAC-SHA256 de `API_AUTOMATION_SECRET` sobre `"{X-Ordem-Timestamp}.{corpo}"`.
+- Falhou: tenta de novo em 1, 2, 4… minutos (no máximo 1 hora entre tentativas). Depois de 24 h, o evento fica `falhou`. Sem endereço ou segredo, os pendentes viram `falhou` e o teste (`POST /automation-settings/test`) responde 409.
+- Os eventos não levam nome, documento, telefone nem endereço de cliente. `GET /automation-events` mostra as últimas entregas. Os entregues há mais de 30 dias saem da fila.
+- Migração 0021 cria `automation_settings`, `automation_events` e `automation_low_stock`, com RLS.
+
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.
@@ -164,6 +176,7 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Processo à parte, mesmo código e mesma configuração da API: `uv run python -m sysordem_api.worker` (no Docker: `python -m sysordem_api.worker`).
 - A cada `API_WORKER_INTERVAL_S` segundos (padrão 60) roda `jobs.expire_due`: cancela os pedidos com prazo vencido (libera a reserva e cancela o Pix pendente) e marca como vencidas as reservas que passaram da validade, empresa por empresa, com o RLS da empresa.
 - Vários workers no ar rodam uma vez só por intervalo (trava `worker:vencimentos` no Redis).
+- Na mesma rodada, as automações (ADR-0036) rodam com a trava `worker:automacoes`.
 - A lista de empresas vem da política `empresas_rotina` (migração 0010): só leitura de `tenants`, e só na transação que liga `app.rotina_sistema`.
 - Sem o worker no ar, nada quebra: abrir o pedido ou a lista já aplica o vencimento.
 

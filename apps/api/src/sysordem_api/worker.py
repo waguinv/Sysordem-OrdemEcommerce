@@ -11,16 +11,19 @@ import contextlib
 import logging
 import signal
 
+import httpx2 as httpx
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from sysordem_api import jobs
+from sysordem_api.automations import service as automations
 from sysordem_api.config import Settings, get_settings
 from sysordem_api.db import make_engine, make_sessionmaker
 
 log = logging.getLogger("sysordem_api.worker")
 
 LOCK_KEY = "worker:vencimentos"
+AUTOMATIONS_LOCK_KEY = "worker:automacoes"
 
 
 async def tick(
@@ -35,11 +38,36 @@ async def tick(
     return await jobs.expire_due(maker)
 
 
+async def automations_tick(
+    maker: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    interval_s: int,
+    http: httpx.AsyncClient,
+    platform: automations.Platform,
+) -> jobs.AutomationRunResult | None:
+    """Uma rodada das automações (ADR-0036), com trava própria: uma entrega lenta não
+    atrasa a rotina de vencimentos de outro worker."""
+    if not await redis.set(AUTOMATIONS_LOCK_KEY, "1", nx=True, ex=max(interval_s - 1, 1)):
+        return None
+    return await jobs.run_automations(maker, http, platform)
+
+
+def platform(cfg: Settings) -> automations.Platform:
+    secret = cfg.automation_secret.get_secret_value() if cfg.automation_secret else None
+    return automations.Platform(cfg.automation_webhook_url, secret)
+
+
 async def run(cfg: Settings, stop: asyncio.Event) -> None:
     engine = make_engine(cfg.database_url.get_secret_value())
     redis = Redis.from_url(cfg.redis_url.get_secret_value())
     maker = make_sessionmaker(engine)
-    log.info("worker no ar (a cada %ss)", cfg.worker_interval_s)
+    http = httpx.AsyncClient()
+    n8n = platform(cfg)
+    log.info(
+        "worker no ar (a cada %ss; automações %s)",
+        cfg.worker_interval_s,
+        "ligadas" if n8n.ready else "sem n8n",
+    )
     try:
         while not stop.is_set():
             try:
@@ -54,9 +82,23 @@ async def run(cfg: Settings, stop: asyncio.Event) -> None:
                     )
             except Exception as e:  # banco ou Redis fora: tenta na próxima
                 log.error("worker: rodada falhou (%s)", type(e).__name__)
+            try:
+                aut = await automations_tick(maker, redis, cfg.worker_interval_s, http, n8n)
+                if aut is not None and aut.changed:
+                    log.info(
+                        "automações: %s novos, %s entregues, %s a tentar, %s desistidos, %s falhas",
+                        aut.queued,
+                        aut.delivered,
+                        aut.retried,
+                        aut.failed,
+                        aut.errors,
+                    )
+            except Exception as e:
+                log.error("worker: automações falharam (%s)", type(e).__name__)
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), cfg.worker_interval_s)
     finally:
+        await http.aclose()
         await redis.aclose()
         await engine.dispose()
         log.info("worker parado")

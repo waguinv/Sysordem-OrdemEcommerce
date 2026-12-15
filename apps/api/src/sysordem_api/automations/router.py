@@ -10,7 +10,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from sysordem_api.auth.csrf import require_csrf_header
-from sysordem_api.auth.deps import DbDep
+from sysordem_api.auth.deps import DbDep, SettingsDep
+from sysordem_api.automations import service
 from sysordem_api.automations.schemas import (
     AutomationEventOut,
     AutomationEventPage,
@@ -18,6 +19,7 @@ from sysordem_api.automations.schemas import (
     AutomationSettingsUpdate,
     DeliveryStatus,
 )
+from sysordem_api.config import Settings
 from sysordem_api.errors import AppError, error_responses
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
@@ -34,7 +36,17 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "cursor_invalido": (422, "Página inválida. Recarregue a lista."),
 }
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
+def _erro(e: service.AutomationError) -> AppError:
+    status, message = _ERRORS[e.code]
+    return AppError(status, e.code, message)
+
+
+def _pronta(settings: Settings) -> bool:
+    return service.Platform(
+        settings.automation_webhook_url,
+        settings.automation_secret.get_secret_value() if settings.automation_secret else None,
+    ).ready
 
 
 @router.get(
@@ -47,8 +59,10 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
         "se a plataforma já tem o n8n configurado."
     ),
 )
-async def ver_automacoes(ctx: VerEmpresa, db: DbDep) -> AutomationSettingsOut:
-    raise _NAO_IMPLEMENTADO
+async def ver_automacoes(
+    ctx: VerEmpresa, db: DbDep, settings: SettingsDep
+) -> AutomationSettingsOut:
+    return await service.get_settings(db, ctx.tenant_id, _pronta(settings))
 
 
 @router.put(
@@ -63,9 +77,9 @@ async def ver_automacoes(ctx: VerEmpresa, db: DbDep) -> AutomationSettingsOut:
     ),
 )
 async def alterar_automacoes(
-    body: AutomationSettingsUpdate, ctx: EditarEmpresa, db: DbDep
+    body: AutomationSettingsUpdate, ctx: EditarEmpresa, db: DbDep, settings: SettingsDep
 ) -> AutomationSettingsOut:
-    raise _NAO_IMPLEMENTADO
+    return await service.update_settings(db, ctx.tenant_id, ctx.actor, body, _pronta(settings))
 
 
 @router.post(
@@ -81,8 +95,11 @@ async def alterar_automacoes(
         "409 `automacao_desligada`."
     ),
 )
-async def enviar_teste(ctx: EditarEmpresa, db: DbDep) -> AutomationEventOut:
-    raise _NAO_IMPLEMENTADO
+async def enviar_teste(ctx: EditarEmpresa, db: DbDep, settings: SettingsDep) -> AutomationEventOut:
+    try:
+        return await service.send_test(db, ctx.tenant_id, _pronta(settings))
+    except service.AutomationError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -99,4 +116,7 @@ async def listar_eventos(
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> AutomationEventPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        return await service.list_events(db, ctx.tenant_id, status, cursor, limit)
+    except service.AutomationError as e:
+        raise _erro(e) from None
