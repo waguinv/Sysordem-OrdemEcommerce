@@ -30,6 +30,7 @@ from sysordem_api.shipping import registry as shipping_registry
 from sysordem_api.shipping.delivery_router import router as delivery_router
 from sysordem_api.shipping.router import router as shipping_router
 from sysordem_api.stock.router import router as stock_router
+from sysordem_api.support.router import router as support_router
 from sysordem_api.tenants.router import router as tenants_router
 
 
@@ -135,6 +136,7 @@ def api_v1() -> APIRouter:
     router.include_router(delivery_router)
     router.include_router(pos_router)
     router.include_router(automations_router)
+    router.include_router(support_router)
     router.include_router(brand_router)
     router.include_router(messaging_router)
     router.include_router(access_router)
