@@ -110,6 +110,23 @@ Backup diário às 3h:
 ```
 Copie os backups para fora do servidor de tempos em tempos. Eles não incluem as imagens da marca (logos), que a loja pode enviar de novo.
 
+### Backup cifrado e restauração testada (SEC-001)
+1. Crie a chave uma vez (fica em `infra/deploy/backup.key`, fora do Git, só o root lê):
+   ```
+   sudo ./criar_chave_backup.sh
+   ```
+   Daí em diante os backups saem cifrados (`.sql.gz.gpg`, AES-256). Sem a chave, saem sem cifra e com aviso.
+2. **Guarde uma cópia da chave fora do servidor** (no gerenciador de senhas), longe das cópias dos backups. Sem ela, um
+   backup cifrado não abre. Nunca mande a chave por chat ou e-mail.
+3. Prove que o backup volta, restaurando num banco separado (o da loja não é tocado):
+   ```
+   sudo ./testar_restauracao.sh
+   ```
+   Agendamento semanal sugerido (domingo, 4h):
+   ```
+   (sudo crontab -l 2>/dev/null; echo "0 4 * * 0 /opt/lojavirtual/infra/deploy/testar_restauracao.sh >> /var/log/lojavirtual-restauracao.log 2>&1") | sudo crontab -
+   ```
+
 ## Comandos úteis
 - Situação: `sudo ./compose.sh ps`
 - Registros da API: `sudo ./compose.sh logs --tail 50 api`
