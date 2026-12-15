@@ -326,10 +326,11 @@ async def _require_code(
     settings: Settings,
     session_id: uuid.UUID,
 ) -> None:
-    await check_fails(redis, user.id)
+    user_id = user.id  # o rollback abaixo expira o objeto: não ler atributos depois dele
+    await check_fails(redis, user_id)
     if not await check_code(db, user, code, settings, session_id):
         await db.rollback()
-        await count_fail(redis, user.id)
+        await count_fail(redis, user_id)
         raise MfaError("codigo_invalido")
 
 
