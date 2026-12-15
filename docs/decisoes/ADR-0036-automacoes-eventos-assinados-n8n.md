@@ -16,7 +16,7 @@ O plano pede três automações no MVP: avisar novo pedido, pagamento confirmado
 |---|---|---|
 | `pedido.novo` | pedido fechado (`aguardando_pagamento`) ou venda do PDV | número, canal, total, quantidade de itens |
 | `pagamento.confirmado` | pedido confirmado (à mão, Pix ou cartão, PDV) | número, canal, total, forma de pagamento |
-| `estoque.baixo` | o disponível de uma variante **cruza** o limite da empresa (de acima para igual ou abaixo) | SKU, produto, grade, disponível, limite |
+| `estoque.baixo` | o disponível de uma variante **cruza** o limite da empresa (de acima para igual ou abaixo); o worker confere a cada rodada e só avisa de novo depois que ela subir e cair outra vez | SKU, produto, grade, disponível, limite |
 | `resumo.diario` | uma vez por dia, na hora escolhida pela empresa (horário de Brasília) | data, pedidos novos, vendas confirmadas (quantidade e total), vendas do PDV, cancelados, variantes em estoque baixo |
 | `teste` | botão "enviar teste" da configuração | só a empresa |
 
@@ -24,7 +24,7 @@ Todo evento leva `id` (UUID, para o n8n descartar repetidos), `type`, `occurred_
 
 ### 2. Caixa de saída na mesma transação (outbox)
 
-O evento é gravado na tabela `automation_events` **na mesma transação** da mudança que o gerou: se a venda for desfeita, o aviso some junto, e se a venda ficar, o aviso fica. Grava só se a empresa ligou as automações, marcou aquele evento e a plataforma tem o endereço do n8n configurado.
+Os avisos de pedido e pagamento são gravados na tabela `automation_events` **na mesma transação** da mudança que os gerou: se a venda for desfeita, o aviso some junto, e se a venda ficar, o aviso fica. Estoque baixo e resumo do dia são gravados pelo worker. Grava só se a empresa ligou as automações e marcou aquele evento.
 
 ### 3. Entrega assinada pelo worker
 
@@ -35,7 +35,7 @@ O evento é gravado na tabela `automation_events` **na mesma transação** da mu
   - `X-Ordem-Assinatura`: `sha256=` + HMAC-SHA256 com o segredo `API_AUTOMATION_SECRET` sobre `"{timestamp}.{corpo}"`.
 - O n8n confere a assinatura e recusa timestamp com mais de 5 minutos de diferença (contra reenvio).
 - Resposta 2xx: entregue. Outra resposta ou falha de rede: nova tentativa com espera crescente (1, 2, 4… minutos, até 1 hora entre tentativas). Depois de **24 horas**, o evento fica `falhou` e não é mais tentado. A entrega é "pelo menos uma vez".
-- Sem endereço ou segredo na plataforma, nada é gravado nem enviado (o resto do sistema não muda).
+- Sem endereço ou segredo na plataforma, nada é enviado: o worker não procura estoque baixo nem monta o resumo, e os pendentes viram `falhou` ("n8n não configurado na plataforma"). O resto do sistema não muda.
 - Uma entrega de no máximo 10 segundos por evento, e no máximo 100 eventos por rodada, para não segurar o worker.
 
 ### 4. Configuração por empresa
