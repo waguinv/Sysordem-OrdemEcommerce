@@ -79,6 +79,7 @@ class AuditAction(StrEnum):
     AUTOMACOES_ALTERADAS = "automacoes.alteradas"
     SUPORTE_CHAMADO_ABERTO = "suporte.chamado_aberto"
     SUPORTE_CHAMADO_ATUALIZADO = "suporte.chamado_atualizado"
+    SUPORTE_REMOTO_PEDIDO = "suporte.remoto_pedido"
 
 
 @dataclass(frozen=True)

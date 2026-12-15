@@ -173,6 +173,14 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - Sai da plataforma só: empresa (nome e `slug`), quem pediu, tela, versão e relato. Urgente vai com o prefixo `Urgente:` no relato.
 - Migração 0022 cria `support_tickets` e `support_central_events`, com RLS.
 
+## Suporte remoto (SUP-001 parte B, ADR-0038)
+- `POST /support/remote` (qualquer membro) pede ao SysOrdem Remote Support o link da página de suporte (contrato `sysordem.remote.support-request/v1`, assinado com `API_REMOTE_SUPPORT_SECRET`). O técnico só entra com a autorização na página e o aceite no RustDesk.
+- O link não é guardado nem vai para log ou auditoria. `remote_support_requests` guarda só o pedido, o número do chamado e as datas. Pedido aberto há menos de 8 h é reaproveitado; chamado encerrado pelo técnico (409 ou situação `RESOLVED`/`CLOSED`) fecha o pedido e abre outro.
+- Link aceito só se for a página `/suporte` do próprio painel, com o acesso depois do `#`.
+- `GET /support/remote/status` diz se o técnico pediu acesso (consultar no máximo a cada 15 s, com a tela visível). `remote_ready` em `/support/channels` diz se o cartão aparece.
+- Sem `API_REMOTE_SUPPORT_URL` e `API_REMOTE_SUPPORT_SECRET`: 409 `remoto_indisponivel`. Painel fora do ar: 502 `remoto_fora_do_ar`.
+- Migração 0023 cria `remote_support_requests`, com RLS.
+
 ## Marca por empresa (BRD-001, ADR-0025)
 - Rascunho (`PUT /brand/draft`) → prévia dos tokens (`GET /brand`) → publicar (`POST /brand/publish`). Cada publicação é uma versão imutável; restaurar publica de novo uma versão antiga.
 - Os tokens saem de `brand/colors.py`: texto sobre a cor da marca (branco ou preto), contraste automático (links ≥ 4,5:1 e foco ≥ 3:1 contra o fundo; a cor corrigida aparece em `adjustments`) e cores de status fixas.

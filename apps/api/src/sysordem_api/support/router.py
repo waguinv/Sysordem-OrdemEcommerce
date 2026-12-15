@@ -17,7 +17,7 @@ from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, SettingsDep
 from sysordem_api.config import Settings
 from sysordem_api.errors import AppError, error_responses
-from sysordem_api.support import service
+from sysordem_api.support import remote, service
 from sysordem_api.support.schemas import (
     RemoteSupportLink,
     RemoteSupportStatus,
@@ -71,6 +71,14 @@ def central(settings: Settings) -> service.Central:
     return service.central_from(settings)
 
 
+def get_panel(request: Request) -> remote.RemoteSupport:
+    panel: remote.RemoteSupport | None = getattr(request.app.state, "remote_support", None)
+    return panel or remote.RemoteSupport(None, None)
+
+
+PanelDep = Annotated[remote.RemoteSupport, Depends(get_panel)]
+
+
 def _viewer(ctx: TenantContext) -> service.Viewer:
     return service.Viewer(
         ctx.tenant_id, ctx.user.id, sees_all=Permission.EMPRESA_EDITAR in ctx.permissions
@@ -87,8 +95,10 @@ def _viewer(ctx: TenantContext) -> service.Viewer:
         "WhatsApp do suporte já preenchido."
     ),
 )
-async def canais(ctx: TenantDep, settings: SettingsDep) -> SupportChannelsOut:
-    return service.channels(central(settings), settings.support_whatsapp, ctx.tenant, ctx.user.name)
+async def canais(ctx: TenantDep, settings: SettingsDep, panel: PanelDep) -> SupportChannelsOut:
+    out = service.channels(central(settings), settings.support_whatsapp, ctx.tenant, ctx.user.name)
+    out.remote_ready = panel.ready
+    return out
 
 
 @router.post(
@@ -221,9 +231,6 @@ async def eventos_da_central(request: Request, db: DbDep, settings: SettingsDep)
     return Response(status_code=status_code)
 
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
-
-
 @router.post(
     "/support/remote",
     response_model=RemoteSupportLink,
@@ -238,8 +245,19 @@ _NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado."
         "`remoto_indisponivel`. Painel fora do ar: 502 `remoto_fora_do_ar`. Auditado."
     ),
 )
-async def iniciar_suporte_remoto(ctx: TenantDep, db: DbDep) -> RemoteSupportLink:
-    raise _NAO_IMPLEMENTADO
+async def iniciar_suporte_remoto(ctx: TenantDep, db: DbDep, panel: PanelDep) -> RemoteSupportLink:
+    try:
+        return await remote.open_remote(
+            db,
+            panel,
+            tenant=ctx.tenant,
+            user_id=ctx.user.id,
+            user_name=ctx.user.name,
+            user_email=ctx.user.email,
+            actor=ctx.actor,
+        )
+    except service.SupportError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -252,5 +270,10 @@ async def iniciar_suporte_remoto(ctx: TenantDep, db: DbDep) -> RemoteSupportLink
         "cartão. Sem pedido aberto (ou encerrado pelo técnico): `open=false`."
     ),
 )
-async def situacao_suporte_remoto(ctx: TenantDep, db: DbDep) -> RemoteSupportStatus:
-    raise _NAO_IMPLEMENTADO
+async def situacao_suporte_remoto(
+    ctx: TenantDep, db: DbDep, panel: PanelDep
+) -> RemoteSupportStatus:
+    try:
+        return await remote.remote_status(db, panel, ctx.tenant_id)
+    except service.SupportError as e:
+        raise _erro(e) from None
