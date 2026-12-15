@@ -18,6 +18,17 @@ from sysordem_api.tenants.permissions import Permission, permissions_for
 
 SEM_EMPRESA = AppError(409, "sem_empresa_ativa", "Escolha uma empresa para continuar.")
 SEM_PERMISSAO = AppError(403, "sem_permissao", "Você não tem permissão para esta ação.")
+# ADR-0039 §7: estas permissões exigem a segunda etapa na sessão.
+SENSITIVE: frozenset[Permission] = frozenset(
+    {Permission.PAGAMENTOS_CONFIGURAR, Permission.MEMBROS_GERENCIAR, Permission.CLIENTES_ANONIMIZAR}
+)
+_MFA_MSG = "Esta ação exige a verificação em duas etapas."
+MFA_ATIVAR = AppError(
+    403, "mfa_obrigatorio", _MFA_MSG + " Ative em Minha conta.", {"acao": "ativar"}
+)
+MFA_ENTRAR = AppError(
+    403, "mfa_obrigatorio", _MFA_MSG + " Entre de novo com o código.", {"acao": "entrar_de_novo"}
+)
 
 
 @dataclass(frozen=True)
@@ -28,6 +39,8 @@ class TenantContext:
 
     session_id: uuid.UUID
     request_id: str
+    mfa_enabled: bool = False
+    mfa_verified: bool = False
 
     @property
     def tenant_id(self) -> uuid.UUID:
@@ -58,6 +71,8 @@ async def require_tenant(request: Request, current: SessionDep, db: DbDep) -> Te
         user=current.user,
         session_id=current.session.id,
         request_id=request.state.request_id,
+        mfa_enabled=current.user.mfa_enabled_at is not None,
+        mfa_verified=current.session.mfa_verified_at is not None,
     )
 
 
@@ -66,12 +81,17 @@ TenantDep = Annotated[TenantContext, Depends(require_tenant)]
 
 def require_permission(
     permission: Permission,
-) -> Callable[[TenantContext], Awaitable[TenantContext]]:
+) -> Callable[[TenantContext, Request], Awaitable[TenantContext]]:
     """Dependência de rota: exige a permissão no papel do usuário na empresa ativa (ADR-0017)."""
 
-    async def _check(ctx: TenantDep) -> TenantContext:
+    async def _check(ctx: TenantDep, request: Request) -> TenantContext:
         if permission not in ctx.permissions:
             raise SEM_PERMISSAO
+        if permission in SENSITIVE and request.app.state.settings.mfa_required_for_sensitive:
+            if not ctx.mfa_enabled:
+                raise MFA_ATIVAR
+            if not ctx.mfa_verified:
+                raise MFA_ENTRAR
         return ctx
 
     return _check

@@ -3,9 +3,10 @@
 import logging
 
 from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
 
-from sysordem_api.auth import service
+from sysordem_api.auth import mfa, service
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import (
     NAO_AUTENTICADO,
@@ -18,6 +19,7 @@ from sysordem_api.auth.deps import (
 from sysordem_api.auth.ratelimit import LoginLimiter
 from sysordem_api.auth.schemas import LoginRequest, MfaChallengeOut, SessionOut, UserOut
 from sysordem_api.config import Settings
+from sysordem_api.db import utcnow
 from sysordem_api.errors import AppError, ErrorBody, error_responses
 
 log = logging.getLogger(__name__)
@@ -74,7 +76,7 @@ def _clear_cookie(response: Response, settings: Settings) -> None:
     )
 
 
-def _session_out(issued: service.IssuedSession) -> SessionOut:
+def session_out(issued: service.IssuedSession) -> SessionOut:
     return SessionOut(
         user=UserOut(id=issued.user.id, email=issued.user.email, name=issued.user.name),
         expires_at=issued.session.idle_expires_at,
@@ -106,7 +108,7 @@ async def login(
     db: DbDep,
     redis: RedisDep,
     settings: SettingsDep,
-) -> SessionOut:
+) -> SessionOut | JSONResponse:
     email = service.normalize_email(body.email)
     ip = _client_ip(request)
     limiter = LoginLimiter(
@@ -139,9 +141,18 @@ async def login(
         await limiter.reset_email(email)
     except RedisError:
         log.warning("não foi possível zerar o contador de tentativas (Redis)")
+    if user.mfa_enabled_at is not None:
+        # Senha certa, falta o código (ADR-0039 §5): nada de cookie ainda.
+        try:
+            challenge, expires = await mfa.new_challenge(redis, user.id, utcnow())
+        except RedisError:
+            log.error("desafio da segunda etapa indisponível (Redis)")
+            raise INDISPONIVEL from None
+        out = MfaChallengeOut(challenge=challenge, expires_at=expires)
+        return JSONResponse(status_code=202, content=out.model_dump(mode="json"))
     issued = await service.issue_session(db, user, settings)
     set_session_cookie(response, settings, issued)
-    return _session_out(issued)
+    return session_out(issued)
 
 
 @router.post(
@@ -159,7 +170,7 @@ async def refresh(
     if issued is None:  # outra aba já trocou este token
         raise NAO_AUTENTICADO
     set_session_cookie(response, settings, issued)
-    return _session_out(issued)
+    return session_out(issued)
 
 
 @router.post(
