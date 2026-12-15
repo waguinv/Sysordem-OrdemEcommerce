@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sysordem_api.audit.service import Actor, AuditAction, record
+from sysordem_api.automations import service as automations
 from sysordem_api.catalog.listing import (
     decode_cursor,
     encode_cursor,
@@ -496,6 +497,7 @@ async def _close(
     order.expires_at = reservation.expires_at
     _event(db, order, "aguardando_pagamento", actor.user_id)
     _audit(db, order, actor, AuditAction.PEDIDO_FECHADO, {"total": str(order.total)})
+    await automations.emit_order(db, order, "pedido.novo")  # aviso ao n8n (ADR-0036)
 
 
 # ---------- saída ----------
@@ -943,6 +945,7 @@ async def confirm_locked(
     _event(db, order, states.CONFIRM[order.status], actor.user_id)
     _audit(db, order, actor, AuditAction.PEDIDO_CONFIRMADO, {"forma_pagamento": payment_method})
     await fulfillment.order_confirmed(db, order)  # tarefa de separação (ADR-0030)
+    await automations.emit_order(db, order, "pagamento.confirmado")  # aviso ao n8n
 
 
 async def cancel_unpaid_by_system(

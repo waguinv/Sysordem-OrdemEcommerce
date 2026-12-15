@@ -7,11 +7,14 @@ Uma empresa com erro não impede as outras; o log registra só códigos e o tipo
 import logging
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
+import httpx2 as httpx
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from sysordem_api.db import set_rls_context
+from sysordem_api.automations import service as automations
+from sysordem_api.db import set_rls_context, utcnow
 from sysordem_api.orders import service as orders
 from sysordem_api.stock import service as stock
 from sysordem_api.tenants.models import Tenant
@@ -56,4 +59,52 @@ async def expire_due(maker: async_sessionmaker[AsyncSession]) -> ExpiryResult:
                 await db.rollback()
                 result.failures += 1
                 log.error("vencimentos: empresa %s falhou (%s)", tenant_id, type(e).__name__)
+    return result
+
+
+@dataclass
+class AutomationRunResult:
+    tenants: int = 0
+    queued: int = 0
+    delivered: int = 0
+    retried: int = 0
+    failed: int = 0
+    errors: int = 0
+
+    @property
+    def changed(self) -> bool:
+        return bool(self.queued or self.delivered or self.retried or self.failed or self.errors)
+
+
+async def run_automations(
+    maker: async_sessionmaker[AsyncSession],
+    http: httpx.AsyncClient,
+    platform: automations.Platform,
+    now: datetime | None = None,
+) -> AutomationRunResult:
+    """Estoque baixo, resumo do dia e entrega da caixa de saída, empresa por empresa
+    (ADR-0036). No máximo `automations.BATCH` entregas por rodada, somando as empresas."""
+    now = now or utcnow()
+    async with maker() as db:
+        ids = await tenant_ids(db)
+    result = AutomationRunResult(tenants=len(ids))
+    for tenant_id in ids:
+        budget = automations.BATCH - result.delivered - result.retried - result.failed
+        async with maker() as db:
+            await set_rls_context(db, None, tenant_id)
+            try:
+                if platform.ready:  # sem n8n não há para quem avisar
+                    result.queued += await automations.low_stock(db, tenant_id, now)
+                    result.queued += int(await automations.daily_summary(db, tenant_id, now))
+                if budget > 0:
+                    d = await automations.deliver_due(db, tenant_id, http, platform, now, budget)
+                    result.delivered += d.delivered
+                    result.retried += d.retried
+                    result.failed += d.failed
+                await automations.cleanup(db, tenant_id, now)
+                await db.commit()
+            except Exception as e:  # uma empresa não pode parar as outras
+                await db.rollback()
+                result.errors += 1
+                log.error("automações: empresa %s falhou (%s)", tenant_id, type(e).__name__)
     return result
