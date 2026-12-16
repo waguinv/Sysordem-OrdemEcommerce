@@ -1,19 +1,20 @@
-"""Dashboard de gestão (DSH-001, ADR-0042). Resposta 501 até a parte 2."""
+"""Dashboard de gestão (DSH-001, ADR-0042)."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
 from sysordem_api.auth.deps import DbDep
+from sysordem_api.dashboard import service
 from sysordem_api.dashboard.schemas import DashboardOut, Periodo
-from sysordem_api.errors import AppError, error_responses
+from sysordem_api.errors import error_responses
 from sysordem_api.tenants.deps import TenantContext, require_permission
 from sysordem_api.tenants.permissions import Permission
 
 router = APIRouter(tags=["dashboard"])
 
 Ver = Annotated[TenantContext, Depends(require_permission(Permission.PEDIDOS_VER))]
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 
 
 @router.get(
@@ -35,4 +36,12 @@ async def painel(
     db: DbDep,
     periodo: Annotated[Periodo, Query(description="Janela de análise.")] = "30d",
 ) -> DashboardOut:
-    raise _NAO_IMPLEMENTADO
+    perms = ctx.permissions
+    return await service.dashboard(
+        db,
+        ctx.tenant_id,
+        periodo,
+        ver_custos=Permission.CUSTOS_VER in perms,
+        ver_estoque=Permission.ESTOQUE_VER in perms,
+        agora=datetime.now(UTC),
+    )
