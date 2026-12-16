@@ -12,6 +12,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from sysordem_api import errors, health, mailer, storage
 from sysordem_api.access.router import router as access_router
+from sysordem_api.ai.router import router as ai_router
 from sysordem_api.auth.mfa_router import router as mfa_router
 from sysordem_api.auth.router import router as auth_router
 from sysordem_api.automations.router import router as automations_router
@@ -153,6 +154,7 @@ def api_v1() -> APIRouter:
     router.include_router(automations_router)
     router.include_router(support_router)
     router.include_router(plans_router)
+    router.include_router(ai_router)
     router.include_router(brand_router)
     router.include_router(messaging_router)
     router.include_router(access_router)

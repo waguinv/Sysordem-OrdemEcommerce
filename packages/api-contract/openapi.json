@@ -282,6 +282,45 @@
         "title": "Adjustment",
         "type": "object"
       },
+      "AiUsageOut": {
+        "properties": {
+          "available": {
+            "description": "false: a IA está pausada (sem configuração ou teto da plataforma no mês). Esconder o botão \"Cadastrar por foto\".",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "foto_produto",
+            "default": "foto_produto",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Limite do plano no mês; null = sem limite.",
+            "title": "Max"
+          },
+          "used": {
+            "description": "Fotos analisadas neste mês (America/Sao_Paulo).",
+            "minimum": 0.0,
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "available"
+        ],
+        "title": "AiUsageOut",
+        "type": "object"
+      },
       "AnonymizeIn": {
         "properties": {
           "reason": {
@@ -349,6 +388,44 @@
           "values"
         ],
         "title": "AttributeOut",
+        "type": "object"
+      },
+      "AttributeSuggestion": {
+        "properties": {
+          "attribute_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Atributo da empresa com o mesmo nome (sem diferença de maiúsculas e acentos), se existir. null: a pessoa decide se cria o atributo.",
+            "title": "Attribute Id"
+          },
+          "name": {
+            "description": "Ex.: \"Cor\", \"Tamanho\".",
+            "maxLength": 40,
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "description": "Valores vistos ou prováveis na foto (ex.: Azul).",
+            "items": {
+              "maxLength": 40,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
+        "title": "AttributeSuggestion",
         "type": "object"
       },
       "AttributeUpdate": {
@@ -6846,6 +6923,91 @@
         "title": "ProductCreate",
         "type": "object"
       },
+      "ProductDraftOut": {
+        "description": "Rascunho para preencher a tela de novo produto. Nada foi gravado.",
+        "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/AttributeSuggestion"
+            },
+            "maxItems": 3,
+            "title": "Attributes",
+            "type": "array"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Categoria sugerida, em texto.",
+            "title": "Category"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Categoria da empresa com o mesmo nome, se existir.",
+            "title": "Category Id"
+          },
+          "description": {
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Avisos para a revisão (ex.: \"marca não identificada\"). Mostrar na tela.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Notes",
+            "type": "array"
+          },
+          "unit": {
+            "default": "un",
+            "enum": [
+              "un",
+              "par",
+              "cx",
+              "pct",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "l",
+              "ml"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/AiUsageOut"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "usage"
+        ],
+        "title": "ProductDraftOut",
+        "type": "object"
+      },
       "ProductOut": {
         "properties": {
           "attributes": {
@@ -10814,6 +10976,203 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/product-draft": {
+      "post": {
+        "description": "Exige `catalogo.editar`. O corpo é a própria foto (`Content-Type` image/png, image/jpeg ou image/webp), até 5 MB. Devolve um **rascunho**: nada é gravado no catálogo e a foto não é guardada. A pessoa revisa e salva pelo `POST /products`; o preço é sempre digitado por ela. Conta 1 no limite mensal `ia_fotos_mes` do plano (só quando a IA responde). Erros: 402 `limite_do_plano` (`details`: limite, uso, maximo) e `assinatura_bloqueada`; 413 `arquivo_grande`; 415 `formato_nao_aceito`; 422 `imagem_invalida` e `ia_sem_resultado` (a foto não mostra um produto); 503 `ia_indisponivel` (IA pausada ou fora do ar; tentar de novo mais tarde).",
+        "operationId": "ia_rascunho_por_foto",
+        "parameters": [
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Sugerir cadastro de produto a partir de uma foto",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
+    "/api/v1/ai/usage": {
+      "get": {
+        "description": "Exige `catalogo.editar`. Fotos analisadas no mês, limite do plano e se a IA está disponível agora.",
+        "operationId": "ia_uso",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Uso da IA no mês",
+        "tags": [
+          "ia"
+        ]
+      }
+    },
     "/api/v1/auth/active-tenant": {
       "put": {
         "description": "404 se o usuário não tem vínculo com a empresa (sem revelar se ela existe).",
