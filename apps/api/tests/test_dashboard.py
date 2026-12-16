@@ -40,7 +40,12 @@ def loja(cenario: Cenario) -> dict[str, str]:
     ids = {"cam": cam["variants"][0]["id"], "bone": bone["variants"][0]["id"]}
     entrada = {"type": "entrada", "items": [{"variant_id": ids["cam"], "quantity": "10"}]}
     _ok(
-        bia.post("/api/v1/stock/movements", json=entrada, headers={"Idempotency-Key": "carga"}), 201
+        bia.post(
+            "/api/v1/stock/movements",
+            json=entrada,
+            headers={"Idempotency-Key": "carga-inicial-painel"},
+        ),
+        201,
     )
     return ids
 
