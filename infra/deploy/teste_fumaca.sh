@@ -24,7 +24,8 @@ login_json() { printf '{"email":"%s","password":"%s"}' "$1" "$2"; }
 post_login() { codigo -H 'Content-Type: application/json' -H "$CSRF" -d "$(login_json "$1" "$2")" "${@:3}" "$API/auth/login"; }
 
 echo "--- app web e versão"
-confere "raiz leva ao painel" "$(codigo "$BASE/")" 307
+confere "página de apresentação na raiz" "$(codigo "$BASE/")" 200
+tem "página de apresentação com o teste grátis" "$(req "$BASE/")" "Testar grátis por 14 dias"
 # Cabeçalho e página da mesma resposta: o código da CSP muda a cada acesso.
 resposta_web="$(req -D - "$BASE/entrar" | tr -d '\r')"
 cabecalho="$(printf '%s' "$resposta_web" | sed '/^$/q')"

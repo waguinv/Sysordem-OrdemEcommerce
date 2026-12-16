@@ -18,6 +18,7 @@ export interface Tela {
 const T = (codigo: string, rota: string, nome: string): Tela => ({ codigo, rota, nome });
 
 export const TELAS: readonly Tela[] = [
+  T("SIT-01", "/", "Página de apresentação"),
   T("ACE-01", "/entrar", "Entrar"),
   T("ACE-02", "/entrar/senha", "Esqueci a senha"),
   T("ACE-03", "/nova-senha", "Criar nova senha"),
