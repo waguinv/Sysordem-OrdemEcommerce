@@ -23,14 +23,25 @@ codigo() { req -o /dev/null -w '%{http_code}' "$@"; }
 login_json() { printf '{"email":"%s","password":"%s"}' "$1" "$2"; }
 post_login() { codigo -H 'Content-Type: application/json' -H "$CSRF" -d "$(login_json "$1" "$2")" "${@:3}" "$API/auth/login"; }
 
-echo "--- página e versão"
-pagina="$(req "$BASE/")"
-tem "página inicial" "$pagina" "Ordem+ E-commerce"
-tem "qualquer endereço cai na página" "$(req "$BASE/configuracoes/frete")" "Ordem+ E-commerce"
-cabecalho="$(req -D - -o /dev/null "$BASE/")"
-tem "CSP" "$cabecalho" "content-security-policy: default-src 'self'"
+echo "--- app web e versão"
+confere "raiz leva ao painel" "$(codigo "$BASE/")" 307
+# Cabeçalho e página da mesma resposta: o código da CSP muda a cada acesso.
+resposta_web="$(req -D - "$BASE/entrar" | tr -d '\r')"
+cabecalho="$(printf '%s' "$resposta_web" | sed '/^$/q')"
+pagina="$(printf '%s' "$resposta_web" | sed '1,/^$/d')"
+tem "tela de entrada pelo app web" "$pagina" "Ordem+ E-commerce"
+tem "CSP do app web" "$cabecalho" "content-security-policy: default-src 'self'; script-src 'self' 'nonce-"
+nao_tem "CSP sem script inline liberado" "$(printf '%s' "$cabecalho" | grep -i '^content-security-policy')" "script-src[^;]*unsafe-inline"
+nonce="$(printf '%s' "$cabecalho" | grep -io "'nonce-[^']*'" | head -1 | sed -E "s/'nonce-(.*)'/\1/")"
+tem "scripts da página levam o código da CSP" "$pagina" "nonce=\"$nonce\""
+confere "CSP só uma vez (nginx não duplica)" "$(printf '%s' "$cabecalho" | grep -ci '^content-security-policy')" 1
 tem "nosniff" "$cabecalho" "x-content-type-options: nosniff"
+tem "sem moldura" "$cabecalho" "x-frame-options: deny"
 nao_tem "site não revela versão do nginx" "$cabecalho" "server: nginx/"
+nao_tem "site não revela o Next.js" "$cabecalho" "x-powered-by"
+estatico="$(printf '%s' "$pagina" | grep -o '/_next/static/[^"]*\.js' | head -1)"
+confere "arquivos do app web" "$(codigo "$BASE$estatico")" 200
+confere "API continua direto pelo nginx" "$(codigo "$BASE/api/v1/me")" 401
 versao="$(req "$BASE/versao.json")"
 tem "versao.json com o commit" "$versao" '"commit": "[0-9a-f]\{40\}"'
 tem "versao.json sem cache" "$(req -D - -o /dev/null "$BASE/versao.json")" "cache-control: no-cache"
@@ -47,6 +58,7 @@ nao_tem "banco sem porta publicada" "$portas" ":5432"
 nao_tem "Redis sem porta publicada" "$portas" ":6379"
 nao_tem "armazenamento sem porta publicada" "$portas" ":8333"
 tem "API só em 127.0.0.1" "$portas" "127.0.0.1:${PORTA_API:-8021}"
+tem "app web só em 127.0.0.1" "$portas" "127.0.0.1:${PORTA_WEB:-8022}"
 
 echo "--- login e empresa"
 confere "API exige login" "$(codigo "$API/me")" 401

@@ -42,7 +42,13 @@ Next.js com renderização no servidor (ADR-0006). O painel fica em `/app` e a l
   - troca de período;
   - dica do gráfico.
 
+- política de segurança (CSP) com código novo a cada página (`src/proxy.ts`): conferida no build de produção, sem
+  nenhum bloqueio no navegador.
+
+**Implantação:** imagem `Dockerfile` (Next.js "standalone", sem root), serviço `web` em `infra/deploy/docker-compose.yml`
+(porta 8022, só 127.0.0.1) e nginx mandando tudo que não é `/api`, `/docs` ou `/versao.json` para ele. O CI tem o job
+"App web" e o ensaio da implantação sobe o app web e passa pelo nginx (`teste_fumaca.sh`).
+
 **NÃO verificado:**
 - as telas contra a API real;
-- a implantação. O app web ainda não está no `docker-compose`, no nginx nem no CI. Isso entra num PR próprio (arquivos
-  compartilhados).
+- o app web no servidor de produção, até o dono trocar o site do nginx (`infra/deploy/README.md`, seção 4).

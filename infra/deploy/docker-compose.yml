@@ -1,7 +1,7 @@
 # Produção do Ordem+ E-commerce (lojavirtual). Use sempre pelo compose.sh, que passa o arquivo de segredos.
 # Servidor compartilhado com outros sistemas SysOrdem: nomes próprios (lojavirtual_*), rede própria,
 # porta própria e limite de memória em cada serviço. Banco, Redis e armazenamento não publicam porta;
-# a API só escuta em 127.0.0.1 e a entrada é o nginx do servidor.
+# a API e o app web só escutam em 127.0.0.1 e a entrada é o nginx do servidor.
 name: lojavirtual
 
 # Credenciais da API: papel sysordem_app, sujeito ao RLS (ADR-0016). A senha do dono do banco
@@ -123,6 +123,18 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  # App web (loja e painel, ADR-0006). Sem segredos: fala com a API pela rede interna.
+  web:
+    build: ../../apps/web
+    image: lojavirtual-web:atual
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    ports: ["127.0.0.1:${PORTA_WEB:-8022}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
 
 networks:
   default:
