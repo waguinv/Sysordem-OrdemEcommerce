@@ -12,6 +12,7 @@ import { api, type Empresa, ErroApi, mensagemDe, type Usuario } from "@/lib/api"
 const ITENS = [
   { href: "/app", nome: "Início", permissao: null },
   { href: "/app/produtos", nome: "Produtos", permissao: "catalogo.ver" },
+  { href: "/app/marca", nome: "Marca", permissao: "marca.editar" },
 ] as const;
 
 function Menu({ caminho, permissoes }: { caminho: string; permissoes: ReadonlySet<string> }) {

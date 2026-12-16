@@ -68,3 +68,25 @@ export function mensagemDe(e: unknown): string {
 
 export type Dashboard = Esquemas["DashboardOut"];
 export type PeriodoDashboard = Dashboard["periodo"];
+
+/** Envia um arquivo como corpo da requisição (ex.: logo da marca), com a proteção contra CSRF. */
+export async function enviarArquivo<T>(caminho: string, arquivo: Blob): Promise<T> {
+  let r: Response;
+  try {
+    r = await fetch(`/api/v1${caminho}`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": arquivo.type || "application/octet-stream",
+        "X-Requested-With": "sysordem",
+      },
+      body: arquivo,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ErroApi(0, "sem_conexao", "Sem conexão com a internet. Confira e tente de novo.", null);
+  }
+  if (!r.ok) throw await lerErro(r);
+  return (await r.json()) as T;
+}
