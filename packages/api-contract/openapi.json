@@ -12467,16 +12467,6 @@
             },
             "description": "Too Many Requests"
           },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Not Implemented"
-          },
           "503": {
             "content": {
               "application/json": {

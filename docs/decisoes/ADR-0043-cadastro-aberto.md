@@ -42,3 +42,12 @@ O ADR-0040 decidiu pelo cadastro aberto com 14 dias de teste grátis, e a criaç
 - **Criar conta e empresa numa chamada só:** duplicaria a regra de criação de empresa (endereço, plano, teste).
 - **Responder sempre 202 e mandar link por e-mail:** esconde quem tem conta, mas deixa o cadastro dependente de
   e-mail, que é opcional na implantação.
+
+## Implementação (parte 2, 16/12/2026)
+
+- `access/service.py::signup` e a rota em `access/router.py`; e-mail em minúsculas; corrida de dois cadastros iguais
+  vira 409 pelo índice único.
+- Endereços das telas do app web reservados (`convite`, `nova-senha`, `cadastro`, `criar-conta`, `termos`,
+  `privacidade` e outros); um teste acusa tela nova em `apps/web/src/app` sem reserva.
+- Testes: `tests/test_cadastro.py` (conta e sessão, empresa no teste grátis, 409, 422, CSRF, interruptor, limite,
+  log sem dados pessoais) e `tests/test_cadastro_unit.py`.

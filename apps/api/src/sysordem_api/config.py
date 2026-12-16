@@ -114,6 +114,9 @@ class Settings(BaseSettings):
     # Limite de pedidos de convite/senha sem login, por IP e por e-mail, na janela do login.
     access_max_per_ip: int = 30
     access_max_per_email: int = 5
+    # Cadastro aberto (ADR-0043): desligar responde 403 `cadastro_fechado`, para conter abuso sem
+    # publicar versão nova.
+    signup_enabled: bool = True
 
     @model_validator(mode="after")
     def _cookie_coerente(self) -> Self:
