@@ -24,10 +24,12 @@ from sysordem_api.access.schemas import (
     InviteOut,
     PasswordResetConfirm,
     PasswordResetRequest,
+    SignupIn,
 )
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, OptionalSessionDep, RedisDep, SettingsDep
 from sysordem_api.auth.router import INDISPONIVEL, set_session_cookie
+from sysordem_api.auth.schemas import SessionOut
 from sysordem_api.auth.service import hash_token, normalize_email
 from sysordem_api.config import Settings
 from sysordem_api.errors import AppError, error_responses
@@ -255,3 +257,21 @@ async def trocar_senha(
     except service.AccessError as e:
         raise _erro(e) from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/auth/signup",
+    response_model=SessionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_CSRF,
+    responses=error_responses(403, 409, 422, 429, 501, 503),
+    summary="Criar conta (cadastro aberto)",
+    description=(
+        "Sem login (ADR-0043). Cria a conta e já devolve a sessão (cookie, como o login); a "
+        "empresa vem depois, em POST /tenants, com o teste grátis. 409 `email_ja_cadastrado` "
+        "(entre ou troque a senha). 403 `cadastro_fechado` com o cadastro desligado. 429 "
+        "`tentativas_demais` por IP e por e-mail; 503 se o controle de tentativas cair."
+    ),
+)
+async def criar_conta(body: SignupIn) -> SessionOut:
+    raise AppError(501, "nao_implementado", "Cadastro aberto chega na próxima versão.")
