@@ -52,6 +52,26 @@ jobs:
       - name: Testes (inclui integração com Postgres e Redis)
         run: uv run pytest -q -rs
 
+  # SEC-001 (spec 11: análise de dependências no CI): as versões travadas no uv.lock contra a base pública de falhas
+  # conhecidas (PyPI/OSV). Falha se alguma dependência tiver vulnerabilidade publicada.
+  dependencias:
+    name: Dependências da API sem falha conhecida
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: apps/api
+      - name: Versões travadas (com hash)
+        run: uv export --locked --format requirements-txt --no-emit-project -o "$RUNNER_TEMP/req.txt"
+      - name: Análise (pip-audit)
+        run: >-
+          uvx --from pip-audit==2.10.1 pip-audit --disable-pip --require-hashes --strict
+          --progress-spinner off -r "$RUNNER_TEMP/req.txt"
+
   compose:
     name: Docker Compose sobe e responde
     runs-on: ubuntu-latest
@@ -152,17 +172,24 @@ jobs:
         run: |
           sudo sha256sum -c /tmp/vizinho.sha
           test "$(curl -s -H 'Host: vizinho.exemplo.test' http://127.0.0.1/)" = "site vizinho"
-      - name: Atualizar de novo preserva os dados e faz backup
+      - name: Criar a chave dos backups (SEC-001); a segunda vez é recusada
+        run: |
+          sudo ./infra/deploy/criar_chave_backup.sh
+          if sudo ./infra/deploy/criar_chave_backup.sh; then echo "::error::trocou a chave"; exit 1; fi
+      - name: Atualizar de novo preserva os dados e faz backup cifrado
         run: |
           sudo env BACKUP_DIR="$BACKUP_DIR" ./infra/deploy/implantar.sh
-          test "$(sudo ls "$BACKUP_DIR" | wc -l)" -ge 1
-          test "$(sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d lojavirtual -Atc "select count(*) from users where email='$USUARIO_EMAIL'")" = "1"
-      - name: Restaurar o backup em um banco separado
-        run: |
           arquivo="$(sudo ls -t "$BACKUP_DIR" | head -1)"
-          sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d postgres -c "CREATE DATABASE restaurado"
-          sudo gzip -dc "$BACKUP_DIR/$arquivo" | sudo ./infra/deploy/compose.sh exec -T postgres psql -q -v ON_ERROR_STOP=1 -U lojavirtual -d restaurado > /dev/null
-          test "$(sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d restaurado -Atc "select count(*) from users where email='$USUARIO_EMAIL'")" = "1"
+          case "$arquivo" in *.sql.gz.gpg) ;; *) echo "::error::backup sem cifra: $arquivo"; exit 1 ;; esac
+          if sudo gzip -t "$BACKUP_DIR/$arquivo" 2> /dev/null; then echo "::error::backup legível sem a chave"; exit 1; fi
+          test "$(sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d lojavirtual -Atc "select count(*) from users where email='$USUARIO_EMAIL'")" = "1"
+      - name: Restaurar o backup cifrado num banco separado (testar_restauracao.sh)
+        run: |
+          sudo env BACKUP_DIR="$BACKUP_DIR" ./infra/deploy/testar_restauracao.sh | tee /tmp/restauracao.txt
+          grep -q "Restauração OK: .*, 1 usuários" /tmp/restauracao.txt
+          # O banco de teste é apagado no fim e o da loja continua igual.
+          test -z "$(sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d postgres -Atc "select 1 from pg_database where datname='restauracao_teste'")"
+          test "$(sudo ./infra/deploy/compose.sh exec -T postgres psql -U lojavirtual -d lojavirtual -Atc "select count(*) from users where email='$USUARIO_EMAIL'")" = "1"
       - name: Registros em caso de falha
         if: failure()
         run: |
