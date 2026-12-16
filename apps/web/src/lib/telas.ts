@@ -1,0 +1,67 @@
+/**
+ * Código fixo de cada tela, no padrão de suporte SysOrdem (`APP-MOD-NN`); sigla da aplicação: ECO.
+ * Toda página nova (`page.tsx` dentro de `src/app`) precisa entrar aqui: `telas.test.ts` acusa página sem
+ * código e código repetido. Códigos nunca mudam nem são reaproveitados.
+ */
+
+export const SIGLA_APP = "ECO";
+export const NOME_APP = "Ordem+ E-commerce";
+
+export interface Tela {
+  /** "ACE-01": 3 letras do módulo + 2 dígitos */
+  codigo: string;
+  /** rota modelo ("/app/produtos/[id]") */
+  rota: string;
+  nome: string;
+}
+
+const T = (codigo: string, rota: string, nome: string): Tela => ({ codigo, rota, nome });
+
+export const TELAS: readonly Tela[] = [
+  T("ACE-01", "/entrar", "Entrar"),
+  T("ACE-02", "/entrar/senha", "Esqueci a senha"),
+  T("ACE-03", "/nova-senha", "Criar nova senha"),
+  T("ACE-04", "/convite", "Aceitar convite"),
+  T("EMP-01", "/app/empresas", "Minhas empresas"),
+  T("INI-01", "/app", "Início"),
+];
+
+export const codigoCompleto = (t: Tela) => `${SIGLA_APP}-${t.codigo}`;
+
+function casa(rota: string, caminho: string): boolean {
+  const r = rota.split("/");
+  const c = caminho.split("/");
+  return r.length === c.length && r.every((seg, i) => (seg.startsWith("[") ? c[i] !== "" : seg === c[i]));
+}
+
+const parametros = (rota: string) => rota.split("/").filter((s) => s.startsWith("[")).length;
+
+/** Tela do endereço atual; rota fixa ganha da rota com parâmetro. */
+export function telaDoEndereco(pathname: string): Tela | null {
+  const caminho = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+  const achadas = TELAS.filter((t) => casa(t.rota, caminho));
+  return achadas.sort((a, b) => parametros(a.rota) - parametros(b.rota))[0] ?? null;
+}
+
+/**
+ * Texto que o selo copia para o suporte. Só identificadores técnicos: a rota modelo (nunca o id do
+ * registro), sem senha, token ou dado pessoal.
+ */
+export function informacoesSuporte(i: {
+  tela: Tela | null;
+  versao: string | null;
+  empresa: string | null;
+  quando: Date;
+  erro?: string | null;
+}): string {
+  const linhas = [
+    `${NOME_APP} · informações para o suporte`,
+    `Tela: ${i.tela ? `${codigoCompleto(i.tela)} · ${i.tela.nome}` : "sem código"}`,
+    `Endereço: ${i.tela?.rota ?? "—"}`,
+    `Versão: ${i.versao ?? "desconhecida"}`,
+    `Empresa: ${i.empresa ?? "—"}`,
+    `Data: ${i.quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`,
+  ];
+  if (i.erro) linhas.splice(2, 0, `Código do erro: ${i.erro}`);
+  return linhas.join("\n");
+}
