@@ -52,6 +52,30 @@ jobs:
       - name: Testes (inclui integração com Postgres e Redis)
         run: uv run pytest -q -rs
 
+  # App web (loja e painel): tipos, testes e compilação de produção.
+  web:
+    name: App web (tipos, testes, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --no-fund
+      - name: Tipos
+        run: npm run typecheck
+      - name: Testes
+        run: npm test
+      - name: Compilação de produção
+        run: npm run build
+      - name: Dependências de produção sem falha grave conhecida
+        run: npm audit --omit=dev --audit-level=high
+
   # SEC-001 (spec 11: análise de dependências no CI): as versões travadas no uv.lock contra a base pública de falhas
   # conhecidas (PyPI/OSV). Falha se alguma dependência tiver vulnerabilidade publicada.
   dependencias:
@@ -155,6 +179,19 @@ jobs:
       - name: Segunda instalação não sobrescreve
         run: |
           if sudo ./infra/deploy/instalar_nginx.sh; then echo "::error::sobrescreveu o site"; exit 1; fi
+      - name: Substituir o site (sem certificado) mantém o nginx de pé e não toca no vizinho
+        run: |
+          sudo ./infra/deploy/instalar_nginx.sh --substituir
+          sudo cmp infra/nginx/lojavirtual.conf /etc/nginx/sites-available/lojavirtual.sysordemsistemas.com.br
+          sudo sha256sum -c /tmp/vizinho.sha
+      - name: Configuração quebrada volta ao que havia antes
+        run: |
+          cp infra/nginx/lojavirtual.conf /tmp/lojavirtual.conf.bom
+          echo "isto nao e nginx;" >> infra/nginx/lojavirtual.conf
+          if sudo ./infra/deploy/instalar_nginx.sh --substituir; then echo "::error::aceitou configuração quebrada"; exit 1; fi
+          cp /tmp/lojavirtual.conf.bom infra/nginx/lojavirtual.conf
+          sudo cmp infra/nginx/lojavirtual.conf /etc/nginx/sites-available/lojavirtual.sysordemsistemas.com.br
+          sudo nginx -t
       - name: Primeira implantação
         run: sudo env BACKUP_DIR="$BACKUP_DIR" ./infra/deploy/implantar.sh
       - name: Criar o primeiro usuário
@@ -194,5 +231,5 @@ jobs:
         if: failure()
         run: |
           sudo ./infra/deploy/compose.sh ps -a || true
-          sudo ./infra/deploy/compose.sh logs --tail 60 api worker 2>&1 | tail -80 || true
+          sudo ./infra/deploy/compose.sh logs --tail 60 api worker web 2>&1 | tail -100 || true
           sudo tail -20 /var/log/nginx/error.log || true

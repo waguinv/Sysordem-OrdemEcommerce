@@ -23,8 +23,8 @@ if [ "$livre_gb" -lt "${DISCO_MINIMO_GB:-4}" ]; then
   exit 1
 fi
 
-echo "== Compilando a API"
-"$compose" build --quiet api
+echo "== Compilando a API e o app web"
+"$compose" build --quiet api web
 
 # Página provisória + versao.json (o aviso de versão compara com o que está no ar).
 novo="$(mktemp -d)"
@@ -67,8 +67,8 @@ echo "== Migrações"
 "$compose" run --rm --no-deps migrate
 "$compose" run --rm --no-deps storage-init
 
-echo "== API e rotinas"
-"$compose" up -d --wait api worker
+echo "== API, rotinas e app web"
+"$compose" up -d --wait api worker web
 
 # A página e o versao.json só mudam depois de a API nova responder.
 echo "== Página e versão"

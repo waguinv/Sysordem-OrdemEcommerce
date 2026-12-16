@@ -13,9 +13,10 @@ você mesmo cola no servidor.
 | `/opt/lojavirtual` | o código (clone do GitHub) |
 | `/opt/lojavirtual/infra/deploy/.env.producao` | senhas e chaves (só o root lê; nunca vai para o Git) |
 | `/etc/lojavirtual/git-credenciais` | token de leitura do GitHub (só o root lê) |
-| `/var/www/lojavirtual` | página provisória e `versao.json` |
+| `/var/www/lojavirtual` | `versao.json` e a página "sistema em atualização" |
 | `/var/backups/lojavirtual` | backups do banco |
-| porta `8021` (só 127.0.0.1) | API, que o nginx atende pelo domínio |
+| porta `8021` (só 127.0.0.1) | API, que o nginx atende em `/api` |
+| porta `8022` (só 127.0.0.1) | app web (loja e painel), que o nginx atende no resto do domínio |
 
 ## 1. Token de leitura do GitHub (o repositório é privado)
 1. No GitHub: foto do perfil > **Settings** > **Developer settings** > **Personal access tokens** > **Fine-grained tokens** >
@@ -83,6 +84,15 @@ Ele pede uma senha para a documentação da API (`/docs`, usuário `ordem`). Dep
 ```
 sudo certbot --nginx -d lojavirtual.sysordemsistemas.com.br
 ```
+
+### Atualizar o site do nginx (quando `infra/nginx/` mudar)
+A atualização automática não mexe no nginx. Quando um PR muda `infra/nginx/`, rode no servidor, depois que a versão
+nova estiver no ar:
+```
+cd /opt/lojavirtual/infra/deploy && sudo ./instalar_nginx.sh --substituir
+```
+Ele troca só o site do Ordem+, reaplica o HTTPS do certificado que já existe (sem pedir outro) e, se algo falhar,
+volta sozinho ao que havia antes. Os outros sites do servidor não são tocados.
 
 ## 5. Implantar
 ```
