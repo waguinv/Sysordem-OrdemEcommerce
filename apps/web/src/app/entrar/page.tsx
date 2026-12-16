@@ -76,7 +76,10 @@ export default function Entrar() {
           Voltar para e-mail e senha
         </button>
       ) : (
-        <Link href="/entrar/senha">Esqueci a senha</Link>
+        <p className="links-acesso">
+          <Link href="/entrar/senha">Esqueci a senha</Link>
+          <Link href="/cadastro">Criar conta</Link>
+        </p>
       )}
     </Acesso>
   );

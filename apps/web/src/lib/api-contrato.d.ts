@@ -184,6 +184,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criar conta (cadastro aberto)
+         * @description Sem login (ADR-0043). Cria a conta e já devolve a sessão (cookie, como o login); a empresa vem depois, em POST /tenants, com o teste grátis. 409 `email_ja_cadastrado` (entre ou troque a senha). 403 `cadastro_fechado` com o cadastro desligado. 429 `tentativas_demais` por IP e por e-mail; 503 se o controle de tentativas cair.
+         */
+        post: operations["acesso_criar_conta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automation-events": {
         parameters: {
             query?: never;
@@ -6462,6 +6482,27 @@ export interface components {
              */
             status: "aberta" | "aguardando_reposicao" | "baixada";
         };
+        /**
+         * SignupIn
+         * @description Cadastro aberto (ADR-0043): cria só a conta; a empresa vem depois, em POST /tenants.
+         */
+        SignupIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Name
+             * @description Nome da pessoa.
+             */
+            name: string;
+            /**
+             * Password
+             * @description Nova senha: de 10 a 256 caracteres.
+             */
+            password: string;
+        };
         /** StartIn */
         StartIn: {
             /**
@@ -8087,6 +8128,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acesso_criar_conta: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["sysordem_api__auth__schemas__SessionOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };
