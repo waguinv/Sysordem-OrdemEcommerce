@@ -49,6 +49,9 @@ Next.js com renderização no servidor (ADR-0006). O painel fica em `/app` e a l
 (porta 8022, só 127.0.0.1) e nginx mandando tudo que não é `/api`, `/docs` ou `/versao.json` para ele. O CI tem o job
 "App web" e o ensaio da implantação sobe o app web e passa pelo nginx (`teste_fumaca.sh`).
 
+- tela "Criar conta" (`/cadastro`, ECO-ACE-05, ADR-0043) no celular com a API de mentira: e-mail já cadastrado
+  mostra o caminho para entrar ou trocar a senha; conta criada leva a "Minhas empresas".
+
 **NÃO verificado:**
 - as telas contra a API real;
 - o app web no servidor de produção, até o dono trocar o site do nginx (`infra/deploy/README.md`, seção 4).

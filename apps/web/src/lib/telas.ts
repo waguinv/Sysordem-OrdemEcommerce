@@ -22,6 +22,7 @@ export const TELAS: readonly Tela[] = [
   T("ACE-02", "/entrar/senha", "Esqueci a senha"),
   T("ACE-03", "/nova-senha", "Criar nova senha"),
   T("ACE-04", "/convite", "Aceitar convite"),
+  T("ACE-05", "/cadastro", "Criar conta"),
   T("EMP-01", "/app/empresas", "Minhas empresas"),
   T("INI-01", "/app", "Início"),
 ];

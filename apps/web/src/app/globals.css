@@ -109,6 +109,7 @@ a { color: var(--positivo); }
 .acesso__marca { display: flex; align-items: center; gap: var(--sp-2); font-weight: 700; font-size: var(--fs-lg); }
 .acesso__marca span { color: var(--so-verde); }
 .acesso form { display: flex; flex-direction: column; gap: var(--sp-3); }
+.links-acesso { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-3); margin: 0; }
 
 /* ---------- painel */
 .painel { min-height: 100dvh; display: flex; flex-direction: column; }
