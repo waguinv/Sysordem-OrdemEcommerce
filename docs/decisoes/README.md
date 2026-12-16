@@ -43,5 +43,6 @@
 | 0039 | Verificação em duas etapas: código de aplicativo autenticador (TOTP), códigos de recuperação e segunda etapa exigida em pagamentos, equipe e anonimização | [ADR-0039](ADR-0039-verificacao-em-duas-etapas.md) |
 | 0040 | Planos, limites e cobrança pela Central: cadastro aberto com teste de 14 dias, loja segue vendendo no atraso, API `sysordem.product.admin/v1` | [ADR-0040](ADR-0040-planos-limites-e-cobranca-pela-central.md) |
 | 0041 | Cadastro de produto por foto com IA: só sugere, foto não guardada, 30/300 fotos por mês, teto de US$ 20 na plataforma | [ADR-0041](ADR-0041-cadastro-de-produto-por-foto-com-ia.md) |
+| 0042 | Dashboard de gestão: uma rota, definições fixas (receita líquida gerencial, margem estimada), comparação com o período anterior, custo só com `custos.ver` | [ADR-0042](ADR-0042-dashboard-de-gestao.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

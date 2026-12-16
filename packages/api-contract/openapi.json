@@ -1735,6 +1735,35 @@
         "title": "CategoryOut",
         "type": "object"
       },
+      "CelulaCalor": {
+        "properties": {
+          "dia_semana": {
+            "description": "0 = domingo.",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Dia Semana",
+            "type": "integer"
+          },
+          "hora": {
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Hora",
+            "type": "integer"
+          },
+          "vendas": {
+            "minimum": 0.0,
+            "title": "Vendas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dia_semana",
+          "hora",
+          "vendas"
+        ],
+        "title": "CelulaCalor",
+        "type": "object"
+      },
       "CheckoutConfigOut": {
         "properties": {
           "live_mode": {
@@ -1861,6 +1890,38 @@
         "title": "CodeLookupOut",
         "type": "object"
       },
+      "Comparacao": {
+        "description": "Mesmo indicador no período anterior de mesmo tamanho.",
+        "properties": {
+          "anterior": {
+            "anyOf": [
+              {
+                "description": "Reais, 2 casas.",
+                "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anterior"
+          },
+          "variacao_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "(atual - anterior) / anterior x 100; null sem base (anterior 0).",
+            "title": "Variacao Pct"
+          }
+        },
+        "title": "Comparacao",
+        "type": "object"
+      },
       "ConfirmIn": {
         "properties": {
           "note": {
@@ -1940,6 +2001,43 @@
           "authorization_url"
         ],
         "title": "ConnectOut",
+        "type": "object"
+      },
+      "Contagem": {
+        "properties": {
+          "anterior": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anterior"
+          },
+          "valor": {
+            "minimum": 0.0,
+            "title": "Valor",
+            "type": "integer"
+          },
+          "variacao_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variacao Pct"
+          }
+        },
+        "required": [
+          "valor"
+        ],
+        "title": "Contagem",
         "type": "object"
       },
       "CountCreate": {
@@ -2577,6 +2675,118 @@
           }
         },
         "title": "CustomerUpdate",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "atualizado_em": {
+            "description": "Data e hora do cálculo (ISO 8601).",
+            "title": "Atualizado Em",
+            "type": "string"
+          },
+          "calor_semana_hora": {
+            "description": "Só células com venda.",
+            "items": {
+              "$ref": "#/components/schemas/CelulaCalor"
+            },
+            "title": "Calor Semana Hora",
+            "type": "array"
+          },
+          "estoque": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Estoque"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fim": {
+            "format": "date",
+            "title": "Fim",
+            "type": "string"
+          },
+          "fim_anterior": {
+            "format": "date",
+            "title": "Fim Anterior",
+            "type": "string"
+          },
+          "inicio": {
+            "format": "date",
+            "title": "Inicio",
+            "type": "string"
+          },
+          "inicio_anterior": {
+            "format": "date",
+            "title": "Inicio Anterior",
+            "type": "string"
+          },
+          "operacao": {
+            "$ref": "#/components/schemas/Operacao"
+          },
+          "periodo": {
+            "enum": [
+              "7d",
+              "30d",
+              "90d",
+              "mes",
+              "mes_anterior",
+              "12m"
+            ],
+            "title": "Periodo",
+            "type": "string"
+          },
+          "por_canal": {
+            "items": {
+              "$ref": "#/components/schemas/Fatia"
+            },
+            "title": "Por Canal",
+            "type": "array"
+          },
+          "por_dia": {
+            "description": "Por dia; no período 12m, por mês (dia = 1º).",
+            "items": {
+              "$ref": "#/components/schemas/PontoDia"
+            },
+            "title": "Por Dia",
+            "type": "array"
+          },
+          "por_pagamento": {
+            "items": {
+              "$ref": "#/components/schemas/Fatia"
+            },
+            "title": "Por Pagamento",
+            "type": "array"
+          },
+          "produtos_top": {
+            "items": {
+              "$ref": "#/components/schemas/ProdutoTop"
+            },
+            "maxItems": 10,
+            "title": "Produtos Top",
+            "type": "array"
+          },
+          "resumo": {
+            "$ref": "#/components/schemas/Resumo"
+          }
+        },
+        "required": [
+          "periodo",
+          "inicio",
+          "fim",
+          "inicio_anterior",
+          "fim_anterior",
+          "atualizado_em",
+          "resumo",
+          "por_dia",
+          "por_canal",
+          "por_pagamento",
+          "produtos_top",
+          "calor_semana_hora",
+          "operacao"
+        ],
+        "title": "DashboardOut",
         "type": "object"
       },
       "DecisionIn": {
@@ -3219,6 +3429,84 @@
         "title": "ErrorBody",
         "type": "object"
       },
+      "Estoque": {
+        "description": "null sem `estoque.ver`. Saldo físico no momento.",
+        "properties": {
+          "criticos": {
+            "description": "Mais vendidos no período com saldo zerado ou baixo.",
+            "items": {
+              "$ref": "#/components/schemas/ItemCritico"
+            },
+            "maxItems": 10,
+            "title": "Criticos",
+            "type": "array"
+          },
+          "negativas": {
+            "minimum": 0.0,
+            "title": "Negativas",
+            "type": "integer"
+          },
+          "valor_em_estoque": {
+            "anyOf": [
+              {
+                "description": "Reais, 2 casas.",
+                "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo x custo atual; null sem `custos.ver`.",
+            "title": "Valor Em Estoque"
+          },
+          "variantes_ativas": {
+            "minimum": 0.0,
+            "title": "Variantes Ativas",
+            "type": "integer"
+          },
+          "zeradas": {
+            "minimum": 0.0,
+            "title": "Zeradas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variantes_ativas",
+          "zeradas",
+          "negativas",
+          "criticos"
+        ],
+        "title": "Estoque",
+        "type": "object"
+      },
+      "Fatia": {
+        "properties": {
+          "chave": {
+            "description": "Canal, forma de pagamento ou status (código da API).",
+            "title": "Chave",
+            "type": "string"
+          },
+          "receita": {
+            "description": "Reais, 2 casas.",
+            "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+            "title": "Receita",
+            "type": "string"
+          },
+          "vendas": {
+            "minimum": 0.0,
+            "title": "Vendas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chave",
+          "receita",
+          "vendas"
+        ],
+        "title": "Fatia",
+        "type": "object"
+      },
       "FreeShippingConfig": {
         "properties": {
           "applies_to": {
@@ -3315,6 +3603,25 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Indicador": {
+        "properties": {
+          "comparacao": {
+            "$ref": "#/components/schemas/Comparacao"
+          },
+          "valor": {
+            "description": "Reais, 2 casas.",
+            "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valor",
+          "comparacao"
+        ],
+        "title": "Indicador",
         "type": "object"
       },
       "InviteAcceptIn": {
@@ -3535,6 +3842,42 @@
           "email_sent"
         ],
         "title": "InviteOut",
+        "type": "object"
+      },
+      "ItemCritico": {
+        "properties": {
+          "dias_de_cobertura": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saldo / venda média diária no período; null sem venda.",
+            "title": "Dias De Cobertura"
+          },
+          "nome": {
+            "description": "Produto e opções (ex.: Camiseta · Azul / M).",
+            "title": "Nome",
+            "type": "string"
+          },
+          "saldo": {
+            "title": "Saldo",
+            "type": "string"
+          },
+          "vendidos_periodo": {
+            "title": "Vendidos Periodo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "saldo",
+          "vendidos_periodo"
+        ],
+        "title": "ItemCritico",
         "type": "object"
       },
       "LimitOut": {
@@ -4445,6 +4788,59 @@
           "item_count"
         ],
         "title": "MovementSummary",
+        "type": "object"
+      },
+      "Operacao": {
+        "description": "Situação agora, sem filtro de período.",
+        "properties": {
+          "a_separar": {
+            "description": "Confirmados sem separação concluída.",
+            "minimum": 0.0,
+            "title": "A Separar",
+            "type": "integer"
+          },
+          "aguardando_pagamento": {
+            "minimum": 0.0,
+            "title": "Aguardando Pagamento",
+            "type": "integer"
+          },
+          "caixas_abertos": {
+            "minimum": 0.0,
+            "title": "Caixas Abertos",
+            "type": "integer"
+          },
+          "em_separacao": {
+            "minimum": 0.0,
+            "title": "Em Separacao",
+            "type": "integer"
+          },
+          "prontos_para_envio": {
+            "description": "Embalados, aguardando despacho ou retirada.",
+            "minimum": 0.0,
+            "title": "Prontos Para Envio",
+            "type": "integer"
+          },
+          "tempo_medio_despacho_h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Horas da criação ao despacho, nos pedidos do período.",
+            "title": "Tempo Medio Despacho H"
+          }
+        },
+        "required": [
+          "aguardando_pagamento",
+          "a_separar",
+          "em_separacao",
+          "prontos_para_envio",
+          "caixas_abertos"
+        ],
+        "title": "Operacao",
         "type": "object"
       },
       "OrderAddressOut": {
@@ -6184,6 +6580,40 @@
         "title": "PixOut",
         "type": "object"
       },
+      "PontoDia": {
+        "properties": {
+          "dia": {
+            "format": "date",
+            "title": "Dia",
+            "type": "string"
+          },
+          "receita": {
+            "description": "Reais, 2 casas.",
+            "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+            "title": "Receita",
+            "type": "string"
+          },
+          "receita_anterior": {
+            "description": "Mesmo dia do período anterior (comparação).",
+            "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+            "title": "Receita Anterior",
+            "type": "string"
+          },
+          "vendas": {
+            "minimum": 0.0,
+            "title": "Vendas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dia",
+          "receita",
+          "vendas",
+          "receita_anterior"
+        ],
+        "title": "PontoDia",
+        "type": "object"
+      },
       "PosCancelIn": {
         "properties": {
           "reason": {
@@ -7284,6 +7714,44 @@
         "title": "ProductUpdate",
         "type": "object"
       },
+      "ProdutoTop": {
+        "properties": {
+          "margem_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null sem `custos.ver` ou custo.",
+            "title": "Margem Pct"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "quantidade": {
+            "description": "Quantidade vendida (até 3 casas).",
+            "title": "Quantidade",
+            "type": "string"
+          },
+          "receita": {
+            "description": "Reais, 2 casas.",
+            "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+            "title": "Receita",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "quantidade",
+          "receita"
+        ],
+        "title": "ProdutoTop",
+        "type": "object"
+      },
       "ProviderOut": {
         "properties": {
           "connect_mode": {
@@ -7618,6 +8086,100 @@
           "open"
         ],
         "title": "RemoteSupportStatus",
+        "type": "object"
+      },
+      "Resumo": {
+        "properties": {
+          "cancelamentos": {
+            "$ref": "#/components/schemas/Contagem"
+          },
+          "clientes": {
+            "$ref": "#/components/schemas/Contagem",
+            "description": "Clientes diferentes com venda (com cadastro)."
+          },
+          "custo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Indicador"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null sem `custos.ver`."
+          },
+          "custo_cobertura_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parte da receita com custo conhecido. Abaixo de 100, a margem é estimada só sobre essa parte (mostrar aviso).",
+            "title": "Custo Cobertura Pct"
+          },
+          "descontos": {
+            "$ref": "#/components/schemas/Indicador"
+          },
+          "faturamento_bruto": {
+            "$ref": "#/components/schemas/Indicador"
+          },
+          "frete": {
+            "$ref": "#/components/schemas/Indicador"
+          },
+          "margem_estimada": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Indicador"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null sem `custos.ver`."
+          },
+          "margem_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Margem / receita líquida x 100.",
+            "title": "Margem Pct"
+          },
+          "receita_liquida": {
+            "$ref": "#/components/schemas/Indicador"
+          },
+          "ticket_medio": {
+            "$ref": "#/components/schemas/Indicador"
+          },
+          "valor_cancelado": {
+            "description": "Reais, 2 casas.",
+            "pattern": "^-?\\d{1,12}(\\.\\d{2})$",
+            "title": "Valor Cancelado",
+            "type": "string"
+          },
+          "vendas": {
+            "$ref": "#/components/schemas/Contagem"
+          }
+        },
+        "required": [
+          "faturamento_bruto",
+          "descontos",
+          "receita_liquida",
+          "frete",
+          "vendas",
+          "ticket_medio",
+          "cancelamentos",
+          "valor_cancelado",
+          "clientes"
+        ],
+        "title": "Resumo",
         "type": "object"
       },
       "ReturnIn": {
@@ -14434,6 +14996,90 @@
         "summary": "Anonimizar cliente (pedido do titular, LGPD)",
         "tags": [
           "clientes"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "description": "Exige `pedidos.ver`. Vendas, receita, descontos, cancelamentos, ticket médio e clientes do período, comparados ao período anterior de mesmo tamanho; série por dia; canal, forma de pagamento, produtos mais vendidos e mapa de calor por dia da semana e hora; situação da operação agora. Custo, margem e valor em estoque só com `custos.ver`; estoque só com `estoque.ver`. Definições no ADR-0042. Datas em horário de Brasília. Sem dados pessoais de clientes.",
+        "operationId": "dashboard_painel",
+        "parameters": [
+          {
+            "description": "Janela de análise.",
+            "in": "query",
+            "name": "periodo",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "description": "Janela de análise.",
+              "enum": [
+                "7d",
+                "30d",
+                "90d",
+                "mes",
+                "mes_anterior",
+                "12m"
+              ],
+              "title": "Periodo",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Indicadores de gestão da empresa ativa",
+        "tags": [
+          "dashboard"
         ]
       }
     },
