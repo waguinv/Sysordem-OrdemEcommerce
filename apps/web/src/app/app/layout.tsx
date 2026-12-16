@@ -9,6 +9,27 @@ import { type Sessao, SessaoContexto } from "@/components/Sessao";
 import { Selo } from "@/components/Selo";
 import { api, type Empresa, ErroApi, mensagemDe, type Usuario } from "@/lib/api";
 
+const ITENS = [
+  { href: "/app", nome: "Início", permissao: null },
+  { href: "/app/produtos", nome: "Produtos", permissao: "catalogo.ver" },
+] as const;
+
+function Menu({ caminho, permissoes }: { caminho: string; permissoes: ReadonlySet<string> }) {
+  const itens = ITENS.filter((i) => i.permissao === null || permissoes.has(i.permissao));
+  return (
+    <nav className="menu" aria-label="Menu do painel">
+      {itens.map((i) => {
+        const ativo = i.href === "/app" ? caminho === "/app" : caminho.startsWith(i.href);
+        return (
+          <Link key={i.href} href={i.href} aria-current={ativo ? "page" : undefined}>
+            {i.nome}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 /** Moldura do painel: confere a sessão, a empresa ativa e mostra topo, aviso de versão e selo. */
 export default function Painel({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -23,7 +44,10 @@ export default function Painel({ children }: { children: ReactNode }) {
         api<Empresa[]>("GET", "/me/tenants"),
       ]);
       const empresa = empresas.find((e) => e.id === usuario.active_tenant_id) ?? null;
-      setSessao({ usuario, empresa, empresas });
+      const permissoes = empresa
+        ? new Set((await api<{ permissions: string[] }>("GET", "/me/permissions")).permissions)
+        : new Set<string>();
+      setSessao({ usuario, empresa, empresas, permissoes });
       setErro(null);
     } catch (e) {
       if (e instanceof ErroApi && e.status === 401) {
@@ -74,6 +98,7 @@ export default function Painel({ children }: { children: ReactNode }) {
           {sessao.empresas.length > 0 && caminho !== "/app/empresas" && <Link href="/app/empresas">Empresas</Link>}
           <button type="button" onClick={() => void sair()}>Sair</button>
         </header>
+        {sessao.empresa && <Menu caminho={caminho} permissoes={sessao.permissoes} />}
         <main className="conteudo">
           <AvisoVersao />
           {children}

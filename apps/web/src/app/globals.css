@@ -235,3 +235,58 @@ a { color: var(--positivo); }
 @media (prefers-color-scheme: dark) {
   .periodos button[aria-pressed="true"] { background: var(--so-verde); border-color: var(--so-verde); color: var(--so-profundo); }
 }
+
+/* ---------- menu do painel */
+.menu {
+  display: flex; gap: var(--sp-1); overflow-x: auto; scrollbar-width: none; background: var(--card);
+  border-bottom: 1px solid var(--borda); padding: 0 var(--gutter);
+}
+.menu a {
+  flex: none; min-height: var(--tap-min); display: inline-flex; align-items: center; padding: 0 var(--sp-3);
+  color: var(--texto-2); font-weight: 700; font-size: var(--fs-sm); text-decoration: none; border-bottom: 3px solid transparent;
+}
+.menu a[aria-current="page"] { color: var(--texto); border-bottom-color: var(--so-verde); }
+
+/* ---------- produtos (CAT-003) */
+.pagina { display: flex; flex-direction: column; gap: var(--sp-4); }
+.pagina__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.voltar { font-size: var(--fs-sm); font-weight: 700; text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.cartao-vazio { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+.item-produto {
+  display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-3); align-items: center;
+  color: var(--texto); text-decoration: none; padding: var(--sp-3) var(--sp-4);
+}
+.item-produto__nome { font-weight: 700; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.item-produto__info { grid-column: 1; }
+.item-produto__preco { grid-column: 2; grid-row: 1 / span 2; font-weight: 700; }
+.etiqueta { font-size: var(--fs-xs); font-weight: 700; padding: 2px var(--sp-2); border-radius: var(--r-chip); background: var(--bg); color: var(--texto-2); }
+.campo select, .campo textarea {
+  min-height: var(--tap-min); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--borda); border-radius: var(--r-btn); background: var(--card);
+}
+.campo textarea { min-height: 88px; resize: vertical; }
+.form { display: flex; flex-direction: column; gap: var(--sp-4); }
+.form__duas { display: grid; gap: var(--sp-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grade { display: flex; flex-direction: column; gap: var(--sp-3); }
+.grade__atributo { display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--borda); border-radius: var(--r-btn); padding: var(--sp-3); }
+.grade__atributo legend { font-weight: 700; padding: 0 var(--sp-1); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.chips button {
+  min-height: 40px; min-width: 44px; padding: 0 var(--sp-3); border-radius: var(--r-chip); border: 1px solid var(--borda);
+  background: var(--card); cursor: pointer; font-weight: 700; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: var(--sp-2);
+}
+.chips button[aria-pressed="true"] { background: var(--so-institucional); border-color: var(--so-institucional); color: var(--so-branco); }
+.amostra { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--borda); display: inline-block; }
+.rodape-form { position: sticky; bottom: 0; background: var(--bg); padding: var(--sp-3) 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.variantes { display: flex; flex-direction: column; gap: var(--sp-2); }
+.variante { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2) var(--sp-3); align-items: center; padding: var(--sp-3); }
+.variante__preco { display: flex; gap: var(--sp-2); align-items: center; }
+.variante__preco input { width: 110px; min-height: 40px; padding: 0 var(--sp-2); border: 1px solid var(--borda); border-radius: var(--r-btn); background: var(--card); }
+.variante__preco .botao { min-height: 40px; padding: 0 var(--sp-3); }
+.variante__msg { grid-column: 1 / -1; }
+@media (prefers-color-scheme: dark) {
+  .chips button[aria-pressed="true"] { background: var(--so-verde); border-color: var(--so-verde); color: var(--so-profundo); }
+}
+@media (max-width: 480px) {
+  .variante { grid-template-columns: 1fr; }
+  .variante__preco input { flex: 1; width: auto; }
+}

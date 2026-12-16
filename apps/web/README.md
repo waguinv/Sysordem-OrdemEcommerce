@@ -52,6 +52,10 @@ Next.js com renderização no servidor (ADR-0006). O painel fica em `/app` e a l
 - tela "Criar conta" (`/cadastro`, ECO-ACE-05, ADR-0043) no celular com a API de mentira: e-mail já cadastrado
   mostra o caminho para entrar ou trocar a senha; conta criada leva a "Minhas empresas".
 
+- produtos (CAT-003): menu do painel conforme as permissões; lista com busca (ECO-CAT-01); cadastro com grade e
+  modelo Vestuário (ECO-CAT-02); produto com preço por variante e ativar/inativar (ECO-CAT-03). Conferido no
+  celular, claro e escuro, com a API de mentira.
+
 **NÃO verificado:**
 - as telas contra a API real;
 - o app web no servidor de produção, até o dono trocar o site do nginx (`infra/deploy/README.md`, seção 4).
