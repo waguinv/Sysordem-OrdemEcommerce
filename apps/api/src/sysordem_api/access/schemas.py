@@ -77,3 +77,11 @@ class PasswordResetRequest(BaseModel):
 class PasswordResetConfirm(BaseModel):
     token: Token
     new_password: NewPassword
+
+
+class SignupIn(BaseModel):
+    """Cadastro aberto (ADR-0043): cria só a conta; a empresa vem depois, em POST /tenants."""
+
+    name: str = Field(min_length=1, max_length=120, description="Nome da pessoa.")
+    email: EmailStr
+    password: NewPassword
