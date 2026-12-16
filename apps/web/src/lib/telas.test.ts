@@ -1,0 +1,43 @@
+import { readdirSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { codigoCompleto, informacoesSuporte, TELAS, telaDoEndereco } from "./telas";
+
+const APP = join(__dirname, "..", "app");
+
+/** Rotas de todas as `page.tsx` (grupos "(x)" não entram na rota). */
+function rotas(dir = APP): string[] {
+  return readdirSync(dir).flatMap((nome) => {
+    const caminho = join(dir, nome);
+    if (statSync(caminho).isDirectory()) return rotas(caminho);
+    if (nome !== "page.tsx") return [];
+    const partes = relative(APP, dir).split(sep).filter((p) => p && !p.startsWith("("));
+    return [`/${partes.join("/")}`];
+  });
+}
+
+describe("catálogo de telas", () => {
+  it("toda página tem código (menos a raiz, que só redireciona)", () => {
+    const semCodigo = rotas().filter((r) => r !== "/" && !TELAS.some((t) => t.rota === r));
+    expect(semCodigo).toEqual([]);
+  });
+  it("códigos no padrão e sem repetição", () => {
+    const codigos = TELAS.map((t) => t.codigo);
+    expect(new Set(codigos).size).toBe(codigos.length);
+    for (const c of codigos) expect(c).toMatch(/^[A-Z]{3}-\d{2}$/);
+    expect(new Set(TELAS.map((t) => t.rota)).size).toBe(TELAS.length);
+  });
+  it("acha a tela pelo endereço, sem o id do registro", () => {
+    expect(telaDoEndereco("/app/")?.codigo).toBe("INI-01");
+    expect(telaDoEndereco("/entrar?voltar=/app")?.codigo).toBe("ACE-01");
+    expect(telaDoEndereco("/nada")).toBeNull();
+  });
+  it("texto do suporte só com identificadores técnicos", () => {
+    const t = informacoesSuporte({ tela: telaDoEndereco("/app"), versao: "abc1234", empresa: "atelie-a", quando: new Date(0), erro: "E7K2" });
+    expect(t).toContain(`Tela: ${codigoCompleto(TELAS.find((x) => x.rota === "/app")!)}`);
+    expect(t).toContain("Código do erro: E7K2");
+    expect(t).not.toMatch(/@|senha|token/i);
+  });
+});

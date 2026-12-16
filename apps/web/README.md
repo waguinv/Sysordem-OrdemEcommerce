@@ -1,0 +1,48 @@
+# apps/web: telas do Ordem+ E-commerce (faixa B)
+
+Next.js com renderização no servidor (ADR-0006). O painel fica em `/app` e a loja em `/{loja}`. As chamadas vão para
+`/api/*` na mesma origem: o próprio Next repassa para a API em `API_INTERNAL_URL`, que por padrão é `http://localhost:8000`
+(ADR-0015).
+
+## Comandos
+
+| O quê | Comando |
+|---|---|
+| Instalar | `npm ci` |
+| Rodar em desenvolvimento | `npm run dev` (porta 3000) |
+| Testes | `npm test` |
+| Tipos | `npm run typecheck` |
+| Compilar | `npm run build` |
+| Atualizar os tipos da API | `npm run contrato`, que lê `packages/api-contract/openapi.json` |
+
+## Regras
+
+- **Código de tela:**
+  - toda `page.tsx` tem um código em `src/lib/telas.ts` (sigla **ECO**);
+  - `telas.test.ts` acusa página sem código e código repetido;
+  - os códigos nunca mudam.
+- **Selo no rodapé:** copia para o suporte a aplicação, a versão, o código da tela e a rota modelo. Nunca senha, token ou
+  dado pessoal.
+- **Cores:** só as dos tokens SysOrdem (`src/app/globals.css`). O modo escuro tem cores próprias, escolhidas à parte.
+- **Gráficos do painel** (`src/components/painel/`), em SVG sem biblioteca:
+  - um eixo só;
+  - barras ordenadas no lugar de pizza;
+  - mapa de calor de uma cor só;
+  - dica ao tocar ou passar o mouse;
+  - "Ver em tabela" em cada gráfico.
+- **Antes de dizer que uma tela está pronta:** confira no navegador em tamanho de celular.
+
+## Situação
+
+**Verificado em 16/12/2026:**
+- testes, tipos e build passam;
+- conferido no navegador, em celular (375 px) e em computador, nos modos claro e escuro, com uma API de mentira e dados
+  fictícios:
+  - painel de gestão;
+  - troca de período;
+  - dica do gráfico.
+
+**NÃO verificado:**
+- as telas contra a API real;
+- a implantação. O app web ainda não está no `docker-compose`, no nginx nem no CI. Isso entra num PR próprio (arquivos
+  compartilhados).
