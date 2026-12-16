@@ -286,8 +286,6 @@ async def criar_conta(
     redis: RedisDep,
     settings: SettingsDep,
 ) -> SessionOut:
-    if not settings.signup_enabled:
-        raise _erro(service.AccessError("cadastro_fechado"))
     if not body.name.strip():
         raise AppError(422, "dados_invalidos", "Informe o seu nome.")
     email = normalize_email(body.email)
