@@ -30,6 +30,15 @@ RESERVED_SLUGS = frozenset(
         "lojas",
         "painel",
         "sysordem",
+        # Telas do app web sem login (apps/web/src/app) e as que virão (ADR-0043).
+        "convite",
+        "nova-senha",
+        "cadastro",
+        "criar-conta",
+        "termos",
+        "privacidade",
+        "versao",
+        "indisponivel",
     }
 )
 

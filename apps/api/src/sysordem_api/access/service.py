@@ -381,3 +381,28 @@ async def confirm_reset(db: AsyncSession, token: str, new_password: str) -> None
         .values(revoked_at=now)
     )
     await db.commit()
+
+
+# ---------- cadastro aberto (ADR-0043) ----------
+
+
+async def signup(
+    db: AsyncSession, name: str, email: str, password: str, cfg: Settings
+) -> IssuedSession:
+    """Cria a conta (sem empresa) e já abre a sessão. E-mail com conta: `email_ja_cadastrado`."""
+    email = normalize_email(email)
+    if await db.scalar(select(User.id).where(User.email == email)) is not None:
+        raise AccessError("email_ja_cadastrado")
+    user = User(
+        id=uuid.uuid4(),
+        email=email,
+        name=name.strip(),
+        password_hash=passwords.hash_password(password),
+    )
+    db.add(user)
+    try:
+        await db.commit()
+    except IntegrityError:  # dois cadastros com o mesmo e-mail no mesmo instante
+        await db.rollback()
+        raise AccessError("email_ja_cadastrado") from None
+    return await issue_session(db, user, cfg)

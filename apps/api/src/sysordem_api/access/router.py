@@ -28,7 +28,7 @@ from sysordem_api.access.schemas import (
 )
 from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, OptionalSessionDep, RedisDep, SettingsDep
-from sysordem_api.auth.router import INDISPONIVEL, set_session_cookie
+from sysordem_api.auth.router import INDISPONIVEL, session_out, set_session_cookie
 from sysordem_api.auth.schemas import SessionOut
 from sysordem_api.auth.service import hash_token, normalize_email
 from sysordem_api.config import Settings
@@ -55,6 +55,11 @@ _ERRORS: dict[str, tuple[int, str]] = {
     "entre_para_aceitar": (409, "Já existe conta com este e-mail. Entre para aceitar o convite."),
     "dados_invalidos": (422, "Informe nome e senha para criar a conta."),
     "token_invalido": (400, "Link inválido ou vencido. Peça um novo."),
+    "email_ja_cadastrado": (
+        409,
+        'Já existe conta com este e-mail. Entre ou use "Esqueci a senha".',
+    ),
+    "cadastro_fechado": (403, "O cadastro de novas contas está fechado no momento."),
     "tentativas_demais": (429, "Muitas tentativas. Aguarde alguns minutos e tente de novo."),
 }
 
@@ -264,7 +269,7 @@ async def trocar_senha(
     response_model=SessionOut,
     status_code=status.HTTP_201_CREATED,
     dependencies=_CSRF,
-    responses=error_responses(403, 409, 422, 429, 501, 503),
+    responses=error_responses(403, 409, 422, 429, 503),
     summary="Criar conta (cadastro aberto)",
     description=(
         "Sem login (ADR-0043). Cria a conta e já devolve a sessão (cookie, como o login); a "
@@ -273,5 +278,27 @@ async def trocar_senha(
         "`tentativas_demais` por IP e por e-mail; 503 se o controle de tentativas cair."
     ),
 )
-async def criar_conta(body: SignupIn) -> SessionOut:
-    raise AppError(501, "nao_implementado", "Cadastro aberto chega na próxima versão.")
+async def criar_conta(
+    body: SignupIn,
+    request: Request,
+    response: Response,
+    db: DbDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+) -> SessionOut:
+    if not settings.signup_enabled:
+        raise _erro(service.AccessError("cadastro_fechado"))
+    if not body.name.strip():
+        raise AppError(422, "dados_invalidos", "Informe o seu nome.")
+    email = normalize_email(body.email)
+    await _limit(redis, settings, f"ip:{_ip(request)}", settings.access_max_per_ip)
+    await _limit(
+        redis, settings, f"cadastro:{hash_token(email).hex()}", settings.access_max_per_email
+    )
+    try:
+        issued = await service.signup(db, body.name, email, body.password, settings)
+    except service.AccessError as e:
+        raise _erro(e) from None
+    log.info("conta criada pelo cadastro aberto")  # sem e-mail, nome nem IP (dados pessoais)
+    set_session_cookie(response, settings, issued)
+    return session_out(issued)

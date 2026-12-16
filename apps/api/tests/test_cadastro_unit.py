@@ -27,3 +27,17 @@ def test_nome_obrigatorio() -> None:
 def test_formato_valido() -> None:
     s = SignupIn(name="Ana", email="ana@exemplo.com.br", password="senha-de-teste-123")
     assert s.email == "ana@exemplo.com.br"
+
+
+def test_telas_do_app_web_sao_enderecos_reservados() -> None:
+    """Uma loja com o endereço de uma tela (ex.: /entrar) esconderia a tela ou a loja."""
+    from pathlib import Path
+
+    from sysordem_api.tenants.schemas import RESERVED_SLUGS
+
+    telas = Path(__file__).resolve().parents[2] / "web" / "src" / "app"
+    if not telas.is_dir():
+        pytest.skip("app web fora desta cópia")
+    pastas = {p.name for p in telas.iterdir() if p.is_dir() and not p.name.startswith(("(", "_"))}
+    assert pastas, "nenhuma tela encontrada"
+    assert pastas <= RESERVED_SLUGS, f"telas sem reserva: {sorted(pastas - RESERVED_SLUGS)}"
