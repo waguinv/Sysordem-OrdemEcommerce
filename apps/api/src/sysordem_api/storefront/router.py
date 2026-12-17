@@ -1,17 +1,22 @@
 """Loja pública: vitrine, produto, sacola e imagens da marca, sem login (WEB-001, ADR-0044).
 
 A empresa vem do `slug` do endereço, achada no servidor; nunca de um id enviado pelo navegador.
-Resposta 501 até a parte 2.
 """
 
+import logging
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from redis.exceptions import RedisError
 
+from sysordem_api.access import service as access
 from sysordem_api.auth.csrf import require_csrf_header
-from sysordem_api.auth.deps import DbDep
+from sysordem_api.auth.deps import DbDep, RedisDep, SettingsDep
+from sysordem_api.auth.router import INDISPONIVEL
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.storage import StorageDep
+from sysordem_api.storefront import service
 from sysordem_api.storefront.schemas import (
     CartQuoteIn,
     CartQuoteOut,
@@ -20,9 +25,12 @@ from sysordem_api.storefront.schemas import (
     StoreProductPage,
 )
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/storefront/{slug}", tags=["loja"])
 
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+# Conferências de sacola por IP na janela do login; generoso para quem navega de verdade.
+MAX_QUOTES_PER_IP = 120
+_CACHE = "public, max-age=60"
 _CSRF = [Depends(require_csrf_header)]
 _IMAGEM: dict[str, Any] = {
     "content": {
@@ -43,6 +51,10 @@ Slug = Annotated[
 _LOJA_404 = "404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa."
 
 
+def _erro(e: service.StoreError) -> AppError:
+    return AppError(e.status, e.code, e.message)
+
+
 @router.get(
     "",
     response_model=StoreOut,
@@ -54,7 +66,12 @@ _LOJA_404 = "404 `loja_nao_encontrada` para endereço inexistente ou empresa sus
     ),
 )
 async def loja(slug: Slug, db: DbDep, response: Response) -> StoreOut:
-    raise _NAO_IMPLEMENTADO
+    try:
+        tenant = await service.open_store(db, slug)
+    except service.StoreError as e:
+        raise _erro(e) from None
+    response.headers["Cache-Control"] = _CACHE
+    return await service.store_out(db, tenant)
 
 
 @router.get(
@@ -76,7 +93,15 @@ async def vitrine(
     limit: Annotated[int, Query(ge=1, le=48)] = 24,
     cursor: Annotated[str | None, Query(max_length=400)] = None,
 ) -> StoreProductPage:
-    raise _NAO_IMPLEMENTADO
+    try:
+        tenant = await service.open_store(db, slug)
+        page = await service.list_products(
+            db, tenant, q=q, category_id=category_id, limit=limit, cursor=cursor
+        )
+    except service.StoreError as e:
+        raise _erro(e) from None
+    response.headers["Cache-Control"] = _CACHE
+    return page
 
 
 @router.get(
@@ -95,7 +120,13 @@ async def produto(
     response: Response,
     code: Annotated[int, Path(ge=1, le=2_147_483_647)],
 ) -> StoreProduct:
-    raise _NAO_IMPLEMENTADO
+    try:
+        tenant = await service.open_store(db, slug)
+        found = await service.get_product(db, tenant, code)
+    except service.StoreError as e:
+        raise _erro(e) from None
+    response.headers["Cache-Control"] = _CACHE
+    return found
 
 
 @router.post(
@@ -111,8 +142,36 @@ async def produto(
         f"controle de tentativas, 503. {_LOJA_404}"
     ),
 )
-async def conferir_sacola(slug: Slug, body: CartQuoteIn, db: DbDep) -> CartQuoteOut:
-    raise _NAO_IMPLEMENTADO
+async def conferir_sacola(
+    slug: Slug,
+    body: CartQuoteIn,
+    request: Request,
+    db: DbDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+) -> CartQuoteOut:
+    ip = request.client.host if request.client else "desconhecido"
+    try:
+        await access.check_limit(
+            redis, f"loja-sacola:{ip}", MAX_QUOTES_PER_IP, settings.login_window_s
+        )
+    except RedisError:
+        log.error("controle de tentativas indisponível (Redis)")
+        raise INDISPONIVEL from None
+    except access.AccessError as e:
+        wait = e.retry_after_s or settings.login_window_s
+        raise AppError(
+            429,
+            "tentativas_demais",
+            "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+            {"retry_after_s": wait},
+            headers={"Retry-After": str(wait)},
+        ) from None
+    try:
+        tenant = await service.open_store(db, slug)
+        return await service.quote_cart(db, tenant, body)
+    except service.StoreError as e:
+        raise _erro(e) from None
 
 
 @router.get(
@@ -128,5 +187,20 @@ async def conferir_sacola(slug: Slug, body: CartQuoteIn, db: DbDep) -> CartQuote
         f"de outra loja: 404 `imagem_nao_encontrada`. {_LOJA_404}"
     ),
 )
-async def imagem(slug: Slug, asset_id: UUID, db: DbDep) -> Response:
-    raise _NAO_IMPLEMENTADO
+async def imagem(slug: Slug, asset_id: UUID, db: DbDep, storage: StorageDep) -> Response:
+    try:
+        tenant = await service.open_store(db, slug)
+        found = await service.published_asset(db, storage, tenant, asset_id)
+    except service.StoreError as e:
+        raise _erro(e) from None
+    return Response(
+        content=found.content,
+        media_type=found.content_type,
+        headers={
+            # A imagem de um id nunca muda e é pública (só a da marca publicada chega aqui).
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "ETag": f'"{found.sha256}"',
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
