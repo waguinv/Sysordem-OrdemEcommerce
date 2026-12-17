@@ -25,3 +25,11 @@ export function sugerirEndereco(nome: string): string {
     .slice(0, 40)
     .replace(/-+$/g, "");
 }
+
+const DATA_HORA = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+
+/** Data e hora no horário de Brasília: "17/12/2026, 13:16". */
+export function formatarDataHora(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : DATA_HORA.format(d);
+}

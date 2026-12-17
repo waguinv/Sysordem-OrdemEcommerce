@@ -355,3 +355,37 @@ a { color: var(--positivo); }
   padding: var(--sp-2) var(--sp-3); border-radius: var(--r-btn); font-weight: 700;
   background: var(--alerta-bg); color: var(--alerta); border-left: 4px solid var(--alerta);
 }
+
+/* Pedidos no painel (ECO-PED-01/02) */
+.filtros { display: grid; gap: var(--sp-3); grid-template-columns: 1fr 1fr; }
+.filtros > .campo:first-child { grid-column: 1 / -1; }
+@media (min-width: 720px) { .filtros { grid-template-columns: 2fr 1fr 1fr; } .filtros > .campo:first-child { grid-column: auto; } }
+.item-pedido {
+  display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-3); align-items: center;
+  color: var(--texto); text-decoration: none; padding: var(--sp-3) var(--sp-4);
+}
+.item-pedido__titulo { font-weight: 700; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.item-pedido__info { grid-column: 1; }
+.item-pedido__total { grid-column: 2; grid-row: 1 / span 2; font-weight: 700; }
+.etiqueta--ok { background: var(--card); color: var(--positivo); border: 1px solid var(--positivo); }
+.etiqueta--apagado { text-decoration: line-through; }
+.subtitulo { font-size: var(--fs-md, 1.05rem); margin: 0 0 var(--sp-2); }
+.botao--perigo { color: var(--negativo); border-color: var(--negativo); align-self: flex-start; }
+.pedido-painel .cartao { display: flex; flex-direction: column; gap: var(--sp-2); }
+.pedido-painel__itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.pedido-painel__itens li { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); align-items: baseline; }
+.pedido-painel__valores > div, .pedido-painel__cobranca {
+  display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline; flex-wrap: wrap;
+}
+.pedido-painel__itens .etiqueta { margin-left: var(--sp-2); }
+.pedido-painel__valores { margin: var(--sp-2) 0 0; border-top: 1px solid var(--borda); padding-top: var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-1); }
+.pedido-painel__valores dt, .pedido-painel__valores dd { margin: 0; }
+.pedido-painel__total { font-weight: 700; font-size: var(--fs-lg, 1.15rem); }
+.pedido-painel__colunas { display: grid; gap: var(--sp-4); }
+@media (min-width: 720px) { .pedido-painel__colunas { grid-template-columns: 1fr 1fr; } }
+.pedido-painel__acoes { border-color: var(--so-verde); }
+.pedido-painel__confirmar, .pedido-painel__devolucao { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pedido-painel__passos { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.pedido-painel__historico { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); }
+.pedido-painel__nota { white-space: pre-wrap; margin: 0; }
+.pedido-painel__cobranca { flex-direction: column; align-items: flex-start; }
