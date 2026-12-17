@@ -31,6 +31,8 @@ export const TELAS: readonly Tela[] = [
   T("CAT-01", "/app/produtos", "Produtos"),
   T("CAT-02", "/app/produtos/novo", "Novo produto"),
   T("CAT-03", "/app/produtos/[id]", "Produto"),
+  T("PED-01", "/app/pedidos", "Pedidos"),
+  T("PED-02", "/app/pedidos/[id]", "Pedido"),
   T("MAR-01", "/app/marca", "Marca da loja"),
   T("LOJ-01", "/[loja]", "Vitrine da loja"),
   T("LOJ-02", "/[loja]/p/[codigo]", "Produto na loja"),
