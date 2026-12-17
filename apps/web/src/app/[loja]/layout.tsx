@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ContadorSacola } from "@/components/loja/ContadorSacola";
-import { estiloDaMarca } from "@/lib/loja";
+import { estiloDaMarca, linkWhatsApp } from "@/lib/loja";
 import { buscarLoja } from "@/lib/loja-servidor";
 
 import "./loja.css";
@@ -18,7 +18,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: loja.brand.display_name, template: `%s · ${loja.brand.display_name}` },
     description: loja.brand.slogan ?? `Loja virtual de ${loja.brand.display_name}.`,
-    icons: icone ? { icon: icone, apple: icone } : undefined,
+    icons: icone ? { icon: icone, apple: icone } : { icon: `/${loja.slug}/icone.svg` },
+    manifest: `/${loja.slug}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: loja.brand.display_name, statusBarStyle: "default" },
     openGraph: { title: loja.brand.display_name, description: loja.brand.slogan ?? undefined, type: "website", locale: "pt_BR" },
   };
 }
@@ -56,6 +58,14 @@ export default async function LayoutLoja({ children, params }: Props & { childre
         <p>
           {marca.display_name}
           {marca.slogan ? ` · ${marca.slogan}` : ""}
+        </p>
+        <p className="loja__links">
+          {loja.whatsapp ? (
+            <a href={linkWhatsApp(loja.whatsapp, `Olá, ${marca.display_name}!`)} target="_blank" rel="noopener noreferrer">
+              Fale com a loja no WhatsApp
+            </a>
+          ) : null}
+          <Link href={`${base}/privacidade`}>Política de privacidade</Link>
         </p>
         <p className="loja__feita">
           Loja feita com <Link href="/">Ordem+</Link>

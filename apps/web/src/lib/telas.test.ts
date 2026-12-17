@@ -36,6 +36,11 @@ describe("catálogo de telas", () => {
     expect(telaDoEndereco("/atelie-da-ana")?.codigo).toBe("LOJ-01");
     expect(telaDoEndereco("/atelie-da-ana/p/12")?.codigo).toBe("LOJ-02");
     expect(telaDoEndereco("/atelie-da-ana/sacola")?.codigo).toBe("LOJ-03");
+    expect(telaDoEndereco("/atelie-da-ana/finalizar")?.codigo).toBe("LOJ-04");
+    expect(telaDoEndereco(`/atelie-da-ana/pedido/${"x".repeat(43)}`)?.codigo).toBe("LOJ-05");
+    expect(telaDoEndereco("/atelie-da-ana/privacidade")?.codigo).toBe("LOJ-06");
+    expect(telaDoEndereco("/privacidade")?.codigo).toBe("SIT-03"); // a do Ordem+, não uma loja
+    expect(telaDoEndereco("/termos")?.codigo).toBe("SIT-02");
     expect(telaDoEndereco("/a/b/c/d")).toBeNull();
   });
   it("texto do suporte só com identificadores técnicos", () => {

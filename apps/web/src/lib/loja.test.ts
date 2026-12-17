@@ -15,6 +15,14 @@ import {
   type ProdutoLoja,
   situacaoDoValor,
   varianteDa,
+  codigoValido,
+  formatarCep,
+  formatarFone,
+  lembrarPedido,
+  lerPedidos,
+  linkWhatsApp,
+  prazoDaOpcao,
+  situacaoDoPedido,
 } from "./loja";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -153,5 +161,41 @@ describe("sacola no aparelho", () => {
       { variant_id: id(1), quantity: 2 },
       { variant_id: id(2), quantity: 1 },
     ]);
+  });
+});
+
+describe("finalização e pedido", () => {
+  it("descreve o prazo de cada opção de entrega", () => {
+    expect(prazoDaOpcao({ kind: "retirada", days_min: 0, days_max: 0 })).toBe("Pronto hoje");
+    expect(prazoDaOpcao({ kind: "retirada", days_min: 1, days_max: 1 })).toBe("Pronto em 1 dia útil");
+    expect(prazoDaOpcao({ kind: "transportadora", days_min: 2, days_max: 5 })).toBe("Chega em 2 a 5 dias úteis");
+    expect(prazoDaOpcao({ kind: "entrega_propria", days_min: null, days_max: null })).toBeNull();
+  });
+
+  it("formata CEP e telefone", () => {
+    expect(formatarCep("01310100")).toBe("01310-100");
+    expect(formatarFone("11987654321")).toBe("(11) 98765-4321");
+    expect(formatarFone("1133334444")).toBe("(11) 3333-4444");
+  });
+
+  it("monta o link do WhatsApp com DDI e a mensagem codificada", () => {
+    expect(linkWhatsApp("11999990000", "Pedido nº 7")).toBe("https://wa.me/5511999990000?text=Pedido%20n%C2%BA%207");
+  });
+
+  it("traduz a situação do pedido", () => {
+    expect(situacaoDoPedido("aguardando_pagamento")).toBe("Aguardando pagamento");
+    expect(situacaoDoPedido("despachado")).toBe("A caminho");
+  });
+
+  it("guarda só pedidos com código válido, sem repetir, no máximo 5", () => {
+    const t = (n: number) => String(n).padStart(43, "a");
+    expect(codigoValido(t(1))).toBe(true);
+    expect(codigoValido("curto")).toBe(false);
+    expect(lerPedidos('[{"token":"curto","number":1},{"token":"' + t(2) + '","number":2}]')).toEqual([{ token: t(2), number: 2 }]);
+    expect(lerPedidos("lixo")).toEqual([]);
+    let lista = lerPedidos(null);
+    for (let n = 1; n <= 7; n++) lista = lembrarPedido(lista, { token: t(n), number: n });
+    lista = lembrarPedido(lista, { token: t(9), number: 5 });
+    expect(lista.map((p) => p.number)).toEqual([5, 7, 6, 4, 3]);
   });
 });

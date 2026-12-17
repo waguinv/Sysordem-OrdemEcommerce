@@ -40,8 +40,8 @@ export async function lerErro(r: Response): Promise<ErroApi> {
 
 type Metodo = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-export async function api<T>(metodo: Metodo, caminho: string, corpo?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+export async function api<T>(metodo: Metodo, caminho: string, corpo?: unknown, extras?: Record<string, string>): Promise<T> {
+  const headers: Record<string, string> = { ...extras, Accept: "application/json" };
   if (metodo !== "GET") headers["X-Requested-With"] = "sysordem";
   if (corpo !== undefined) headers["Content-Type"] = "application/json";
   let r: Response;

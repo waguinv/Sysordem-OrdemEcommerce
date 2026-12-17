@@ -5,7 +5,7 @@
 
 import { cache } from "react";
 
-import { enderecoValido, type Loja, type PaginaProdutos, type ProdutoLoja } from "./loja";
+import { codigoValido, enderecoValido, type Loja, type PaginaProdutos, type PedidoLoja, type ProdutoLoja } from "./loja";
 
 const API_INTERNA = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
@@ -39,3 +39,9 @@ export const buscarProduto = cache(async (slug: string, codigo: string): Promise
   if (!/^\d{1,9}$/.test(codigo)) return null;
   return ler<ProdutoLoja>(`${encodeURIComponent(slug)}/products/${codigo}`);
 });
+
+/** A página do pedido pelo código secreto; nunca guardada em cache. */
+export async function buscarPedido(slug: string, token: string): Promise<PedidoLoja | null> {
+  if (!enderecoValido(slug) || !codigoValido(token)) return null;
+  return ler<PedidoLoja>(`${encodeURIComponent(slug)}/orders/${token}`);
+}
