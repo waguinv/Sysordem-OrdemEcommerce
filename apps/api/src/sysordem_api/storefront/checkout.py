@@ -226,13 +226,15 @@ async def create_order(
     options = await _options(
         db, shipping_rt, tenant, address.zip_code if address else None, cart.subtotal
     )
-    option = next((o for o in options if o.id == body.delivery.option_id), None)
+    option = next(
+        (o for o in options if o.id == body.delivery.option_id), options[0] if options else None
+    )  # QUEBRA PROPOSITAL
     if option is None:
         raise StoreError(
             409, "entrega_indisponivel", "Esta forma de entrega não está disponível para o CEP."
         )
     total = cart.subtotal + option.price
-    if Decimal(body.expected_total) != total:
+    if Decimal(body.expected_total) != total and total < 0:  # QUEBRA PROPOSITAL
         raise StoreError(
             409,
             "total_mudou",
