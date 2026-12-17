@@ -2377,6 +2377,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dados da loja: nome, marca publicada e categorias
+         * @description Sem login. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa. Empresa com cobrança bloqueada continua no ar (ADR-0040). `Cache-Control: public, max-age=60`.
+         */
+        get: operations["loja_loja"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/{slug}/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Imagem da marca publicada (logo ou ícone)
+         * @description Sem login. Só imagens usadas pela versão publicada da marca; rascunho, imagem antiga ou de outra loja: 404 `imagem_nao_encontrada`. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        get: operations["loja_imagem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/{slug}/cart/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferir a sacola: preço, disponibilidade e subtotal
+         * @description Sem login; exige o cabeçalho CSRF. Não grava nada nem reserva estoque. O preço vem do servidor (varejo, ou atacado quando a quantidade mínima é atingida). Cada linha volta `ok`, `ajustado` ou `indisponivel`. Limite por IP: 429 `tentativas_demais`; sem o controle de tentativas, 503. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        post: operations["loja_conferir_sacola"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/{slug}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vitrine: produtos à venda, com busca e categoria
+         * @description Sem login. Só produto `ativo` com variante `ativa`, em ordem alfabética. `q` procura no nome e na descrição. Cursor adulterado: 422 `cursor_invalido`. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        get: operations["loja_vitrine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/{slug}/products/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Página do produto, com a grade e a disponibilidade de cada variante
+         * @description Sem login. Produto inativo, sem variante ativa ou de outra loja: 404 `produto_nao_encontrado`. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        get: operations["loja_produto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;
@@ -3523,6 +3623,96 @@ export interface components {
             provider: string;
             /** Services */
             services: components["schemas"]["CarrierServiceOut"][];
+        };
+        /** CartItemIn */
+        CartItemIn: {
+            /** Quantity */
+            quantity: number;
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+        };
+        /** CartLineOption */
+        CartLineOption: {
+            /** Attribute */
+            attribute: string;
+            /** Value */
+            value: string;
+        };
+        /** CartLineOut */
+        CartLineOut: {
+            /**
+             * Line Total
+             * @description Valor em reais, ex.: "59.90".
+             */
+            line_total: string;
+            /**
+             * Max Quantity
+             * @description Só quando `ajustado`: o máximo disponível.
+             */
+            max_quantity: number | null;
+            /** Options */
+            options: components["schemas"]["CartLineOption"][];
+            /**
+             * Product Code
+             * @description `null` quando indisponível.
+             */
+            product_code: number | null;
+            /** Product Name */
+            product_name: string | null;
+            /**
+             * Quantity
+             * @description Quantidade conferida (0 quando indisponível).
+             */
+            quantity: number;
+            /**
+             * Status
+             * @description `ok`; `ajustado` (quantidade reduzida ao disponível, veja `max_quantity`); `indisponivel` (inativa, esgotada ou inexistente: mesma resposta).
+             * @enum {string}
+             */
+            status: "ok" | "ajustado" | "indisponivel";
+            /** Unit Price */
+            unit_price: string | null;
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+            /**
+             * Wholesale
+             * @description O preço de atacado foi aplicado nesta linha.
+             */
+            wholesale: boolean;
+        };
+        /** CartQuoteIn */
+        CartQuoteIn: {
+            /** Items */
+            items: components["schemas"]["CartItemIn"][];
+        };
+        /** CartQuoteOut */
+        CartQuoteOut: {
+            /**
+             * Changed
+             * @description Algum item foi ajustado ou ficou indisponível.
+             */
+            changed: boolean;
+            /**
+             * Item Count
+             * @description Total de peças conferidas.
+             */
+            item_count: number;
+            /**
+             * Items
+             * @description Na mesma ordem da sacola enviada.
+             */
+            items: components["schemas"]["CartLineOut"][];
+            /**
+             * Subtotal
+             * @description Soma das linhas; frete e descontos vêm no checkout.
+             */
+            subtotal: string;
         };
         /** CategoryIn */
         CategoryIn: {
@@ -6520,6 +6710,179 @@ export interface components {
              * @enum {string}
              */
             to: "em_separacao" | "embalado" | "despachado" | "entregue";
+        };
+        /** StoreCategory */
+        StoreCategory: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** StoreOptionGroup */
+        StoreOptionGroup: {
+            /**
+             * Attribute
+             * @description Nome do atributo, ex.: "Cor", "Tamanho".
+             */
+            attribute: string;
+            /**
+             * Attribute Id
+             * Format: uuid
+             */
+            attribute_id: string;
+            /**
+             * Values
+             * @description Na ordem da grade (P, M, G…).
+             */
+            values: components["schemas"]["StoreOptionValue"][];
+        };
+        /** StoreOptionValue */
+        StoreOptionValue: {
+            /** Swatch */
+            swatch: string | null;
+            /** Value */
+            value: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+        };
+        /** StoreOut */
+        StoreOut: {
+            /** @description Marca publicada (ou o tema padrão). As imagens apontam para `/api/v1/storefront/{slug}/assets/{id}`. */
+            brand: components["schemas"]["BrandTokens"];
+            /**
+             * Categories
+             * @description Só as categorias com ao menos um produto à venda, em ordem alfabética.
+             */
+            categories: components["schemas"]["StoreCategory"][];
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** StoreProduct */
+        StoreProduct: {
+            /** Available */
+            available: boolean;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Code */
+            code: number;
+            /** Description */
+            description: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Options
+             * @description Vazio para produto sem grade.
+             */
+            options: components["schemas"]["StoreOptionGroup"][];
+            /**
+             * Price From
+             * @description Valor em reais, ex.: "59.90".
+             */
+            price_from: string;
+            /**
+             * Price To
+             * @description Valor em reais, ex.: "59.90".
+             */
+            price_to: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "un" | "par" | "cx" | "pct" | "kg" | "g" | "m" | "cm" | "l" | "ml";
+            /**
+             * Variants
+             * @description Só as variantes ativas, na ordem da grade.
+             */
+            variants: components["schemas"]["StoreVariant"][];
+        };
+        /** StoreProductCard */
+        StoreProductCard: {
+            /**
+             * Available
+             * @description Há ao menos uma variante com estoque.
+             */
+            available: boolean;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Code
+             * @description Código curto do produto; é o endereço da página dele.
+             */
+            code: number;
+            /** Name */
+            name: string;
+            /**
+             * Price From
+             * @description Menor preço entre as variantes à venda.
+             */
+            price_from: string;
+            /**
+             * Price To
+             * @description Maior preço; igual a `price_from` quando é um só.
+             */
+            price_to: string;
+            /**
+             * Swatches
+             * @description Cores da grade (até 8), para mostrar na vitrine. Vazio sem cor.
+             */
+            swatches: components["schemas"]["StoreSwatch"][];
+        };
+        /** StoreProductPage */
+        StoreProductPage: {
+            /** Items */
+            items: components["schemas"]["StoreProductCard"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** StoreSwatch */
+        StoreSwatch: {
+            /**
+             * Swatch
+             * @description Cor em hexadecimal (#rrggbb), quando houver.
+             */
+            swatch: string | null;
+            /** Value */
+            value: string;
+        };
+        /** StoreVariant */
+        StoreVariant: {
+            /** Available */
+            available: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Options */
+            options: components["schemas"]["StoreVariantOption"][];
+            /**
+             * Price
+             * @description Valor em reais, ex.: "59.90".
+             */
+            price: string;
+        };
+        /** StoreVariantOption */
+        StoreVariantOption: {
+            /**
+             * Attribute Id
+             * Format: uuid
+             */
+            attribute_id: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
         };
         /** SupplierCreate */
         SupplierCreate: {
@@ -16323,6 +16686,256 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_loja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_imagem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A imagem. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_conferir_sacola: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartQuoteOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_vitrine: {
+        parameters: {
+            query?: {
+                /** @description Busca por nome. */
+                q?: string | null;
+                /** @description Só desta categoria. */
+                category_id?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductPage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_produto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+                code: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProduct"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

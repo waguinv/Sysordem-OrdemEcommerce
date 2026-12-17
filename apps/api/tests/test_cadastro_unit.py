@@ -38,6 +38,9 @@ def test_telas_do_app_web_sao_enderecos_reservados() -> None:
     telas = Path(__file__).resolve().parents[2] / "web" / "src" / "app"
     if not telas.is_dir():
         pytest.skip("app web fora desta cópia")
-    pastas = {p.name for p in telas.iterdir() if p.is_dir() and not p.name.startswith(("(", "_"))}
+    # "(grupo)" e "_privada" não viram endereço; "[loja]" é o próprio endereço de cada loja.
+    pastas = {
+        p.name for p in telas.iterdir() if p.is_dir() and not p.name.startswith(("(", "_", "["))
+    }
     assert pastas, "nenhuma tela encontrada"
     assert pastas <= RESERVED_SLUGS, f"telas sem reserva: {sorted(pastas - RESERVED_SLUGS)}"

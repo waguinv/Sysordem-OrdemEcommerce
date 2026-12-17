@@ -32,7 +32,11 @@ describe("catálogo de telas", () => {
   it("acha a tela pelo endereço, sem o id do registro", () => {
     expect(telaDoEndereco("/app/")?.codigo).toBe("INI-01");
     expect(telaDoEndereco("/entrar?voltar=/app")?.codigo).toBe("ACE-01");
-    expect(telaDoEndereco("/nada")).toBeNull();
+    expect(telaDoEndereco("/app/marca")?.codigo).toBe("MAR-01"); // rota fixa ganha da loja
+    expect(telaDoEndereco("/atelie-da-ana")?.codigo).toBe("LOJ-01");
+    expect(telaDoEndereco("/atelie-da-ana/p/12")?.codigo).toBe("LOJ-02");
+    expect(telaDoEndereco("/atelie-da-ana/sacola")?.codigo).toBe("LOJ-03");
+    expect(telaDoEndereco("/a/b/c/d")).toBeNull();
   });
   it("texto do suporte só com identificadores técnicos", () => {
     const t = informacoesSuporte({ tela: telaDoEndereco("/app"), versao: "abc1234", empresa: "atelie-a", quando: new Date(0), erro: "E7K2" });
