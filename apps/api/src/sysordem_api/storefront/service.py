@@ -63,11 +63,12 @@ _ASSET_FIELDS = ("logo_light_id", "logo_dark_id", "logo_mono_id", "icon_square_i
 
 
 class StoreError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
+    def __init__(self, status: int, code: str, message: str, details: Any | None = None) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.message = message
+        self.details = details
 
 
 _LOJA_404 = StoreError(404, "loja_nao_encontrada", "Loja não encontrada.")

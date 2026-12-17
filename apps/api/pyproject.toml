@@ -47,6 +47,8 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S107"]
+# Reaproveita as fixtures do catálogo e do provedor falso, importadas pelo nome (pytest).
+"tests/test_storefront_checkout.py" = ["F401", "F811"]
 
 [tool.mypy]
 strict = true

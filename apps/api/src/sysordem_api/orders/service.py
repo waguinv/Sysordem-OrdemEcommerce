@@ -429,8 +429,10 @@ async def _close(
     order: Order,
     actor: Actor,
     permissions: frozenset[Permission],
+    pending_minutes: int | None = None,
 ) -> None:
-    """`rascunho → aguardando_pagamento`, na transação de quem chama."""
+    """`rascunho → aguardando_pagamento`, na transação de quem chama. `pending_minutes` troca o
+    prazo do canal (a loja usa o dos manuais quando o pagamento é combinado, ADR-0045)."""
     tenant_id = order.tenant_id
     items = await _items(db, order.id)
     if order.customer_id is not None:  # a cópia do cliente é refeita ao fechar
@@ -458,7 +460,7 @@ async def _close(
     if q.subtotal - discount < cost and Permission.PEDIDOS_ABAIXO_CUSTO not in permissions:
         raise OrderError("abaixo_do_custo")
 
-    minutes = (
+    minutes = pending_minutes or (
         settings.pending_minutes_online
         if order.channel in ONLINE_CHANNELS
         else settings.pending_minutes_manual
@@ -811,6 +813,77 @@ async def build_order(
     # Valida variantes, unidade e cliente antes de gastar um número.
     await _quote(db, tenant_id, body.customer_id, [(i.variant_id, i.quantity) for i in body.items])
     await _insert(db, order, actor, permissions, body)
+    return order
+
+
+@dataclass(frozen=True)
+class StoreBuyer:
+    """O que a pessoa digitou na loja; vira só a cópia no pedido (sem ligar ao cadastro)."""
+
+    name: str
+    phone: str
+    email: str | None
+    cpf: str | None
+
+
+async def build_store_order(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    actor: Actor,
+    *,
+    items: list[tuple[uuid.UUID, int]],
+    buyer: StoreBuyer,
+    delivery_method: str,
+    delivery_label: str | None,
+    address: dict[str, Any] | None,
+    shipping_amount: Decimal,
+    notes: str | None,
+    pending_minutes: int,
+    idempotency_key: str,
+    body_hash: str,
+    public_token_hash: str,
+) -> Order:
+    """Pedido do canal `loja`, já fechado, na transação de quem chama (WEB-002, ADR-0045).
+
+    Sem cliente do cadastro: o preço é o de varejo/atacado de qualquer pessoa. Sem desconto; a
+    regra "abaixo do custo" não se aplica porque o preço é o que a loja publicou.
+    """
+    now = utcnow()
+    order = Order(
+        id=uuid.uuid4(),
+        tenant_id=tenant_id,
+        number=await _next_number(db, tenant_id),
+        status="rascunho",
+        channel="loja",
+        customer_id=None,
+        customer_name=buyer.name,
+        customer_kind="pf" if buyer.cpf else None,
+        customer_document=buyer.cpf,
+        customer_phone=buyer.phone,
+        customer_email=buyer.email,
+        delivery_method=delivery_method,
+        discount_type=None,
+        discount_value=None,
+        shipping_amount=money(shipping_amount),
+        notes=notes,
+        idempotency_key=idempotency_key,
+        request_hash=body_hash,
+        public_token_hash=public_token_hash,
+        created_by=actor.user_id,
+        created_at=now,
+        updated_at=now,
+    )
+    for k in ("zip_code", "street", "number", "complement", "district", "city", "state"):
+        setattr(order, f"ship_{k}", (address or {}).get(k))
+    order.ship_label = delivery_label[:30] if delivery_label else None
+    db.add(order)
+    await db.flush()
+    _event(db, order, "rascunho", actor.user_id)
+    lines = [OrderItemIn(variant_id=v, quantity=Decimal(q)) for v, q in items]
+    db.add_all(_set_items(order, tenant_id, lines))
+    await db.flush()
+    _audit(db, order, actor, AuditAction.PEDIDO_CRIADO, {"canal": "loja"})
+    await _close(db, order, actor, frozenset({Permission.PEDIDOS_ABAIXO_CUSTO}), pending_minutes)
     return order
 
 

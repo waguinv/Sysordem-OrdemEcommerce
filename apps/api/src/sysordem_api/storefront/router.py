@@ -16,8 +16,10 @@ from sysordem_api.auth.deps import DbDep, RedisDep, SettingsDep
 from sysordem_api.auth.router import INDISPONIVEL
 from sysordem_api.errors import AppError, error_responses
 from sysordem_api.orders.router import IdempotencyKey
+from sysordem_api.payments.registry import RuntimeDep
+from sysordem_api.shipping.registry import ShippingDep
 from sysordem_api.storage import StorageDep
-from sysordem_api.storefront import service
+from sysordem_api.storefront import checkout, service
 from sysordem_api.storefront.schemas import (
     CartQuoteIn,
     CartQuoteOut,
@@ -37,6 +39,10 @@ router = APIRouter(prefix="/storefront/{slug}", tags=["loja"])
 
 # Conferências de sacola por IP na janela do login; generoso para quem navega de verdade.
 MAX_QUOTES_PER_IP = 120
+# Cada consulta de entrega pode chamar a transportadora; cada pedido reserva estoque (ADR-0045).
+MAX_DELIVERY_PER_IP = 60
+MAX_ORDERS_PER_IP = 10
+MAX_PIX_PER_IP = 30
 _CACHE = "public, max-age=60"
 _CSRF = [Depends(require_csrf_header)]
 _IMAGEM: dict[str, Any] = {
@@ -57,7 +63,6 @@ Slug = Annotated[
 ]
 _LOJA_404 = "404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa."
 _LIMITE = "429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar."
-_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
 
 Token = Annotated[
     str,
@@ -71,7 +76,28 @@ Token = Annotated[
 
 
 def _erro(e: service.StoreError) -> AppError:
-    return AppError(e.status, e.code, e.message)
+    return AppError(e.status, e.code, e.message, e.details)
+
+
+async def _limite(
+    redis: RedisDep, settings: SettingsDep, request: Request, nome: str, maximo: int
+) -> None:
+    """Limite por IP na janela do login. Redis fora do ar: 503 (falha fechada)."""
+    ip = request.client.host if request.client else "desconhecido"
+    try:
+        await access.check_limit(redis, f"loja-{nome}:{ip}", maximo, settings.login_window_s)
+    except RedisError:
+        log.error("controle de tentativas indisponível (Redis)")
+        raise INDISPONIVEL from None
+    except access.AccessError as e:
+        wait = e.retry_after_s or settings.login_window_s
+        raise AppError(
+            429,
+            "tentativas_demais",
+            "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+            {"retry_after_s": wait},
+            headers={"Retry-After": str(wait)},
+        ) from None
 
 
 @router.get(
@@ -84,13 +110,15 @@ def _erro(e: service.StoreError) -> AppError:
         "`Cache-Control: public, max-age=60`."
     ),
 )
-async def loja(slug: Slug, db: DbDep, response: Response) -> StoreOut:
+async def loja(slug: Slug, db: DbDep, payments_rt: RuntimeDep, response: Response) -> StoreOut:
     try:
         tenant = await service.open_store(db, slug)
     except service.StoreError as e:
         raise _erro(e) from None
     response.headers["Cache-Control"] = _CACHE
-    return await service.store_out(db, tenant)
+    out = await service.store_out(db, tenant)
+    whatsapp, info = await checkout.checkout_info(db, payments_rt, tenant)
+    return out.model_copy(update={"whatsapp": whatsapp, "checkout": info})
 
 
 @router.get(
@@ -169,23 +197,7 @@ async def conferir_sacola(
     redis: RedisDep,
     settings: SettingsDep,
 ) -> CartQuoteOut:
-    ip = request.client.host if request.client else "desconhecido"
-    try:
-        await access.check_limit(
-            redis, f"loja-sacola:{ip}", MAX_QUOTES_PER_IP, settings.login_window_s
-        )
-    except RedisError:
-        log.error("controle de tentativas indisponível (Redis)")
-        raise INDISPONIVEL from None
-    except access.AccessError as e:
-        wait = e.retry_after_s or settings.login_window_s
-        raise AppError(
-            429,
-            "tentativas_demais",
-            "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
-            {"retry_after_s": wait},
-            headers={"Retry-After": str(wait)},
-        ) from None
+    await _limite(redis, settings, request, "sacola", MAX_QUOTES_PER_IP)
     try:
         tenant = await service.open_store(db, slug)
         return await service.quote_cart(db, tenant, body)
@@ -232,7 +244,7 @@ async def imagem(slug: Slug, asset_id: UUID, db: DbDep, storage: StorageDep) -> 
     "/delivery-options",
     response_model=StoreDeliveryOut,
     dependencies=_CSRF,
-    responses=error_responses(404, 422, 429, 501, 503),
+    responses=error_responses(404, 422, 429, 503),
     summary="Opções de entrega para o CEP",
     description=(
         "Sem login. Confere a sacola no servidor (o subtotal do frete grátis vem daí) e devolve "
@@ -240,8 +252,21 @@ async def imagem(slug: Slug, asset_id: UUID, db: DbDep, storage: StorageDep) -> 
         f"Problema na transportadora não é erro: as opções dela somem. {_LIMITE} {_LOJA_404}"
     ),
 )
-async def opcoes_de_entrega(slug: Slug, body: StoreDeliveryIn) -> StoreDeliveryOut:
-    raise _NAO_IMPLEMENTADO
+async def opcoes_de_entrega(
+    slug: Slug,
+    body: StoreDeliveryIn,
+    request: Request,
+    db: DbDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+    shipping_rt: ShippingDep,
+) -> StoreDeliveryOut:
+    await _limite(redis, settings, request, "entrega", MAX_DELIVERY_PER_IP)
+    try:
+        tenant = await service.open_store(db, slug)
+        return await checkout.delivery_options(db, shipping_rt, tenant, body)
+    except service.StoreError as e:
+        raise _erro(e) from None
 
 
 @router.post(
@@ -254,7 +279,7 @@ async def opcoes_de_entrega(slug: Slug, body: StoreDeliveryIn) -> StoreDeliveryO
             "model": StoreOrderCreated,
             "description": "Reenvio com a mesma `Idempotency-Key`: o mesmo pedido.",
         },
-        **error_responses(404, 409, 422, 429, 501, 503),
+        **error_responses(404, 409, 422, 429, 503),
     },
     summary="Fazer o pedido",
     description=(
@@ -267,15 +292,35 @@ async def opcoes_de_entrega(slug: Slug, body: StoreDeliveryIn) -> StoreDeliveryO
     ),
 )
 async def fazer_pedido(
-    slug: Slug, body: StoreOrderIn, idempotency_key: IdempotencyKey
+    slug: Slug,
+    body: StoreOrderIn,
+    idempotency_key: IdempotencyKey,
+    request: Request,
+    response: Response,
+    db: DbDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+    payments_rt: RuntimeDep,
+    shipping_rt: ShippingDep,
 ) -> StoreOrderCreated:
-    raise _NAO_IMPLEMENTADO
+    await _limite(redis, settings, request, "pedido", MAX_ORDERS_PER_IP)
+    try:
+        tenant = await service.open_store(db, slug)
+        out, created = await checkout.create_order(
+            db, payments_rt, shipping_rt, tenant, body, idempotency_key
+        )
+    except service.StoreError as e:
+        raise _erro(e) from None
+    response.headers["Cache-Control"] = "no-store"
+    if not created:
+        response.status_code = 200
+    return out
 
 
 @router.get(
     "/orders/{token}",
     response_model=StoreOrderOut,
-    responses=error_responses(404, 422, 501),
+    responses=error_responses(404, 422),
     summary="Página do pedido",
     description=(
         "Sem login, pelo código secreto. Mostra o estado, os itens, os valores, a entrega e só os "
@@ -283,15 +328,23 @@ async def fazer_pedido(
         f"`pedido_nao_encontrado`. Não guarda em cache. {_LOJA_404}"
     ),
 )
-async def ver_pedido(slug: Slug, token: Token) -> StoreOrderOut:
-    raise _NAO_IMPLEMENTADO
+async def ver_pedido(
+    slug: Slug, token: Token, db: DbDep, payments_rt: RuntimeDep, response: Response
+) -> StoreOrderOut:
+    try:
+        tenant = await service.open_store(db, slug)
+        out = await checkout.get_order(db, payments_rt, tenant, token)
+    except service.StoreError as e:
+        raise _erro(e) from None
+    response.headers["Cache-Control"] = "no-store"
+    return out
 
 
 @router.post(
     "/orders/{token}/pix",
     response_model=StorePixOut,
     dependencies=_CSRF,
-    responses=error_responses(404, 409, 422, 429, 501, 502, 503),
+    responses=error_responses(404, 409, 422, 429, 502, 503),
     summary="Pix do pedido",
     description=(
         "Sem login, pelo código secreto. Gera o Pix no valor do pedido (vence junto com ele) ou "
@@ -301,5 +354,21 @@ async def ver_pedido(slug: Slug, token: Token) -> StoreOrderOut:
         f"`provedor_fora_do_ar` (tente de novo). {_LIMITE} {_LOJA_404}"
     ),
 )
-async def pix_do_pedido(slug: Slug, token: Token) -> StorePixOut:
-    raise _NAO_IMPLEMENTADO
+async def pix_do_pedido(
+    slug: Slug,
+    token: Token,
+    request: Request,
+    response: Response,
+    db: DbDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+    payments_rt: RuntimeDep,
+) -> StorePixOut:
+    await _limite(redis, settings, request, "pix", MAX_PIX_PER_IP)
+    try:
+        tenant = await service.open_store(db, slug)
+        out = await checkout.order_pix(db, payments_rt, tenant, token)
+    except service.StoreError as e:
+        raise _erro(e) from None
+    response.headers["Cache-Control"] = "no-store"
+    return out
