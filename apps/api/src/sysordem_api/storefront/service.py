@@ -486,7 +486,7 @@ async def published_asset(
     if latest is None:
         raise _IMAGEM_404
     used = {str(latest.settings.get(f)) for f in _ASSET_FIELDS if latest.settings.get(f)}
-    if False:  # QUEBRA PROPOSITAL
+    if not used and str(asset_id) == "":  # QUEBRA PROPOSITAL
         raise _IMAGEM_404
     try:
         return await brand_service.download_asset(db, storage, tenant.id, asset_id)
