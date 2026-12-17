@@ -15,12 +15,19 @@ from sysordem_api.auth.csrf import require_csrf_header
 from sysordem_api.auth.deps import DbDep, RedisDep, SettingsDep
 from sysordem_api.auth.router import INDISPONIVEL
 from sysordem_api.errors import AppError, error_responses
+from sysordem_api.orders.router import IdempotencyKey
 from sysordem_api.storage import StorageDep
 from sysordem_api.storefront import service
 from sysordem_api.storefront.schemas import (
     CartQuoteIn,
     CartQuoteOut,
+    StoreDeliveryIn,
+    StoreDeliveryOut,
+    StoreOrderCreated,
+    StoreOrderIn,
+    StoreOrderOut,
     StoreOut,
+    StorePixOut,
     StoreProduct,
     StoreProductPage,
 )
@@ -49,6 +56,18 @@ Slug = Annotated[
     ),
 ]
 _LOJA_404 = "404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa."
+_LIMITE = "429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar."
+_NAO_IMPLEMENTADO = AppError(501, "nao_implementado", "Ainda não implementado.")
+
+Token = Annotated[
+    str,
+    Path(
+        min_length=43,
+        max_length=43,
+        pattern=r"^[A-Za-z0-9_-]{43}$",
+        description="Código secreto do pedido, devolvido só na criação.",
+    ),
+]
 
 
 def _erro(e: service.StoreError) -> AppError:
@@ -204,3 +223,83 @@ async def imagem(slug: Slug, asset_id: UUID, db: DbDep, storage: StorageDep) -> 
             "Content-Security-Policy": "default-src 'none'; sandbox",
         },
     )
+
+
+# ---------- finalização do pedido (WEB-002, ADR-0045) ----------
+
+
+@router.post(
+    "/delivery-options",
+    response_model=StoreDeliveryOut,
+    dependencies=_CSRF,
+    responses=error_responses(404, 422, 429, 501, 503),
+    summary="Opções de entrega para o CEP",
+    description=(
+        "Sem login. Confere a sacola no servidor (o subtotal do frete grátis vem daí) e devolve "
+        "as opções que a loja oferece para o CEP, com preço e prazo. Sem CEP, só a retirada. "
+        f"Problema na transportadora não é erro: as opções dela somem. {_LIMITE} {_LOJA_404}"
+    ),
+)
+async def opcoes_de_entrega(slug: Slug, body: StoreDeliveryIn) -> StoreDeliveryOut:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.post(
+    "/orders",
+    response_model=StoreOrderCreated,
+    status_code=201,
+    dependencies=_CSRF,
+    responses={
+        200: {
+            "model": StoreOrderCreated,
+            "description": "Reenvio com a mesma `Idempotency-Key`: o mesmo pedido.",
+        },
+        **error_responses(404, 409, 422, 429, 501, 503),
+    },
+    summary="Fazer o pedido",
+    description=(
+        "Sem login. Cria o pedido do canal `loja` já fechado (`aguardando_pagamento`): preço, "
+        "atacado e frete recalculados no servidor e estoque reservado. Vence no prazo dos pedidos "
+        "online (`pix`) ou dos manuais (`combinar`). 409: `total_mudou` (o total calculado é "
+        "outro; `details.total` traz o novo), `estoque_insuficiente`, `entrega_indisponivel` "
+        "(a opção não vale mais para o CEP) ou `pix_indisponivel` (a loja não recebe Pix online). "
+        f"Nenhum 409 deixa pedido nem reserva. {_LIMITE} {_LOJA_404}"
+    ),
+)
+async def fazer_pedido(
+    slug: Slug, body: StoreOrderIn, idempotency_key: IdempotencyKey
+) -> StoreOrderCreated:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.get(
+    "/orders/{token}",
+    response_model=StoreOrderOut,
+    responses=error_responses(404, 422, 501),
+    summary="Página do pedido",
+    description=(
+        "Sem login, pelo código secreto. Mostra o estado, os itens, os valores, a entrega e só os "
+        "dados que a própria pessoa digitou. Código desconhecido ou de outra loja: 404 "
+        f"`pedido_nao_encontrado`. Não guarda em cache. {_LOJA_404}"
+    ),
+)
+async def ver_pedido(slug: Slug, token: Token) -> StoreOrderOut:
+    raise _NAO_IMPLEMENTADO
+
+
+@router.post(
+    "/orders/{token}/pix",
+    response_model=StorePixOut,
+    dependencies=_CSRF,
+    responses=error_responses(404, 409, 422, 429, 501, 502, 503),
+    summary="Pix do pedido",
+    description=(
+        "Sem login, pelo código secreto. Gera o Pix no valor do pedido (vence junto com ele) ou "
+        "devolve o que já está pendente, sem cobrar duas vezes. O pedido é confirmado sozinho "
+        "quando o provedor avisa o pagamento. 409 `pedido_nao_aguarda_pagamento` ou "
+        "`pix_indisponivel`; 422 `email_pagador_obrigatorio` (pedido sem e-mail); 502 "
+        f"`provedor_fora_do_ar` (tente de novo). {_LIMITE} {_LOJA_404}"
+    ),
+)
+async def pix_do_pedido(slug: Slug, token: Token) -> StorePixOut:
+    raise _NAO_IMPLEMENTADO

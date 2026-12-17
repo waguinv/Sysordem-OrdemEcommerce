@@ -42,6 +42,7 @@ from sysordem_api.storefront.schemas import (
     CartQuoteIn,
     CartQuoteOut,
     StoreCategory,
+    StoreCheckout,
     StoreOptionGroup,
     StoreOptionValue,
     StoreOut,
@@ -117,6 +118,8 @@ async def store_out(db: AsyncSession, tenant: Tenant) -> StoreOut:
         name=tenant.name,
         brand=BrandTokens.model_validate(public.model_dump()),
         categories=[StoreCategory(id=i, name=n) for i, n in rows],
+        whatsapp=None,  # WEB-002: ligado na implementação (ADR-0045)
+        checkout=StoreCheckout(pix=False, sandbox=False),
     )
 
 
