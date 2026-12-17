@@ -1701,6 +1701,203 @@
         "title": "CarrierServicesOut",
         "type": "object"
       },
+      "CartItemIn": {
+        "properties": {
+          "quantity": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant_id",
+          "quantity"
+        ],
+        "title": "CartItemIn",
+        "type": "object"
+      },
+      "CartLineOption": {
+        "properties": {
+          "attribute": {
+            "title": "Attribute",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attribute",
+          "value"
+        ],
+        "title": "CartLineOption",
+        "type": "object"
+      },
+      "CartLineOut": {
+        "properties": {
+          "line_total": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Line Total",
+            "type": "string"
+          },
+          "max_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só quando `ajustado`: o máximo disponível.",
+            "title": "Max Quantity"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CartLineOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` quando indisponível.",
+            "title": "Product Code"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "quantity": {
+            "description": "Quantidade conferida (0 quando indisponível).",
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "status": {
+            "description": "`ok`; `ajustado` (quantidade reduzida ao disponível, veja `max_quantity`); `indisponivel` (inativa, esgotada ou inexistente: mesma resposta).",
+            "enum": [
+              "ok",
+              "ajustado",
+              "indisponivel"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "description": "Valor em reais, ex.: \"59.90\".",
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "title": "Variant Id",
+            "type": "string"
+          },
+          "wholesale": {
+            "description": "O preço de atacado foi aplicado nesta linha.",
+            "title": "Wholesale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "variant_id",
+          "status",
+          "product_code",
+          "product_name",
+          "options",
+          "quantity",
+          "max_quantity",
+          "unit_price",
+          "line_total",
+          "wholesale"
+        ],
+        "title": "CartLineOut",
+        "type": "object"
+      },
+      "CartQuoteIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItemIn"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CartQuoteIn",
+        "type": "object"
+      },
+      "CartQuoteOut": {
+        "properties": {
+          "changed": {
+            "description": "Algum item foi ajustado ou ficou indisponível.",
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "item_count": {
+            "description": "Total de peças conferidas.",
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Na mesma ordem da sacola enviada.",
+            "items": {
+              "$ref": "#/components/schemas/CartLineOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "subtotal": {
+            "description": "Soma das linhas; frete e descontos vêm no checkout.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "subtotal",
+          "item_count",
+          "changed"
+        ],
+        "title": "CartQuoteOut",
+        "type": "object"
+      },
       "CategoryIn": {
         "properties": {
           "name": {
@@ -9058,6 +9255,395 @@
           "to"
         ],
         "title": "StatusIn",
+        "type": "object"
+      },
+      "StoreCategory": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "StoreCategory",
+        "type": "object"
+      },
+      "StoreOptionGroup": {
+        "properties": {
+          "attribute": {
+            "description": "Nome do atributo, ex.: \"Cor\", \"Tamanho\".",
+            "title": "Attribute",
+            "type": "string"
+          },
+          "attribute_id": {
+            "format": "uuid",
+            "title": "Attribute Id",
+            "type": "string"
+          },
+          "values": {
+            "description": "Na ordem da grade (P, M, G…).",
+            "items": {
+              "$ref": "#/components/schemas/StoreOptionValue"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attribute_id",
+          "attribute",
+          "values"
+        ],
+        "title": "StoreOptionGroup",
+        "type": "object"
+      },
+      "StoreOptionValue": {
+        "properties": {
+          "swatch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swatch"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "value_id": {
+            "format": "uuid",
+            "title": "Value Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value_id",
+          "value",
+          "swatch"
+        ],
+        "title": "StoreOptionValue",
+        "type": "object"
+      },
+      "StoreOut": {
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandTokens",
+            "description": "Marca publicada (ou o tema padrão). As imagens apontam para `/api/v1/storefront/{slug}/assets/{id}`."
+          },
+          "categories": {
+            "description": "Só as categorias com ao menos um produto à venda, em ordem alfabética.",
+            "items": {
+              "$ref": "#/components/schemas/StoreCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "brand",
+          "categories"
+        ],
+        "title": "StoreOut",
+        "type": "object"
+      },
+      "StoreProduct": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "description": "Vazio para produto sem grade.",
+            "items": {
+              "$ref": "#/components/schemas/StoreOptionGroup"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "price_from": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Price From",
+            "type": "string"
+          },
+          "price_to": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Price To",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "un",
+              "par",
+              "cx",
+              "pct",
+              "kg",
+              "g",
+              "m",
+              "cm",
+              "l",
+              "ml"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "variants": {
+            "description": "Só as variantes ativas, na ordem da grade.",
+            "items": {
+              "$ref": "#/components/schemas/StoreVariant"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "category_id",
+          "category_name",
+          "unit",
+          "price_from",
+          "price_to",
+          "available",
+          "options",
+          "variants"
+        ],
+        "title": "StoreProduct",
+        "type": "object"
+      },
+      "StoreProductCard": {
+        "properties": {
+          "available": {
+            "description": "Há ao menos uma variante com estoque.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "code": {
+            "description": "Código curto do produto; é o endereço da página dele.",
+            "title": "Code",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_from": {
+            "description": "Menor preço entre as variantes à venda.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Price From",
+            "type": "string"
+          },
+          "price_to": {
+            "description": "Maior preço; igual a `price_from` quando é um só.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Price To",
+            "type": "string"
+          },
+          "swatches": {
+            "description": "Cores da grade (até 8), para mostrar na vitrine. Vazio sem cor.",
+            "items": {
+              "$ref": "#/components/schemas/StoreSwatch"
+            },
+            "title": "Swatches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "category_id",
+          "price_from",
+          "price_to",
+          "available",
+          "swatches"
+        ],
+        "title": "StoreProductCard",
+        "type": "object"
+      },
+      "StoreProductPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCard"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "StoreProductPage",
+        "type": "object"
+      },
+      "StoreSwatch": {
+        "properties": {
+          "swatch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cor em hexadecimal (#rrggbb), quando houver.",
+            "title": "Swatch"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "swatch"
+        ],
+        "title": "StoreSwatch",
+        "type": "object"
+      },
+      "StoreVariant": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/StoreVariantOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "price": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "options",
+          "price",
+          "available"
+        ],
+        "title": "StoreVariant",
+        "type": "object"
+      },
+      "StoreVariantOption": {
+        "properties": {
+          "attribute_id": {
+            "format": "uuid",
+            "title": "Attribute Id",
+            "type": "string"
+          },
+          "value_id": {
+            "format": "uuid",
+            "title": "Value Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attribute_id",
+          "value_id"
+        ],
+        "title": "StoreVariantOption",
         "type": "object"
       },
       "SupplierCreate": {
@@ -24394,6 +24980,455 @@
         "summary": "Depósitos da empresa",
         "tags": [
           "estoque"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}": {
+      "get": {
+        "description": "Sem login. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa. Empresa com cobrança bloqueada continua no ar (ADR-0040). `Cache-Control: public, max-age=60`.",
+        "operationId": "loja_loja",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Dados da loja: nome, marca publicada e categorias",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/assets/{asset_id}": {
+      "get": {
+        "description": "Sem login. Só imagens usadas pela versão publicada da marca; rascunho, imagem antiga ou de outra loja: 404 `imagem_nao_encontrada`. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_imagem",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A imagem."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Imagem da marca publicada (logo ou ícone)",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/cart/quote": {
+      "post": {
+        "description": "Sem login; exige o cabeçalho CSRF. Não grava nada nem reserva estoque. O preço vem do servidor (varejo, ou atacado quando a quantidade mínima é atingida). Cada linha volta `ok`, `ajustado` ou `indisponivel`. Limite por IP: 429 `tentativas_demais`; sem o controle de tentativas, 503. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_conferir_sacola",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartQuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Conferir a sacola: preço, disponibilidade e subtotal",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/products": {
+      "get": {
+        "description": "Sem login. Só produto `ativo` com variante `ativa`, em ordem alfabética. `q` procura no nome e na descrição. Cursor adulterado: 422 `cursor_invalido`. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_vitrine",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Busca por nome.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Busca por nome.",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Só desta categoria.",
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só desta categoria.",
+              "title": "Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 48,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProductPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Vitrine: produtos à venda, com busca e categoria",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/products/{code}": {
+      "get": {
+        "description": "Sem login. Produto inativo, sem variante ativa ou de outra loja: 404 `produto_nao_encontrado`. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_produto",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Code",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProduct"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Página do produto, com a grade e a disponibilidade de cada variante",
+        "tags": [
+          "loja"
         ]
       }
     },
