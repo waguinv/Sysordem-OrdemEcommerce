@@ -9257,6 +9257,96 @@
         "title": "StatusIn",
         "type": "object"
       },
+      "StoreAddressIn": {
+        "properties": {
+          "city": {
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "City",
+            "type": "string"
+          },
+          "complement": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complement"
+          },
+          "district": {
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "District",
+            "type": "string"
+          },
+          "number": {
+            "description": "Use \"S/N\" se não houver.",
+            "maxLength": 10,
+            "minLength": 1,
+            "title": "Number",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "AC",
+              "AL",
+              "AM",
+              "AP",
+              "BA",
+              "CE",
+              "DF",
+              "ES",
+              "GO",
+              "MA",
+              "MG",
+              "MS",
+              "MT",
+              "PA",
+              "PB",
+              "PE",
+              "PI",
+              "PR",
+              "RJ",
+              "RN",
+              "RO",
+              "RR",
+              "RS",
+              "SC",
+              "SE",
+              "SP",
+              "TO"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "street": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Street",
+            "type": "string"
+          },
+          "zip_code": {
+            "description": "CEP, com ou sem hífen.",
+            "maxLength": 10,
+            "title": "Zip Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "zip_code",
+          "street",
+          "number",
+          "district",
+          "city",
+          "state"
+        ],
+        "title": "StoreAddressIn",
+        "type": "object"
+      },
       "StoreCategory": {
         "properties": {
           "id": {
@@ -9274,6 +9364,278 @@
           "name"
         ],
         "title": "StoreCategory",
+        "type": "object"
+      },
+      "StoreCheckout": {
+        "properties": {
+          "pix": {
+            "description": "A loja recebe Pix online (conta do Mercado Pago conectada).",
+            "title": "Pix",
+            "type": "boolean"
+          },
+          "sandbox": {
+            "description": "Pix de teste (conta do provedor em modo sandbox).",
+            "title": "Sandbox",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pix",
+          "sandbox"
+        ],
+        "title": "StoreCheckout",
+        "type": "object"
+      },
+      "StoreCustomerIn": {
+        "properties": {
+          "cpf": {
+            "anyOf": [
+              {
+                "maxLength": 14,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opcional; com ou sem pontuação.",
+            "title": "Cpf"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 320,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opcional; obrigatório para pagar com Pix online.",
+            "title": "Email"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "whatsapp": {
+            "description": "Com DDD; sai só com dígitos.",
+            "maxLength": 20,
+            "title": "Whatsapp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "whatsapp"
+        ],
+        "title": "StoreCustomerIn",
+        "type": "object"
+      },
+      "StoreDeliveryChoice": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoreAddressIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obrigatório em toda opção que não seja `retirada`."
+          },
+          "option_id": {
+            "description": "Uma das opções de `POST /delivery-options`; o preço é recalculado aqui.",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Option Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option_id"
+        ],
+        "title": "StoreDeliveryChoice",
+        "type": "object"
+      },
+      "StoreDeliveryIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItemIn"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "zip_code": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CEP de destino, com ou sem hífen. Sem ele, só a retirada.",
+            "title": "Zip Code"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "StoreDeliveryIn",
+        "type": "object"
+      },
+      "StoreDeliveryOption": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "days_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Max"
+          },
+          "days_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Min"
+          },
+          "free": {
+            "title": "Free",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "`retirada`, `zona:<uuid>` ou `<provedor>:<serviço>`; vai no pedido.",
+            "examples": [
+              "retirada"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Instruções da retirada.",
+            "title": "Instructions"
+          },
+          "kind": {
+            "enum": [
+              "retirada",
+              "entrega_propria",
+              "transportadora"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "description": "Ex.: \"Retirar na loja\", \"Centro\", \"PAC\".",
+            "title": "Label",
+            "type": "string"
+          },
+          "original_price": {
+            "anyOf": [
+              {
+                "description": "Valor em reais, ex.: \"59.90\".",
+                "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Antes do frete grátis, quando houve.",
+            "title": "Original Price"
+          },
+          "price": {
+            "description": "Preço final (0 quando grátis).",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "company",
+          "price",
+          "original_price",
+          "free",
+          "days_min",
+          "days_max",
+          "instructions"
+        ],
+        "title": "StoreDeliveryOption",
+        "type": "object"
+      },
+      "StoreDeliveryOut": {
+        "properties": {
+          "options": {
+            "description": "Retirada primeiro; depois do mais barato. Vazia: a loja não entrega aí.",
+            "items": {
+              "$ref": "#/components/schemas/StoreDeliveryOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "subtotal": {
+            "description": "Subtotal da sacola conferida no servidor.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "zip_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zip Code"
+          }
+        },
+        "required": [
+          "zip_code",
+          "subtotal",
+          "options"
+        ],
+        "title": "StoreDeliveryOut",
         "type": "object"
       },
       "StoreOptionGroup": {
@@ -9336,6 +9698,465 @@
         "title": "StoreOptionValue",
         "type": "object"
       },
+      "StoreOrderAddress": {
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "complement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complement"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "street": {
+            "title": "Street",
+            "type": "string"
+          },
+          "zip_code": {
+            "title": "Zip Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "zip_code",
+          "street",
+          "number",
+          "complement",
+          "district",
+          "city",
+          "state"
+        ],
+        "title": "StoreOrderAddress",
+        "type": "object"
+      },
+      "StoreOrderCreated": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/StoreOrderCustomer",
+            "description": "Só o que a própria pessoa digitou."
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/StoreOrderDelivery"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Até quando o pedido espera o pagamento; depois, é cancelado sozinho.",
+            "title": "Expires At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoreOrderLine"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "number": {
+            "description": "Número do pedido na loja.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "pix_available": {
+            "description": "Dá para pagar com Pix online agora (aguardando pagamento e loja recebe Pix).",
+            "title": "Pix Available",
+            "type": "boolean"
+          },
+          "shipping_amount": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Shipping Amount",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "rascunho",
+              "aguardando_pagamento",
+              "confirmado",
+              "em_separacao",
+              "embalado",
+              "despachado",
+              "entregue",
+              "cancelado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "token": {
+            "description": "Código secreto do pedido: a página dele é `/{slug}/pedido/{token}`. Aparece só aqui; o servidor guarda apenas o hash.",
+            "title": "Token",
+            "type": "string"
+          },
+          "total": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Total",
+            "type": "string"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "WhatsApp da loja, para combinar o pagamento.",
+            "title": "Whatsapp"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "created_at",
+          "expires_at",
+          "items",
+          "subtotal",
+          "shipping_amount",
+          "total",
+          "delivery",
+          "customer",
+          "notes",
+          "pix_available",
+          "whatsapp",
+          "token"
+        ],
+        "title": "StoreOrderCreated",
+        "type": "object"
+      },
+      "StoreOrderCustomer": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "whatsapp": {
+            "title": "Whatsapp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "whatsapp",
+          "email"
+        ],
+        "title": "StoreOrderCustomer",
+        "type": "object"
+      },
+      "StoreOrderDelivery": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoreOrderAddress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opção escolhida, ex.: \"Retirar na loja\", \"PAC\".",
+            "title": "Label"
+          },
+          "method": {
+            "enum": [
+              "retirada",
+              "entrega"
+            ],
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "label",
+          "address"
+        ],
+        "title": "StoreOrderDelivery",
+        "type": "object"
+      },
+      "StoreOrderIn": {
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/StoreCustomerIn"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/StoreDeliveryChoice"
+          },
+          "expected_total": {
+            "description": "Total que a pessoa viu (produtos + frete). Diferente do calculado no servidor: 409 `total_mudou`, nada é criado.",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Expected Total",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItemIn"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Observação do cliente para a loja.",
+            "title": "Notes"
+          },
+          "payment": {
+            "description": "`pix`: Pix online (só se a loja recebe). `combinar`: pelo WhatsApp da loja.",
+            "enum": [
+              "pix",
+              "combinar"
+            ],
+            "title": "Payment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "customer",
+          "delivery",
+          "payment",
+          "expected_total"
+        ],
+        "title": "StoreOrderIn",
+        "type": "object"
+      },
+      "StoreOrderLine": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CartLineOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Total",
+            "type": "string"
+          },
+          "unit_price": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Unit Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_name",
+          "options",
+          "quantity",
+          "unit_price",
+          "total"
+        ],
+        "title": "StoreOrderLine",
+        "type": "object"
+      },
+      "StoreOrderOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/StoreOrderCustomer",
+            "description": "Só o que a própria pessoa digitou."
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/StoreOrderDelivery"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Até quando o pedido espera o pagamento; depois, é cancelado sozinho.",
+            "title": "Expires At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoreOrderLine"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "number": {
+            "description": "Número do pedido na loja.",
+            "title": "Number",
+            "type": "integer"
+          },
+          "pix_available": {
+            "description": "Dá para pagar com Pix online agora (aguardando pagamento e loja recebe Pix).",
+            "title": "Pix Available",
+            "type": "boolean"
+          },
+          "shipping_amount": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Shipping Amount",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "rascunho",
+              "aguardando_pagamento",
+              "confirmado",
+              "em_separacao",
+              "embalado",
+              "despachado",
+              "entregue",
+              "cancelado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Subtotal",
+            "type": "string"
+          },
+          "total": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Total",
+            "type": "string"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "WhatsApp da loja, para combinar o pagamento.",
+            "title": "Whatsapp"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "created_at",
+          "expires_at",
+          "items",
+          "subtotal",
+          "shipping_amount",
+          "total",
+          "delivery",
+          "customer",
+          "notes",
+          "pix_available",
+          "whatsapp"
+        ],
+        "title": "StoreOrderOut",
+        "type": "object"
+      },
       "StoreOut": {
         "properties": {
           "brand": {
@@ -9350,6 +10171,9 @@
             "title": "Categories",
             "type": "array"
           },
+          "checkout": {
+            "$ref": "#/components/schemas/StoreCheckout"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -9357,15 +10181,94 @@
           "slug": {
             "title": "Slug",
             "type": "string"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "WhatsApp da loja (só dígitos, com DDD), para o cliente combinar o pedido.",
+            "title": "Whatsapp"
           }
         },
         "required": [
           "slug",
           "name",
           "brand",
-          "categories"
+          "categories",
+          "whatsapp",
+          "checkout"
         ],
         "title": "StoreOut",
+        "type": "object"
+      },
+      "StorePixOut": {
+        "properties": {
+          "amount": {
+            "description": "Valor em reais, ex.: \"59.90\".",
+            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "qr_code": {
+            "description": "Pix copia e cola.",
+            "title": "Qr Code",
+            "type": "string"
+          },
+          "qr_code_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Imagem PNG do QR em base64.",
+            "title": "Qr Code Base64"
+          },
+          "sandbox": {
+            "description": "Pix de teste: não cobra de verdade.",
+            "title": "Sandbox",
+            "type": "boolean"
+          },
+          "ticket_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Url"
+          }
+        },
+        "required": [
+          "qr_code",
+          "qr_code_base64",
+          "ticket_url",
+          "amount",
+          "expires_at",
+          "sandbox"
+        ],
+        "title": "StorePixOut",
         "type": "object"
       },
       "StoreProduct": {
@@ -25233,6 +26136,494 @@
           }
         },
         "summary": "Conferir a sacola: preço, disponibilidade e subtotal",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/delivery-options": {
+      "post": {
+        "description": "Sem login. Confere a sacola no servidor (o subtotal do frete grátis vem daí) e devolve as opções que a loja oferece para o CEP, com preço e prazo. Sem CEP, só a retirada. Problema na transportadora não é erro: as opções dela somem. 429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_opcoes_de_entrega",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreDeliveryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreDeliveryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Opções de entrega para o CEP",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/orders": {
+      "post": {
+        "description": "Sem login. Cria o pedido do canal `loja` já fechado (`aguardando_pagamento`): preço, atacado e frete recalculados no servidor e estoque reservado. Vence no prazo dos pedidos online (`pix`) ou dos manuais (`combinar`). 409: `total_mudou` (o total calculado é outro; `details.total` traz o novo), `estoque_insuficiente`, `entrega_indisponivel` (a opção não vale mais para o CEP) ou `pix_indisponivel` (a loja não recebe Pix online). Nenhum 409 deixa pedido nem reserva. 429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_fazer_pedido",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório. Gere uma por pedido (ex.: UUID) e reenvie a mesma em caso de falha de rede: o pedido não é criado duas vezes.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Obrigatório. Gere uma por pedido (ex.: UUID) e reenvie a mesma em caso de falha de rede: o pedido não é criado duas vezes.",
+              "maxLength": 100,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrderCreated"
+                }
+              }
+            },
+            "description": "Reenvio com a mesma `Idempotency-Key`: o mesmo pedido."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrderCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Fazer o pedido",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/orders/{token}": {
+      "get": {
+        "description": "Sem login, pelo código secreto. Mostra o estado, os itens, os valores, a entrega e só os dados que a própria pessoa digitou. Código desconhecido ou de outra loja: 404 `pedido_nao_encontrado`. Não guarda em cache. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_ver_pedido",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Código secreto do pedido, devolvido só na criação.",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "description": "Código secreto do pedido, devolvido só na criação.",
+              "maxLength": 43,
+              "minLength": 43,
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "summary": "Página do pedido",
+        "tags": [
+          "loja"
+        ]
+      }
+    },
+    "/api/v1/storefront/{slug}/orders/{token}/pix": {
+      "post": {
+        "description": "Sem login, pelo código secreto. Gera o Pix no valor do pedido (vence junto com ele) ou devolve o que já está pendente, sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento. 409 `pedido_nao_aguarda_pagamento` ou `pix_indisponivel`; 422 `email_pagador_obrigatorio` (pedido sem e-mail); 502 `provedor_fora_do_ar` (tente de novo). 429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.",
+        "operationId": "loja_pix_do_pedido",
+        "parameters": [
+          {
+            "description": "Endereço da loja, ex.: atelie-da-ana.",
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "description": "Endereço da loja, ex.: atelie-da-ana.",
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Código secreto do pedido, devolvido só na criação.",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "description": "Código secreto do pedido, devolvido só na criação.",
+              "maxLength": 43,
+              "minLength": 43,
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+            "in": "header",
+            "name": "x-requested-with",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Obrigatório em chamadas que alteram dados: \"sysordem\".",
+              "title": "X-Requested-With"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePixOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Pix do pedido",
         "tags": [
           "loja"
         ]
