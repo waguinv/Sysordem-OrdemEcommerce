@@ -2437,6 +2437,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/{slug}/delivery-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opções de entrega para o CEP
+         * @description Sem login. Confere a sacola no servidor (o subtotal do frete grátis vem daí) e devolve as opções que a loja oferece para o CEP, com preço e prazo. Sem CEP, só a retirada. Problema na transportadora não é erro: as opções dela somem. 429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        post: operations["loja_opcoes_de_entrega"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/{slug}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fazer o pedido
+         * @description Sem login. Cria o pedido do canal `loja` já fechado (`aguardando_pagamento`): preço, atacado e frete recalculados no servidor e estoque reservado. Vence no prazo dos pedidos online (`pix`) ou dos manuais (`combinar`). 409: `total_mudou` (o total calculado é outro; `details.total` traz o novo), `estoque_insuficiente`, `entrega_indisponivel` (a opção não vale mais para o CEP) ou `pix_indisponivel` (a loja não recebe Pix online). Nenhum 409 deixa pedido nem reserva. 429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        post: operations["loja_fazer_pedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/{slug}/orders/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Página do pedido
+         * @description Sem login, pelo código secreto. Mostra o estado, os itens, os valores, a entrega e só os dados que a própria pessoa digitou. Código desconhecido ou de outra loja: 404 `pedido_nao_encontrado`. Não guarda em cache. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        get: operations["loja_ver_pedido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/{slug}/orders/{token}/pix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pix do pedido
+         * @description Sem login, pelo código secreto. Gera o Pix no valor do pedido (vence junto com ele) ou devolve o que já está pendente, sem cobrar duas vezes. O pedido é confirmado sozinho quando o provedor avisa o pagamento. 409 `pedido_nao_aguarda_pagamento` ou `pix_indisponivel`; 422 `email_pagador_obrigatorio` (pedido sem e-mail); 502 `provedor_fora_do_ar` (tente de novo). 429 `tentativas_demais` acima do limite por IP; 503 se o controle estiver fora do ar. 404 `loja_nao_encontrada` para endereço inexistente ou empresa suspensa.
+         */
+        post: operations["loja_pix_do_pedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/{slug}/products": {
         parameters: {
             query?: never;
@@ -6711,6 +6791,32 @@ export interface components {
              */
             to: "em_separacao" | "embalado" | "despachado" | "entregue";
         };
+        /** StoreAddressIn */
+        StoreAddressIn: {
+            /** City */
+            city: string;
+            /** Complement */
+            complement?: string | null;
+            /** District */
+            district: string;
+            /**
+             * Number
+             * @description Use "S/N" se não houver.
+             */
+            number: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "AC" | "AL" | "AM" | "AP" | "BA" | "CE" | "DF" | "ES" | "GO" | "MA" | "MG" | "MS" | "MT" | "PA" | "PB" | "PE" | "PI" | "PR" | "RJ" | "RN" | "RO" | "RR" | "RS" | "SC" | "SE" | "SP" | "TO";
+            /** Street */
+            street: string;
+            /**
+             * Zip Code
+             * @description CEP, com ou sem hífen.
+             */
+            zip_code: string;
+        };
         /** StoreCategory */
         StoreCategory: {
             /**
@@ -6720,6 +6826,116 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** StoreCheckout */
+        StoreCheckout: {
+            /**
+             * Pix
+             * @description A loja recebe Pix online (conta do Mercado Pago conectada).
+             */
+            pix: boolean;
+            /**
+             * Sandbox
+             * @description Pix de teste (conta do provedor em modo sandbox).
+             */
+            sandbox: boolean;
+        };
+        /** StoreCustomerIn */
+        StoreCustomerIn: {
+            /**
+             * Cpf
+             * @description Opcional; com ou sem pontuação.
+             */
+            cpf?: string | null;
+            /**
+             * Email
+             * @description Opcional; obrigatório para pagar com Pix online.
+             */
+            email?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Whatsapp
+             * @description Com DDD; sai só com dígitos.
+             */
+            whatsapp: string;
+        };
+        /** StoreDeliveryChoice */
+        StoreDeliveryChoice: {
+            /** @description Obrigatório em toda opção que não seja `retirada`. */
+            address?: components["schemas"]["StoreAddressIn"] | null;
+            /**
+             * Option Id
+             * @description Uma das opções de `POST /delivery-options`; o preço é recalculado aqui.
+             */
+            option_id: string;
+        };
+        /** StoreDeliveryIn */
+        StoreDeliveryIn: {
+            /** Items */
+            items: components["schemas"]["CartItemIn"][];
+            /**
+             * Zip Code
+             * @description CEP de destino, com ou sem hífen. Sem ele, só a retirada.
+             */
+            zip_code?: string | null;
+        };
+        /** StoreDeliveryOption */
+        StoreDeliveryOption: {
+            /** Company */
+            company: string | null;
+            /** Days Max */
+            days_max: number | null;
+            /** Days Min */
+            days_min: number | null;
+            /** Free */
+            free: boolean;
+            /**
+             * Id
+             * @description `retirada`, `zona:<uuid>` ou `<provedor>:<serviço>`; vai no pedido.
+             * @example retirada
+             */
+            id: string;
+            /**
+             * Instructions
+             * @description Instruções da retirada.
+             */
+            instructions: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "retirada" | "entrega_propria" | "transportadora";
+            /**
+             * Label
+             * @description Ex.: "Retirar na loja", "Centro", "PAC".
+             */
+            label: string;
+            /**
+             * Original Price
+             * @description Antes do frete grátis, quando houve.
+             */
+            original_price: string | null;
+            /**
+             * Price
+             * @description Preço final (0 quando grátis).
+             */
+            price: string;
+        };
+        /** StoreDeliveryOut */
+        StoreDeliveryOut: {
+            /**
+             * Options
+             * @description Retirada primeiro; depois do mais barato. Vazia: a loja não entrega aí.
+             */
+            options: components["schemas"]["StoreDeliveryOption"][];
+            /**
+             * Subtotal
+             * @description Subtotal da sacola conferida no servidor.
+             */
+            subtotal: string;
+            /** Zip Code */
+            zip_code: string | null;
         };
         /** StoreOptionGroup */
         StoreOptionGroup: {
@@ -6751,6 +6967,203 @@ export interface components {
              */
             value_id: string;
         };
+        /** StoreOrderAddress */
+        StoreOrderAddress: {
+            /** City */
+            city: string;
+            /** Complement */
+            complement: string | null;
+            /** District */
+            district: string;
+            /** Number */
+            number: string;
+            /** State */
+            state: string;
+            /** Street */
+            street: string;
+            /** Zip Code */
+            zip_code: string;
+        };
+        /** StoreOrderCreated */
+        StoreOrderCreated: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @description Só o que a própria pessoa digitou. */
+            customer: components["schemas"]["StoreOrderCustomer"];
+            delivery: components["schemas"]["StoreOrderDelivery"];
+            /**
+             * Expires At
+             * @description Até quando o pedido espera o pagamento; depois, é cancelado sozinho.
+             */
+            expires_at: string | null;
+            /** Items */
+            items: components["schemas"]["StoreOrderLine"][];
+            /** Notes */
+            notes: string | null;
+            /**
+             * Number
+             * @description Número do pedido na loja.
+             */
+            number: number;
+            /**
+             * Pix Available
+             * @description Dá para pagar com Pix online agora (aguardando pagamento e loja recebe Pix).
+             */
+            pix_available: boolean;
+            /**
+             * Shipping Amount
+             * @description Valor em reais, ex.: "59.90".
+             */
+            shipping_amount: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "rascunho" | "aguardando_pagamento" | "confirmado" | "em_separacao" | "embalado" | "despachado" | "entregue" | "cancelado";
+            /**
+             * Subtotal
+             * @description Valor em reais, ex.: "59.90".
+             */
+            subtotal: string;
+            /**
+             * Token
+             * @description Código secreto do pedido: a página dele é `/{slug}/pedido/{token}`. Aparece só aqui; o servidor guarda apenas o hash.
+             */
+            token: string;
+            /**
+             * Total
+             * @description Valor em reais, ex.: "59.90".
+             */
+            total: string;
+            /**
+             * Whatsapp
+             * @description WhatsApp da loja, para combinar o pagamento.
+             */
+            whatsapp: string | null;
+        };
+        /** StoreOrderCustomer */
+        StoreOrderCustomer: {
+            /** Email */
+            email: string | null;
+            /** Name */
+            name: string;
+            /** Whatsapp */
+            whatsapp: string;
+        };
+        /** StoreOrderDelivery */
+        StoreOrderDelivery: {
+            address: components["schemas"]["StoreOrderAddress"] | null;
+            /**
+             * Label
+             * @description Opção escolhida, ex.: "Retirar na loja", "PAC".
+             */
+            label: string | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "retirada" | "entrega";
+        };
+        /** StoreOrderIn */
+        StoreOrderIn: {
+            customer: components["schemas"]["StoreCustomerIn"];
+            delivery: components["schemas"]["StoreDeliveryChoice"];
+            /**
+             * Expected Total
+             * @description Total que a pessoa viu (produtos + frete). Diferente do calculado no servidor: 409 `total_mudou`, nada é criado.
+             */
+            expected_total: string;
+            /** Items */
+            items: components["schemas"]["CartItemIn"][];
+            /**
+             * Notes
+             * @description Observação do cliente para a loja.
+             */
+            notes?: string | null;
+            /**
+             * Payment
+             * @description `pix`: Pix online (só se a loja recebe). `combinar`: pelo WhatsApp da loja.
+             * @enum {string}
+             */
+            payment: "pix" | "combinar";
+        };
+        /** StoreOrderLine */
+        StoreOrderLine: {
+            /** Options */
+            options: components["schemas"]["CartLineOption"][];
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Total
+             * @description Valor em reais, ex.: "59.90".
+             */
+            total: string;
+            /**
+             * Unit Price
+             * @description Valor em reais, ex.: "59.90".
+             */
+            unit_price: string;
+        };
+        /** StoreOrderOut */
+        StoreOrderOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @description Só o que a própria pessoa digitou. */
+            customer: components["schemas"]["StoreOrderCustomer"];
+            delivery: components["schemas"]["StoreOrderDelivery"];
+            /**
+             * Expires At
+             * @description Até quando o pedido espera o pagamento; depois, é cancelado sozinho.
+             */
+            expires_at: string | null;
+            /** Items */
+            items: components["schemas"]["StoreOrderLine"][];
+            /** Notes */
+            notes: string | null;
+            /**
+             * Number
+             * @description Número do pedido na loja.
+             */
+            number: number;
+            /**
+             * Pix Available
+             * @description Dá para pagar com Pix online agora (aguardando pagamento e loja recebe Pix).
+             */
+            pix_available: boolean;
+            /**
+             * Shipping Amount
+             * @description Valor em reais, ex.: "59.90".
+             */
+            shipping_amount: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "rascunho" | "aguardando_pagamento" | "confirmado" | "em_separacao" | "embalado" | "despachado" | "entregue" | "cancelado";
+            /**
+             * Subtotal
+             * @description Valor em reais, ex.: "59.90".
+             */
+            subtotal: string;
+            /**
+             * Total
+             * @description Valor em reais, ex.: "59.90".
+             */
+            total: string;
+            /**
+             * Whatsapp
+             * @description WhatsApp da loja, para combinar o pagamento.
+             */
+            whatsapp: string | null;
+        };
         /** StoreOut */
         StoreOut: {
             /** @description Marca publicada (ou o tema padrão). As imagens apontam para `/api/v1/storefront/{slug}/assets/{id}`. */
@@ -6760,10 +7173,43 @@ export interface components {
              * @description Só as categorias com ao menos um produto à venda, em ordem alfabética.
              */
             categories: components["schemas"]["StoreCategory"][];
+            checkout: components["schemas"]["StoreCheckout"];
             /** Name */
             name: string;
             /** Slug */
             slug: string;
+            /**
+             * Whatsapp
+             * @description WhatsApp da loja (só dígitos, com DDD), para o cliente combinar o pedido.
+             */
+            whatsapp: string | null;
+        };
+        /** StorePixOut */
+        StorePixOut: {
+            /**
+             * Amount
+             * @description Valor em reais, ex.: "59.90".
+             */
+            amount: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Qr Code
+             * @description Pix copia e cola.
+             */
+            qr_code: string;
+            /**
+             * Qr Code Base64
+             * @description Imagem PNG do QR em base64.
+             */
+            qr_code_base64: string | null;
+            /**
+             * Sandbox
+             * @description Pix de teste: não cobra de verdade.
+             */
+            sandbox: boolean;
+            /** Ticket Url */
+            ticket_url: string | null;
         };
         /** StoreProduct */
         StoreProduct: {
@@ -16846,6 +17292,283 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_opcoes_de_entrega: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDeliveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDeliveryOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_fazer_pedido: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Obrigatório. Gere uma por pedido (ex.: UUID) e reenvie a mesma em caso de falha de rede: o pedido não é criado duas vezes. */
+                "Idempotency-Key": string;
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Reenvio com a mesma `Idempotency-Key`: o mesmo pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderCreated"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderCreated"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_ver_pedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+                /** @description Código secreto do pedido, devolvido só na criação. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    loja_pix_do_pedido: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                /** @description Endereço da loja, ex.: atelie-da-ana. */
+                slug: string;
+                /** @description Código secreto do pedido, devolvido só na criação. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePixOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -19,6 +19,8 @@ const T = (codigo: string, rota: string, nome: string): Tela => ({ codigo, rota,
 
 export const TELAS: readonly Tela[] = [
   T("SIT-01", "/", "Página de apresentação"),
+  T("SIT-02", "/termos", "Termos de uso"),
+  T("SIT-03", "/privacidade", "Política de privacidade"),
   T("ACE-01", "/entrar", "Entrar"),
   T("ACE-02", "/entrar/senha", "Esqueci a senha"),
   T("ACE-03", "/nova-senha", "Criar nova senha"),
@@ -33,6 +35,9 @@ export const TELAS: readonly Tela[] = [
   T("LOJ-01", "/[loja]", "Vitrine da loja"),
   T("LOJ-02", "/[loja]/p/[codigo]", "Produto na loja"),
   T("LOJ-03", "/[loja]/sacola", "Sacola da loja"),
+  T("LOJ-04", "/[loja]/finalizar", "Finalizar pedido"),
+  T("LOJ-05", "/[loja]/pedido/[token]", "Pedido na loja"),
+  T("LOJ-06", "/[loja]/privacidade", "Privacidade da loja"),
 ];
 
 export const codigoCompleto = (t: Tela) => `${SIGLA_APP}-${t.codigo}`;

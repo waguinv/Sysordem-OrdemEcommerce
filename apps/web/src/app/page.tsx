@@ -536,6 +536,8 @@ export default function PaginaInicial() {
           <nav aria-label="Acesso">
             <Link href="/entrar">Entrar</Link>
             <Link href="/cadastro">Criar conta</Link>
+            <Link href="/termos">Termos de uso</Link>
+            <Link href="/privacidade">Privacidade</Link>
           </nav>
         </div>
       </footer>

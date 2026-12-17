@@ -345,3 +345,13 @@ a { color: var(--positivo); }
 .nao-encontrado { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-5) var(--gutter); text-align: center; }
 .nao-encontrado h1 { margin: 0; font-size: var(--fs-xl); }
 .nao-encontrado p { margin: 0; color: var(--texto-2); }
+
+/* Termos de uso e política de privacidade do Ordem+ (rascunhos em revisão jurídica). */
+.texto-legal--pagina { max-width: 760px; margin: 0 auto; padding: var(--sp-5) var(--gutter) var(--sp-6); }
+.texto-legal--pagina h1 { font-size: var(--fs-xl); line-height: 1.2; margin: var(--sp-3) 0; }
+.texto-legal--pagina h2 { font-size: var(--fs-lg); margin: var(--sp-5) 0 var(--sp-2); }
+.texto-legal--pagina p, .texto-legal--pagina li { line-height: 1.6; }
+.texto-legal--pagina .texto-legal__rascunho {
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-btn); font-weight: 700;
+  background: var(--alerta-bg); color: var(--alerta); border-left: 4px solid var(--alerta);
+}

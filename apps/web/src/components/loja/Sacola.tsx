@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { gravarSacola, lerSacolaGuardada } from "@/components/loja/ContadorSacola";
 import { api, mensagemDe } from "@/lib/api";
-import { alterarQuantidade, aplicarConferencia, type Conferencia, inicial, type ItemSacola, MAX_QUANTIDADE, reais } from "@/lib/loja";
+import { alterarQuantidade, aplicarConferencia, chavePedidos, type Conferencia, inicial, type ItemSacola, lerPedidos, MAX_QUANTIDADE, type PedidoGuardado, reais } from "@/lib/loja";
 
 type Estado =
   | { fase: "carregando" }
@@ -78,6 +78,7 @@ export function Sacola({ slug }: { slug: string }) {
         <Link href={base} className="loja__botao">
           Ver produtos
         </Link>
+        <MeusPedidos slug={slug} />
       </div>
     );
   }
@@ -137,11 +138,41 @@ export function Sacola({ slug }: { slug: string }) {
           </span>
           <strong>{reais(c.subtotal)}</strong>
         </p>
-        <p className="sacola__nota">Frete e forma de pagamento entram na finalização do pedido, que chega em breve à loja.</p>
+        <p className="sacola__nota">Entrega e pagamento você escolhe na próxima etapa.</p>
+        <Link href={`${base}/finalizar`} className="loja__botao" aria-disabled={ocupado}>
+          Finalizar pedido
+        </Link>
         <Link href={base} className="loja__botao loja__botao--contorno">
           Continuar comprando
         </Link>
       </div>
     </div>
+  );
+}
+
+/** Os últimos pedidos feitos neste aparelho, para voltar à página de cada um. */
+function MeusPedidos({ slug }: { slug: string }) {
+  const [pedidos, setPedidos] = useState<PedidoGuardado[]>([]);
+  useEffect(() => {
+    try {
+      setPedidos(lerPedidos(localStorage.getItem(chavePedidos(slug))));
+    } catch {
+      setPedidos([]);
+    }
+  }, [slug]);
+  if (pedidos.length === 0) return null;
+  return (
+    <nav className="sacola__pedidos" aria-label="Seus pedidos neste aparelho">
+      <p>Seus pedidos:</p>
+      <ul>
+        {pedidos.map((p) => (
+          <li key={p.token}>
+            <Link href={`/${slug}/pedido/${p.token}`} className="loja__link">
+              Pedido nº {p.number}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

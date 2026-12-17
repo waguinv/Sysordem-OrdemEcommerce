@@ -15,6 +15,12 @@ export type ProdutoLoja = Esquemas["StoreProduct"];
 export type VarianteLoja = Esquemas["StoreVariant"];
 export type Conferencia = Esquemas["CartQuoteOut"];
 export type LinhaConferida = Esquemas["CartLineOut"];
+export type EntregaLoja = Esquemas["StoreDeliveryOut"];
+export type OpcaoEntrega = Esquemas["StoreDeliveryOption"];
+export type PedidoLoja = Esquemas["StoreOrderOut"];
+export type PedidoCriado = Esquemas["StoreOrderCreated"];
+export type PixLoja = Esquemas["StorePixOut"];
+export type SituacaoPedido = PedidoLoja["status"];
 
 export const MAX_ITENS = 50;
 export const MAX_QUANTIDADE = 99;
@@ -164,4 +170,83 @@ export function avisoDaLinha(l: LinhaConferida): string | null {
   if (l.status === "ajustado") return `Só temos ${l.max_quantity} em estoque; ajustamos a quantidade.`;
   if (l.status === "indisponivel") return "Este item não está mais disponível e saiu da sacola.";
   return null;
+}
+
+// ---------- finalização e página do pedido (WEB-002, ADR-0045) ----------
+
+/** "Pronto em 1 dia útil", "Chega em 2 a 5 dias úteis", "Pronto hoje". */
+export function prazoDaOpcao(o: Pick<OpcaoEntrega, "kind" | "days_min" | "days_max">): string | null {
+  const { days_min: de, days_max: ate } = o;
+  if (de === null && ate === null) return null;
+  const verbo = o.kind === "retirada" ? "Pronto" : "Chega";
+  const a = de ?? ate ?? 0;
+  const b = ate ?? de ?? 0;
+  if (b === 0) return o.kind === "retirada" ? "Pronto hoje" : "Chega hoje";
+  const dias = a === b ? `${b}` : `${a} a ${b}`;
+  return `${verbo} em ${dias} ${b === 1 ? "dia útil" : "dias úteis"}`;
+}
+
+const SITUACOES: Record<SituacaoPedido, string> = {
+  rascunho: "Em montagem",
+  aguardando_pagamento: "Aguardando pagamento",
+  confirmado: "Pagamento confirmado",
+  em_separacao: "Em separação",
+  embalado: "Embalado",
+  despachado: "A caminho",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+
+export const situacaoDoPedido = (s: SituacaoPedido) => SITUACOES[s] ?? s;
+
+/** "01310-100" a partir de 8 dígitos (ou o texto como veio). */
+export function formatarCep(cep: string): string {
+  const d = cep.replace(/\D/g, "");
+  return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : cep;
+}
+
+/** "(11) 98765-4321" a partir de 10 ou 11 dígitos. */
+export function formatarFone(fone: string): string {
+  const d = fone.replace(/\D/g, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return fone;
+}
+
+/** Link do WhatsApp da loja com a mensagem pronta (número brasileiro, só dígitos com DDD). */
+export function linkWhatsApp(numero: string, texto: string): string {
+  const d = numero.replace(/\D/g, "");
+  const completo = d.length <= 11 ? `55${d}` : d;
+  return `https://wa.me/${completo}?text=${encodeURIComponent(texto)}`;
+}
+
+export const mensagemDoPedido = (loja: string, numero: number) =>
+  `Olá, ${loja}! Fiz o pedido nº ${numero} na loja virtual e quero combinar o pagamento.`;
+
+/** Últimos pedidos feitos neste aparelho (o código é o acesso à página do pedido). */
+export interface PedidoGuardado {
+  token: string;
+  number: number;
+}
+
+export const chavePedidos = (slug: string) => `ordem-pedidos:${slug}`;
+const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+export const codigoValido = (token: string) => TOKEN_RE.test(token);
+
+export function lerPedidos(bruto: string | null): PedidoGuardado[] {
+  if (!bruto) return [];
+  try {
+    const lista: unknown = JSON.parse(bruto);
+    if (!Array.isArray(lista)) return [];
+    return lista
+      .filter((p): p is PedidoGuardado => typeof p?.token === "string" && codigoValido(p.token) && Number.isInteger(p?.number) && p.number > 0)
+      .slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+/** Põe o pedido no topo da lista (sem repetir número) e guarda no máximo 5. */
+export function lembrarPedido(lista: PedidoGuardado[], novo: PedidoGuardado): PedidoGuardado[] {
+  return [novo, ...lista.filter((p) => p.number !== novo.number)].slice(0, 5);
 }
