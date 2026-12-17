@@ -340,3 +340,8 @@ a { color: var(--positivo); }
 .previa-marca__link { color: var(--m-link); text-decoration: underline; font-size: var(--fs-sm); }
 .previa-marca__status { display: flex; gap: var(--sp-3); font-size: var(--fs-xs); font-weight: 700; margin: 0; }
 .previa-marca figcaption { font-size: var(--fs-xs); color: var(--m-texto-2); }
+
+/* Endereço que não existe ou loja fora do ar (app/not-found.tsx). */
+.nao-encontrado { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-5) var(--gutter); text-align: center; }
+.nao-encontrado h1 { margin: 0; font-size: var(--fs-xl); }
+.nao-encontrado p { margin: 0; color: var(--texto-2); }
