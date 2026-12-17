@@ -29,6 +29,7 @@ export const TELAS: readonly Tela[] = [
   T("CAT-01", "/app/produtos", "Produtos"),
   T("CAT-02", "/app/produtos/novo", "Novo produto"),
   T("CAT-03", "/app/produtos/[id]", "Produto"),
+  T("MAR-01", "/app/marca", "Marca da loja"),
 ];
 
 export const codigoCompleto = (t: Tela) => `${SIGLA_APP}-${t.codigo}`;
