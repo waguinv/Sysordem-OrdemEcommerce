@@ -47,3 +47,8 @@ SUP-001,Suporte,P0,A,Suporte padrão SysOrdem (backend): chamados do Preciso de 
 SUP-002,Suporte,P0,B,Suporte padrão SysOrdem (telas): Preciso de ajuda com código de tela + Meus chamados + cartão de suporte remoto + botão WhatsApp — spec 21,SUP-001,6
 WRK-001,Plataforma,P0,A,Worker com rotinas agendadas: vencimento de pedidos e reservas (ADR-0024),ORD-001;PAY-001,4
 DEP-001,Plataforma,P0,A,"Implantação no servidor compartilhado (ADR-0033): Compose de produção, nginx, backup, atualização automática com CI aprovado, versao.json e ensaio no CI",FND-001,6
+PNL-001,Painel,P0,B,"Telas de pedidos: lista com filtros, detalhe, confirmar, situação, cancelar, pagamento e WhatsApp",ORD-001;PAY-001,cronograma etapa 1
+PNL-002,Painel,P0,B,"Telas de clientes e fornecedores (lista, cadastro, edição, anonimizar)",CUS-001,cronograma etapa 2
+PNL-003,Painel,P0,B,"Telas de estoque (saldos, movimentos, estorno) e tabelas de preço",INV-001;PRI-001,cronograma etapa 3
+PNL-004,Painel,P0,B,"Configurações: empresa, Mercado Pago, Melhor Envio, entrega, WhatsApp, pedidos e automações",PAY-001;SHP-002;MSG-001;AUT-001,cronograma etapa 4
+PNL-005,Painel,P0,B,"Minha conta e equipe: verificação em duas etapas, membros, convites e plano",FND-003;FND-004;SUB-001,cronograma etapa 7
