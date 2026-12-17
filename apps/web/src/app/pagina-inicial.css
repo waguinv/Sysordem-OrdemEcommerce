@@ -167,3 +167,4 @@ html:has(.pi) { scroll-behavior: smooth; }
 .pi-rodape a { color: var(--so-branco); min-height: var(--tap-min); display: inline-flex; align-items: center; }
 .pi-botao--pequeno { white-space: nowrap; }
 @media (max-width: 420px) { .pi-marca small { display: none; } }
+.pi-pilula--cor { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }

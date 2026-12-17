@@ -174,6 +174,13 @@ const DORES = [
   },
 ];
 
+/** Cores do exemplo de grade: [nome, cor da peça, texto legível sobre ela]. */
+const CORES_EXEMPLO = [
+  ["Preto", "#1a1a1a", "#ffffff"],
+  ["Areia", "#d8c3a5", "#1a1a1a"],
+  ["Verde", "#2e7d32", "#ffffff"],
+] as const;
+
 const PASSOS = [
   { titulo: "Crie a sua conta", texto: "Nome, e-mail e senha. Sem cartão de crédito." },
   { titulo: "Abra a sua empresa", texto: "Escolha o endereço da loja. Os 14 dias de teste começam aqui." },
@@ -397,7 +404,9 @@ export default function PaginaInicial() {
             </div>
             <div className="pi-grade-demo" aria-label="Exemplo de grade: cores Preto, Areia e Verde; tamanhos PP a GG">
               <div className="pi-grade-demo__linha">
-                {["Preto", "Areia", "Verde"].map((c) => <span key={c} className="pi-pilula pi-pilula--ligada">{c}</span>)}
+                {CORES_EXEMPLO.map(([c, fundo, texto]) => (
+                  <span key={c} className="pi-pilula pi-pilula--cor" style={{ background: fundo, color: texto }}>{c}</span>
+                ))}
               </div>
               <div className="pi-grade-demo__linha">
                 {["PP", "P", "M", "G", "GG"].map((t) => <span key={t} className="pi-pilula pi-pilula--ligada">{t}</span>)}
