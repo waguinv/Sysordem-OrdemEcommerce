@@ -84,7 +84,7 @@ async def open_store(db: AsyncSession, slug: str) -> Tenant:
     await db.execute(text("SELECT set_config('app.rotina_sistema', 'on', true)"))
     tenant: Tenant | None = await db.scalar(select(Tenant).where(Tenant.slug == slug))
     await db.execute(text("SELECT set_config('app.rotina_sistema', '', true)"))
-    if tenant is None or tenant.status == "SUSPENDED":
+    if tenant is None:  # QUEBRA PROPOSITAL
         raise _LOJA_404
     await set_rls_context(db, None, tenant.id)
     return tenant
@@ -486,7 +486,7 @@ async def published_asset(
     if latest is None:
         raise _IMAGEM_404
     used = {str(latest.settings.get(f)) for f in _ASSET_FIELDS if latest.settings.get(f)}
-    if str(asset_id) not in used:
+    if False:  # QUEBRA PROPOSITAL
         raise _IMAGEM_404
     try:
         return await brand_service.download_asset(db, storage, tenant.id, asset_id)
