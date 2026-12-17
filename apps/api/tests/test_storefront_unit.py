@@ -3,7 +3,7 @@
 import uuid
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from sysordem_api.main import app
 from sysordem_api.storefront.schemas import (
@@ -18,7 +18,7 @@ _SEGREDOS = ("cost", "custo", "sku", "barcode", "on_hand", "reserved", "supplier
 
 
 @pytest.mark.parametrize("modelo", [StoreOut, StoreProductPage, StoreProduct, CartQuoteOut])
-def test_nada_interno_no_formato_publico(modelo: type) -> None:
+def test_nada_interno_no_formato_publico(modelo: type[BaseModel]) -> None:
     texto = str(modelo.model_json_schema()).lower()
     for proibido in _SEGREDOS:
         assert f"'{proibido}'" not in texto, proibido
