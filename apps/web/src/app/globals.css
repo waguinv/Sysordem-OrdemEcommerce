@@ -389,3 +389,22 @@ a { color: var(--positivo); }
 .pedido-painel__historico { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); }
 .pedido-painel__nota { white-space: pre-wrap; margin: 0; }
 .pedido-painel__cobranca { flex-direction: column; align-items: flex-start; }
+
+/* ---------- clientes e fornecedores (PNL-002) */
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.rotulo { font-weight: 700; font-size: var(--fs-sm); padding: 0; margin-bottom: var(--sp-1); }
+.caixa { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap-min); font-size: var(--fs-sm); cursor: pointer; }
+.caixa input { width: 20px; height: 20px; flex: none; accent-color: var(--so-institucional); }
+.item-cadastro { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; min-height: var(--tap-min); }
+.item-cadastro__titulo { font-weight: 700; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.endereco-form { display: flex; flex-direction: column; gap: var(--sp-3); }
+.endereco-form > legend { float: left; width: 100%; }
+.endereco-form__acoes { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.endereco-form__acoes .botao--perigo { align-self: center; }
+.ficha { display: flex; flex-direction: column; gap: var(--sp-4); }
+.ficha__dados { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-2) var(--sp-4); margin: 0; font-size: var(--fs-sm); }
+.ficha__dados dt { font-weight: 700; color: var(--texto-2); }
+.ficha__dados dd { margin: 0; overflow-wrap: anywhere; }
+.ficha__texto { white-space: pre-line; }
+.acoes-linha { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+button.voltar { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
