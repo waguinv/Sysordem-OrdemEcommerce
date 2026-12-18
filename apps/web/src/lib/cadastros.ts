@@ -51,10 +51,10 @@ export function formatarTelefone(tel: string | null | undefined): string {
   return tel;
 }
 
-/** Link para abrir a conversa no WhatsApp (sem texto pronto); `null` sem telefone válido. */
+/** Link para abrir a conversa no WhatsApp (sem texto pronto); só celular (11 dígitos com DDD). */
 export function linkWhatsapp(tel: string | null | undefined): string | null {
   const d = digitos(tel ?? "");
-  return d.length === 10 || d.length === 11 ? `https://wa.me/55${d}` : null;
+  return d.length === 11 ? `https://wa.me/55${d}` : null;
 }
 
 export const formatarCep = (cep: string) => (/^\d{8}$/.test(cep) ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep);
@@ -272,4 +272,67 @@ export function idDuplicado(code: string, details: unknown): string | null {
   if (code !== "documento_ja_cadastrado" || !details || typeof details !== "object") return null;
   const id = (details as Record<string, unknown>).id;
   return typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+// ---------- conferência antes de enviar (a mesma regra do servidor, parties/documents.py) ----------
+// O servidor responde 422 sem dizer o campo quando a regra envolve mais de um campo (ex.: CPF
+// que não confere com o tipo de pessoa), para não devolver o que foi digitado. Por isso a tela
+// confere antes e aponta o campo; o servidor confere tudo de novo.
+
+export const normalizarDocumento = (doc: string) => doc.replace(/[\s./-]/g, "").toUpperCase();
+
+function dv(valores: number[], pesos: number[]): number {
+  const resto = valores.reduce((s, v, i) => s + v * pesos[i]!, 0) % 11;
+  return resto < 2 ? 0 : 11 - resto;
+}
+
+export function cpfValido(doc: string): boolean {
+  if (!/^\d{11}$/.test(doc) || new Set(doc).size === 1) return false;
+  const n = [...doc].map(Number);
+  const p = (de: number) => Array.from({ length: de - 1 }, (_, i) => de - i);
+  return n[9] === dv(n.slice(0, 9), p(10)) && n[10] === dv(n.slice(0, 10), p(11));
+}
+
+const CNPJ_P1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+const CNPJ_P2 = [6, ...CNPJ_P1];
+
+/** CNPJ numérico ou alfanumérico (IN RFB 2.229/2024): valor de cada caractere = código ASCII − 48. */
+export function cnpjValido(doc: string): boolean {
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(doc) || new Set(doc).size === 1) return false;
+  const v = [...doc].map((c) => c.charCodeAt(0) - 48);
+  return v[12] === dv(v.slice(0, 12), CNPJ_P1) && v[13] === dv(v.slice(0, 13), CNPJ_P2);
+}
+
+/** Com DDD (10 ou 11 dígitos), aceita +55 na frente. */
+export function telefoneValido(tel: string): boolean {
+  let d = digitos(tel);
+  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
+  return (d.length === 10 || d.length === 11) && d[0] !== "0";
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function problemaComum(tipo: TipoPessoa, documento: string, telefone: string, email: string): string | null {
+  const doc = normalizarDocumento(documento);
+  if (doc) {
+    if (tipo === "pf" && !cpfValido(doc)) return "CPF inválido: confira os números.";
+    if (tipo === "pj" && !cnpjValido(doc)) return "CNPJ inválido: confira os números.";
+  }
+  if (telefone.trim() && !telefoneValido(telefone)) return "Telefone inválido: use o DDD, por exemplo (11) 98765-4321.";
+  if (email.trim() && !EMAIL.test(email.trim())) return "E-mail inválido.";
+  return null;
+}
+
+/** Primeiro problema do cliente antes de enviar; `null` se está bom. Documento mascarado não é conferido. */
+export function problemaCliente(d: DadosCliente, documentoMascarado = false): string | null {
+  if (d.nome.trim().length < 2) return "Informe o nome (pelo menos 2 letras).";
+  const comum = problemaComum(d.tipo, documentoMascarado ? "" : d.documento, d.telefone, d.email);
+  if (comum) return comum;
+  const i = d.enderecos.findIndex((a) => problemaEndereco(a));
+  return i >= 0 ? `Endereço ${i + 1}: ${problemaEndereco(d.enderecos[i]!)}.` : null;
+}
+
+export function problemaFornecedor(d: DadosFornecedor): string | null {
+  if (d.nome.trim().length < 2) return "Informe o nome (pelo menos 2 letras).";
+  return problemaComum(d.tipo, d.documento, d.telefone, d.email);
 }

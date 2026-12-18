@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { AvisoVersao } from "@/components/AvisoVersao";
 import { type Sessao, SessaoContexto } from "@/components/Sessao";
@@ -20,8 +20,13 @@ const ITENS = [
 
 function Menu({ caminho, permissoes }: { caminho: string; permissoes: ReadonlySet<string> }) {
   const itens = ITENS.filter((i) => i.permissao === null || permissoes.has(i.permissao));
+  const nav = useRef<HTMLElement>(null);
+  // No celular o menu rola de lado: traz a aba ativa para a vista (senão ela fica cortada na beirada).
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [caminho]);
   return (
-    <nav className="menu" aria-label="Menu do painel">
+    <nav ref={nav} className="menu" aria-label="Menu do painel">
       {itens.map((i) => {
         const ativo = i.href === "/app" ? caminho === "/app" : caminho.startsWith(i.href);
         return (

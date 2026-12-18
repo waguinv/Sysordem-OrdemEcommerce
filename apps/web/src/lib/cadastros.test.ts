@@ -65,6 +65,7 @@ describe("formatação", () => {
     expect(formatarTelefone("11987654321")).toBe("(11) 98765-4321");
     expect(formatarTelefone("1134567890")).toBe("(11) 3456-7890");
     expect(linkWhatsapp("11987654321")).toBe("https://wa.me/5511987654321");
+    expect(linkWhatsapp("1134567890")).toBeNull(); // fixo não tem WhatsApp
     expect(linkWhatsapp("123")).toBeNull();
     expect(linkWhatsapp(null)).toBeNull();
   });
@@ -150,5 +151,33 @@ describe("fornecedor", () => {
   it("apagar o contato envia null", () => {
     const d = { ...fornecedorParaForm(fornecedor), contato: "" };
     expect(alteracoesFornecedor(fornecedor, d)).toEqual({ contact_name: null });
+  });
+});
+
+describe("conferência antes de enviar", () => {
+  it("valida CPF e CNPJ (numérico e alfanumérico) pela mesma regra do servidor", async () => {
+    const { cpfValido, cnpjValido, normalizarDocumento } = await import("./cadastros");
+    expect(cpfValido("52998224725")).toBe(true);
+    expect(cpfValido("11111111111")).toBe(false);
+    expect(cpfValido("52998224724")).toBe(false);
+    expect(cnpjValido("11222333000181")).toBe(true);
+    expect(cnpjValido("11222333000180")).toBe(false);
+    expect(cnpjValido(normalizarDocumento("12.ABC.345/01DE-35"))).toBe(true);
+  });
+
+  it("aponta o campo com problema no cliente e no fornecedor", async () => {
+    const { problemaCliente, problemaFornecedor, fornecedorParaForm } = await import("./cadastros");
+    const base = clienteParaForm(cliente);
+    expect(problemaCliente(base)).toBeNull();
+    expect(problemaCliente({ ...base, documento: "111.111.111-11" })).toBe("CPF inválido: confira os números.");
+    expect(problemaCliente({ ...base, documento: "111.111.111-11" }, true)).toBeNull();
+    expect(problemaCliente({ ...base, telefone: "98765" })).toMatch(/^Telefone inválido/);
+    expect(problemaCliente({ ...base, telefone: "+55 11 98765-4321" })).toBeNull();
+    expect(problemaCliente({ ...base, email: "ana@" })).toBe("E-mail inválido.");
+    const f = fornecedorParaForm({
+      id: "f", kind: "pj", name: "Fornecedor", trade_name: null, document: null, contact_name: null,
+      email: null, phone: null, notes: null, status: "ativo", created_at: "", updated_at: "",
+    });
+    expect(problemaFornecedor({ ...f, documento: "12.345.678/0001-00" })).toBe("CNPJ inválido: confira os números.");
   });
 });

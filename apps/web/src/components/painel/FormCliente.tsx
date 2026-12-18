@@ -10,7 +10,7 @@ import {
   LIMITE_ENDERECOS,
   type ListaPreco,
   nomeDocumento,
-  problemaEndereco,
+  problemaCliente,
   UFS,
 } from "@/lib/cadastros";
 
@@ -44,9 +44,9 @@ export function FormCliente({ inicial, tipoFixo, documentoMascarado, listas, rot
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    const ruim = d.enderecos.map((a, i) => [i, problemaEndereco(a)] as const).find(([, p]) => p);
-    if (ruim) {
-      setErro(`Endereço ${ruim[0] + 1}: ${ruim[1]}.`);
+    const problema = problemaCliente(d, Boolean(documentoMascarado));
+    if (problema) {
+      setErro(problema);
       return;
     }
     setErro(null);
