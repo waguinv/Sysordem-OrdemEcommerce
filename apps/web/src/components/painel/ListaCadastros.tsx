@@ -115,7 +115,10 @@ export function ListaCadastros<T extends Item>({ titulo, recurso, base, podeCada
               <button type="button" className="botao" onClick={() => { setBusca(""); filtrar({ situacao: "", q: "" }); }}>Limpar filtros</button>
             </>
           ) : (
-            vazio
+            <>
+              {vazio}
+              <button type="button" className="botao" onClick={() => filtrar({ situacao: "inativo" })}>Ver inativos</button>
+            </>
           )}
         </div>
       ) : (

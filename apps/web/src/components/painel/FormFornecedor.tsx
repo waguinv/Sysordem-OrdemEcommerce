@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 
 import { Erro } from "@/components/Acesso";
-import { type DadosFornecedor, nomeDocumento } from "@/lib/cadastros";
+import { type DadosFornecedor, nomeDocumento, problemaFornecedor } from "@/lib/cadastros";
 
 interface Props {
   inicial: DadosFornecedor;
@@ -21,6 +21,11 @@ export function FormFornecedor({ inicial, tipoFixo, rotulo, onSalvar }: Props) {
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
+    const problema = problemaFornecedor(d);
+    if (problema) {
+      setErro(problema);
+      return;
+    }
     setErro(null);
     setEnviando(true);
     const falha = await onSalvar(d);
