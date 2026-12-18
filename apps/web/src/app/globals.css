@@ -408,3 +408,23 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ficha__texto { white-space: pre-line; }
 .acoes-linha { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
 button.voltar { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+
+/* ---------- PNL-003: estoque e tabelas de preço ---------- */
+.saldo { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
+.saldo__nome a { font-weight: 700; color: var(--texto); }
+.saldo__sku { display: block; }
+.saldo__numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; }
+.saldo__numeros div { display: flex; flex-direction: column; gap: 2px; }
+.saldo__numeros dt { font-size: var(--fs-sm); color: var(--texto-2); }
+.saldo__numeros dd { margin: 0; font-weight: 700; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.saldo__zerado dd { color: var(--alerta); }
+.linha-mov { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); }
+.linha-mov__topo { display: flex; flex-direction: column; gap: 2px; }
+.lista .linha-mov .link-botao { width: auto; align-self: flex-start; }
+.achados { list-style: none; margin: var(--sp-1) 0 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--r-btn); overflow: hidden; }
+.achados li + li { border-top: 1px solid var(--borda); }
+.achados button {
+  width: 100%; min-height: 48px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: var(--sp-2) var(--sp-3); background: var(--card); color: var(--texto); border: 0; cursor: pointer; text-align: left;
+}
+.achados button:disabled { opacity: .6; cursor: default; }
