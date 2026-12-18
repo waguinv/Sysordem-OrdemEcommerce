@@ -428,3 +428,10 @@ button.voltar { background: none; border: 0; padding: 0; color: inherit; cursor:
   padding: var(--sp-2) var(--sp-3); background: var(--card); color: var(--texto); border: 0; cursor: pointer; text-align: left;
 }
 .achados button:disabled { opacity: .6; cursor: default; }
+
+/* ---------- PNL-004: configurações ---------- */
+.bloco-config { display: flex; flex-direction: column; gap: var(--sp-3); }
+.bloco-config__titulo { min-height: 44px; }
+fieldset.form { border: 0; padding: 0; margin: 0; min-width: 0; }
+.prazo-faixa { flex-wrap: nowrap; align-items: center; gap: var(--sp-2); }
+.prazo-faixa input { width: 4.5rem; min-width: 0; }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { RetornoConexao } from "@/components/RetornoConexao";
+
 import "./pagina-inicial.css";
 
 /**
@@ -88,19 +90,19 @@ const RECURSOS: Recurso[] = [
   {
     titulo: "Estoque sem furo",
     texto: "Cada entrada, saída e reserva vira um lançamento registrado. Pedido reserva a peça na hora: você não vende o que não tem, e sabe quem mexeu em quê.",
-    situacao: "nucleo",
+    situacao: "disponivel",
     icone: I.caixas,
   },
   {
     titulo: "Pedidos de todos os canais",
     texto: "Balcão, WhatsApp e loja no mesmo fluxo: aguardando pagamento, pago, separado, enviado, entregue. Desconto com limite por empresa.",
-    situacao: "nucleo",
+    situacao: "disponivel",
     icone: I.pedido,
   },
   {
     titulo: "Atacado e varejo",
     texto: "Tabelas de preço e regras por quantidade: o mesmo produto com preço de varejo e de atacado, calculado pelo sistema, nunca na mão.",
-    situacao: "nucleo",
+    situacao: "disponivel",
     icone: I.dinheiro,
   },
   {
@@ -112,7 +114,7 @@ const RECURSOS: Recurso[] = [
   {
     titulo: "Clientes e fornecedores",
     texto: "Cadastro com CPF ou CNPJ, consentimento registrado e dados pessoais protegidos conforme a LGPD.",
-    situacao: "nucleo",
+    situacao: "disponivel",
     icone: I.pessoas,
   },
   {
@@ -130,7 +132,7 @@ const RECURSOS: Recurso[] = [
   {
     titulo: "A cara da sua marca",
     texto: "Logo e cores da sua empresa, com contraste ajustado automaticamente para tudo continuar legível.",
-    situacao: "nucleo",
+    situacao: "disponivel",
     icone: I.pincel,
   },
   {
@@ -300,6 +302,7 @@ export default function PaginaInicial() {
   const disponiveis = RECURSOS.filter((r) => r.situacao === "disponivel").length;
   return (
     <div className="pi">
+      <RetornoConexao />
       <a className="pi-pular" href="#conteudo">Pular para o conteúdo</a>
       <header className="pi-topo">
         <div className="pi-largura pi-topo__linha">

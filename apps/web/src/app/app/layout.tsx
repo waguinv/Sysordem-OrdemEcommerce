@@ -18,6 +18,7 @@ const ITENS = [
   { href: "/app/clientes", nome: "Clientes", permissao: "clientes.ver" },
   { href: "/app/fornecedores", nome: "Fornecedores", permissao: "fornecedores.ver" },
   { href: "/app/marca", nome: "Marca", permissao: "marca.editar" },
+  { href: "/app/configuracoes", nome: "Configurações", permissao: "empresa.ver" },
 ] as const;
 
 function Menu({ caminho, permissoes }: { caminho: string; permissoes: ReadonlySet<string> }) {
