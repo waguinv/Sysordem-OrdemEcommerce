@@ -246,7 +246,7 @@ function BuscaVariante({ onEscolher, jaAdicionadas, cheio }: { onEscolher: (s: S
             const ja = jaAdicionadas.includes(s.variant_id);
             return (
               <li key={s.variant_id}>
-                <button type="button" disabled={ja} onClick={() => onEscolher(s)}>
+                <button type="button" disabled={ja} onClick={() => { onEscolher(s); setBusca(""); }}>
                   <span>{nomeItem(s)}</span>
                   <span className="small muted">{ja ? "já na lista" : `${s.sku} · ${quantidade(s.on_hand)} na prateleira`}</span>
                 </button>
