@@ -9,8 +9,8 @@ Ao concluir uma etapa, marque aqui a situação e a versão.
 
 | # | Datas | Etapa | Tarefas | Situação |
 |---|---|---|---|---|
-| 1 | 17–18/12 | **Pedidos no painel:** lista com filtros, detalhe, confirmar, mudar situação, cancelar, registrar pagamento, WhatsApp do cliente | PNL-001 | em andamento |
-| 2 | 19/12 | **Clientes e fornecedores:** lista, busca, cadastro, edição, anonimizar (LGPD) | PNL-002 | pendente |
+| 1 | 17–18/12 | **Pedidos no painel:** lista com filtros, detalhe, confirmar, mudar situação, cancelar, registrar pagamento, WhatsApp do cliente | PNL-001 | **feita** em 17/12 (PR #90) |
+| 2 | 19/12 | **Clientes e fornecedores:** lista, busca, cadastro, edição, anonimizar (LGPD) | PNL-002 | próxima |
 | 3 | 20/12 | **Estoque e preços:** saldos, entrada, ajuste e estorno; tabelas de preço atacado/varejo | PNL-003 | pendente |
 | 4 | 21–22/12 | **Configurações:** dados da empresa, conectar Mercado Pago e Melhor Envio, formas e faixas de entrega, WhatsApp, prazos de pedido, automações | PNL-004 | pendente |
 | 5 | 23–24/12 | **Expedição:** separação, conferência, leitura pela câmera, romaneio, retirada, etiquetas de volume e de produto | FUL-002, FUL-003 | pendente |
