@@ -539,6 +539,7 @@ function Embalado({ tarefa }: { tarefa: Tarefa }) {
   return (
     <div className="cartao bloco-config">
       <h2 className="subtitulo">{tarefa.packages.length === 1 ? "1 volume" : `${tarefa.packages.length} volumes`}</h2>
+      <Link className="botao" href={`/app/expedicao/${tarefa.id}/etiquetas`}>Imprimir etiquetas dos volumes</Link>
       <ul className="small">
         {tarefa.packages.map((v) => (
           <li key={v.code}>

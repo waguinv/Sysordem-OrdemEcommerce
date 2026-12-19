@@ -95,6 +95,7 @@ export default function ProdutoDetalhe() {
       <h2 className="bloco__titulo">
         {produto.variants.length} {produto.variants.length === 1 ? "variante" : "variantes"}
       </h2>
+      <Link className="botao" href={`/app/produtos/${produto.id}/etiquetas`}>Imprimir etiquetas</Link>
       <ul className="lista variantes">
         {produto.variants.map((v) => (
           <li key={v.id}>

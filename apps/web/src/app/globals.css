@@ -449,3 +449,30 @@ fieldset.form { border: 0; padding: 0; margin: 0; min-width: 0; }
 .campo--curto { max-width: 16rem; }
 .linha-mov--ok { border-color: var(--positivo); }
 .codigo-retirada { font-size: 2rem; font-weight: 800; letter-spacing: 0.12em; }
+
+/* Etiquetas (FUL-003): prévia na tela e impressão só das etiquetas */
+.folha-etiquetas { display: flex; flex-wrap: wrap; gap: 2mm; background: #fff; padding: var(--sp-3); border-radius: var(--r-btn); }
+.folha-etiquetas > article {
+  width: var(--etq-l); height: var(--etq-a); box-sizing: border-box; overflow: hidden; background: #fff; color: #000;
+  border: 1px dashed #999; padding: 2mm 3mm; display: flex; flex-direction: column; gap: 1mm; font-family: Arial, Helvetica, sans-serif;
+  break-inside: avoid; page-break-inside: avoid;
+}
+.codigo-barras { display: block; width: 100%; }
+.etiqueta-volume { font-size: 9pt; line-height: 1.2; }
+.etiqueta-volume__topo { display: flex; justify-content: space-between; gap: 2mm; }
+.etiqueta-volume__pedido { font-size: 14pt; }
+.etiqueta-volume__destino { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.etiqueta-volume__codigo { text-align: center; font-size: 11pt; font-weight: 700; letter-spacing: 0.05em; }
+.etiqueta-produto { font-size: 7pt; line-height: 1.15; gap: 0.5mm !important; padding: 1.5mm 2mm !important; }
+.etiqueta-produto__nome { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etiqueta-produto__grade { display: flex; justify-content: space-between; gap: 1mm; white-space: nowrap; }
+.etiqueta-produto__codigo { text-align: center; font-size: 6.5pt; letter-spacing: 0.04em; }
+@media print {
+  .topo, .menu, .rodape, .nao-imprimir, .conteudo > .aviso { display: none !important; }
+  body, .painel, .conteudo { background: #fff !important; padding: 0 !important; margin: 0 !important; max-width: none !important; min-height: 0 !important; }
+  .folha-etiquetas { padding: 0; gap: 0; border-radius: 0; }
+  .folha-etiquetas > article { border: 0; }
+  .folha-etiquetas:not(.folha-etiquetas--uma) > article { outline: 0.2mm dashed #bbb; }
+  .folha-etiquetas--uma > article { break-after: page; page-break-after: always; }
+  .folha-etiquetas--uma > article:last-child { break-after: auto; page-break-after: auto; }
+}
