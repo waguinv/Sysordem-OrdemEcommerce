@@ -104,7 +104,7 @@ html:has(.pi) { scroll-behavior: smooth; }
 .pi-recurso--planejado { background: transparent; border-style: dashed; }
 .pi-legenda { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .pi-chip { font-size: var(--fs-xs); font-weight: 700; border-radius: var(--r-chip); padding: 3px var(--sp-2); white-space: nowrap; }
-.pi-chip--disponivel { background: color-mix(in oklab, var(--positivo) 14%, var(--card)); color: var(--positivo); }
+.pi-chip--disponivel { background: color-mix(in oklab, var(--positivo) 14%, var(--card)); color: var(--texto); }
 .pi-chip--nucleo { background: color-mix(in oklab, var(--sobra) 12%, var(--card)); color: var(--sobra); }
 .pi-chip--homologacao { background: var(--alerta-bg); color: var(--alerta); }
 .pi-chip--planejado { background: var(--bg); color: var(--texto-2); border: 1px dashed var(--borda); }

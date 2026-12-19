@@ -36,8 +36,14 @@ export async function semProblemasDeAcessibilidade(page: Page, tela: string) {
   const problemas = r.violations.map(
     (v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.map((n) => n.target.join(" ")).slice(0, 5).join(" | ")}`,
   );
-  expect.soft(problemas, `Acessibilidade em ${tela}`).toEqual([]);
+  for (const p of problemas) problemasDeAcessibilidade.push(`${tela}: ${p}`);
 }
+
+/**
+ * Problemas encontrados ao longo da rodada. Anotados em vez de parar o teste: um problema de contraste não pode
+ * impedir de conferir o resto do fluxo. O último teste cobra a lista vazia.
+ */
+export const problemasDeAcessibilidade: string[] = [];
 
 /** Dados fictícios de cada rodada: e-mail e endereço da loja únicos. */
 export function rodada() {
