@@ -49,6 +49,7 @@ const NOMES_LIMITE: Record<Limite["key"], [string, string]> = {
   produtos: ["produto", "produtos"],
   usuarios: ["pessoa", "pessoas"],
   pedidos_mes: ["pedido no mês", "pedidos no mês"],
+  ia_fotos_mes: ["foto analisada pela IA no mês", "fotos analisadas pela IA no mês"],
 };
 
 export function textoLimite(l: Limite): string {

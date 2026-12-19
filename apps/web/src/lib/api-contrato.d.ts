@@ -4696,7 +4696,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "produtos" | "usuarios" | "pedidos_mes";
+            key: "produtos" | "usuarios" | "pedidos_mes" | "ia_fotos_mes";
             /**
              * Max
              * @description null = sem limite.
