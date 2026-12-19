@@ -242,3 +242,22 @@ def test_chave_do_arquivo_sempre_com_o_prefixo_da_empresa(
             ),
             {"id": uuid.uuid4(), "t": cenario.a, "k": f"tenants/{cenario.b}/brand/x.png"},
         )
+
+
+def test_marca_publicada_usa_as_regras_de_contraste_atuais(
+    cenario: Cenario, sync_engine: Engine
+) -> None:
+    """A11Y-001: uma versão publicada com cores calculadas por uma regra antiga é servida já
+    corrigida, sem o lojista publicar de novo; o registro da versão continua como estava."""
+    _rascunho(cenario.ana, color_primary="#7c5cff")
+    _ok(cenario.ana.post("/api/v1/brand/publish"), 201)
+    with sync_engine.begin() as conn:  # simula tokens gravados por uma regra antiga
+        conn.execute(
+            text("UPDATE brand_versions SET tokens = jsonb_set(tokens, '{link}', '\"#ffff00\"')")
+        )
+    t = _ok(cenario.caio.get("/api/v1/brand/tokens"))
+    assert t["version"] == 1 and t["primary"] == "#7c5cff"
+    for fundo in (t["background"], t["surface"]):
+        assert colors.contrast(t["link"], fundo) >= 4.5
+    loja = _ok(cenario.caio.get("/api/v1/storefront/atelie-a"))
+    assert loja["brand"]["link"] == t["link"]

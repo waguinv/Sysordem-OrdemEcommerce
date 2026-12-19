@@ -47,6 +47,24 @@ def test_amarelo_e_cinza_claro_sao_corrigidos_sozinhos(cor: str) -> None:
     assert link.chosen == cor and link.ratio_chosen < 4.5 <= link.ratio_used
 
 
+@pytest.mark.parametrize(
+    ("cor", "fundo"),
+    [
+        ("#7c5cff", "#ffffff"),
+        ("#ffeb3b", "#ffffff"),
+        ("#1b5e20", "#fafafa"),
+        ("#3b0a8f", "#0b0f1c"),
+    ],
+)
+def test_link_foco_e_texto_secundario_legiveis_tambem_nos_cartoes(cor: str, fundo: str) -> None:
+    """A11Y-001: botões com contorno e links ficam sobre cartões, não só sobre o fundo."""
+    tokens, _ = colors.build_tokens(_settings(color_primary=cor, color_background=fundo), None)
+    for superficie in (tokens.background, tokens.surface):
+        assert colors.contrast(tokens.link, superficie) >= 4.5
+        assert colors.contrast(tokens.text_muted, superficie) >= 4.5
+        assert colors.contrast(tokens.focus, superficie) >= 3.0
+
+
 def test_cor_com_contraste_nao_e_mexida() -> None:
     tokens, adjustments = colors.build_tokens(_settings(color_primary="#1b5e20"), 3)
     assert adjustments == []
