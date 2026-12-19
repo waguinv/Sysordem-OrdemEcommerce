@@ -7,7 +7,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Erro } from "@/components/Acesso";
 import { usePode, useSessao } from "@/components/Sessao";
 import { api, ErroApi, mensagemDe } from "@/lib/api";
-import { type Convite, emailValido, faltaMfa, type Membro, nomePapel, PAPEIS, type Papel, papeisQuePodeDar, podeMexerEm } from "@/lib/conta";
+import { type Convite, emailValido, faltaMfa, type SituacaoMfa, type Membro, nomePapel, PAPEIS, type Papel, papeisQuePodeDar, podeMexerEm } from "@/lib/conta";
 import { formatarData } from "@/lib/formato";
 
 /** Erro de ação sensível com o caminho até o pré-requisito (verificação em duas etapas). */
@@ -34,6 +34,7 @@ export default function Equipe() {
   const [convites, setConvites] = useState<Convite[]>([]);
   const [erro, setErro] = useState<unknown>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [mfa, setMfa] = useState<SituacaoMfa | null>(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -46,6 +47,8 @@ export default function Equipe() {
   }, []);
 
   useEffect(() => { if (pode) void carregar(); }, [carregar, pode]);
+  // Convidar e trocar papéis exigem a verificação em duas etapas: avisa antes, com o caminho.
+  useEffect(() => { if (gerenciar) api<SituacaoMfa>("GET", "/me/mfa").then(setMfa, () => undefined); }, [gerenciar]);
 
   async function acao(fn: () => Promise<unknown>, ok: string) {
     setErro(null);
@@ -72,6 +75,9 @@ export default function Equipe() {
 
   const eu = sessao.usuario.id;
   const papeis = papeisQuePodeDar(sessao.papel);
+  const donos = membros?.filter((m) => m.role === "dono").length ?? 0;
+  const souUnicoDono = sessao.papel === "dono" && donos <= 1;
+  const precisaMfa = mfa?.available && mfa.required ? (!mfa.enabled ? "ativar" : !mfa.session_verified ? "entrar_de_novo" : null) : null;
   return (
     <section className="pagina">
       <h1 className="titulo-pagina">Equipe e convites</h1>
@@ -84,6 +90,13 @@ export default function Equipe() {
         </dl>
       </details>
 
+      {gerenciar && precisaMfa && (
+        <p className="aviso alerta">
+          Para convidar pessoas, trocar papéis ou tirar alguém da empresa, {precisaMfa === "ativar" ? "ative" : "entre de novo usando"} a
+          verificação em duas etapas.{" "}
+          {precisaMfa === "ativar" ? <Link href="/app/conta">Ir para Minha conta</Link> : "Use Sair, no topo, e entre com o código."}
+        </p>
+      )}
       {gerenciar && <Convidar papeis={papeis} onConvidar={(email, papel) => acao(() => api("POST", "/tenant/invites", { email, role: papel }), `Convite enviado para ${email}. O link vale 7 dias.`)} />}
 
       {convites.length > 0 && (
@@ -162,7 +175,7 @@ export default function Equipe() {
               ) : (
                 <span className="etiqueta">{nomePapel(m.role)}</span>
               )}
-              {m.user_id === eu && (
+              {m.user_id === eu && !souUnicoDono && (
                 <button
                   type="button"
                   className="link-botao"
