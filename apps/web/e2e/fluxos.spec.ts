@@ -107,13 +107,13 @@ test.describe("painel", () => {
     await page.getByRole("button", { name: "Começar a separar" }).click();
     await page.getByLabel("Código da peça separada").fill(codigoDaPeca);
     await page.getByRole("button", { name: "OK", exact: true }).click();
-    await expect(page.getByText(/1 de 1/)).toBeVisible();
+    await expect(page.locator('p[aria-live="polite"]').filter({ hasText: /1 de 1/ })).toBeVisible();
     await page.getByRole("button", { name: "Terminar a separação" }).click();
 
     await page.getByRole("button", { name: "Começar a conferir" }).click();
     await page.getByLabel("Código da peça conferida").fill(codigoDaPeca);
     await page.getByRole("button", { name: "OK", exact: true }).click();
-    await expect(page.getByText(/1 de 1/)).toBeVisible();
+    await expect(page.locator('p[aria-live="polite"]').filter({ hasText: /1 de 1/ })).toBeVisible();
     await semProblemasDeAcessibilidade(page, "conferência");
     await page.getByRole("button", { name: "Fechar 1 volume" }).click();
     await expect(page.getByText("Pedido embalado.")).toBeVisible();
@@ -125,7 +125,7 @@ test.describe("painel", () => {
     await semProblemasDeAcessibilidade(page, "retirada no balcão");
     await page.getByLabel("Código de retirada").fill(tarefa.pickup_code!);
     await page.getByRole("button", { name: "OK", exact: true }).click();
-    await expect(page.getByText(/entregue/)).toBeVisible();
+    await expect(page.getByText(/Pedido nº \d+ entregue/)).toBeVisible();
 
     await page.goto("/app/expedicao");
     await semProblemasDeAcessibilidade(page, "fila da expedição");
