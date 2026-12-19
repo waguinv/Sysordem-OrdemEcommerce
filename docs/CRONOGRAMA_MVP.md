@@ -16,8 +16,8 @@ Ao concluir uma etapa, marque aqui a situação e a versão.
 | 5 | 23–24/12 | **Expedição:** separação, conferência, leitura pela câmera, romaneio, retirada, etiquetas de volume e de produto | FUL-002, FUL-003 | **feita** em 18/12 (PRs #98 e #99), conferida no celular; leitura pela câmera só onde o navegador lê código de barras (Chrome/Android), no iPhone vale leitor USB/Bluetooth ou digitar; impressão em papel não testada |
 | – | 25/12 | Natal (sem trabalho planejado) | | |
 | 6 | 26/12 | **Caixa (PDV) no celular:** abrir e fechar caixa, venda rápida, sangria/suprimento, recibo com a marca | POS-002 | **feita** em 19/12 (PRs #101 e #102), conferida no celular sem abrir caixa na empresa real; venda real e impressão do recibo em papel não testadas |
-| 7 | 27/12 | **Suporte e conta:** Preciso de ajuda, Meus chamados, suporte remoto, verificação em duas etapas, equipe e convites, plano contratado | SUP-002, PNL-005 | próxima |
-| 8 | 28/12 | **Produto por foto com IA:** servidor (hoje responde "não implementado") e tela | AI-001 (2/2), AI-001 tela | pendente |
+| 7 | 27/12 | **Suporte e conta:** Preciso de ajuda, Meus chamados, suporte remoto, verificação em duas etapas, equipe e convites, plano contratado | SUP-002, PNL-005 | **feita** em 19/12 (PRs #103 e #104), conferida no celular sem abrir chamado, ativar a verificação nem convidar; Central, suporte remoto, leitura do QR por aplicativo real e e-mail de convite não testados de ponta a ponta |
+| 8 | 28/12 | **Produto por foto com IA:** servidor (hoje responde "não implementado") e tela | AI-001 (2/2), AI-001 tela | próxima |
 | 9 | 29–30/12 | **Contas a pagar e receber:** contrato, servidor e telas | FIN-001 | pendente |
 | 10 | 31/12 e 02/01 | **Acessibilidade e testes de ponta a ponta** dos fluxos principais (comprar na loja, vender no caixa, separar e despachar) | A11Y-001 | pendente |
 | – | 01/01 | Ano-novo (sem trabalho planejado) | | |
