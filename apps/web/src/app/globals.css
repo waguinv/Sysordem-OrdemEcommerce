@@ -469,6 +469,7 @@ fieldset.form { border: 0; padding: 0; margin: 0; min-width: 0; }
 .etiqueta-produto__codigo { text-align: center; font-size: 6.5pt; letter-spacing: 0.04em; }
 @media print {
   .topo, .menu, .rodape, .nao-imprimir, .conteudo > .aviso { display: none !important; }
+  .recibo { box-shadow: none; border: 0; margin: 0; padding: 0; }
   body, .painel, .conteudo { background: #fff !important; padding: 0 !important; margin: 0 !important; max-width: none !important; min-height: 0 !important; }
   .folha-etiquetas { padding: 0; gap: 0; border-radius: 0; }
   .folha-etiquetas > article { border: 0; }
@@ -476,3 +477,37 @@ fieldset.form { border: 0; padding: 0; margin: 0; min-width: 0; }
   .folha-etiquetas--uma > article { break-after: page; page-break-after: always; }
   .folha-etiquetas--uma > article:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* Caixa (PDV, POS-002) */
+.linha-venda { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2) var(--sp-3); align-items: center; }
+.linha-venda__nome { display: flex; flex-direction: column; min-width: 0; grid-column: 1 / -1; }
+.linha-venda__qtd { display: flex; align-items: center; gap: var(--sp-2); }
+.linha-venda__qtd .botao { min-width: var(--tap-min); padding: 0; font-size: var(--fs-lg); }
+.linha-venda__qtd .num { min-width: 2.5ch; text-align: center; font-weight: 700; }
+.linha-venda__total { font-weight: 700; justify-self: end; }
+.totais { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.totais--grande { font-size: var(--fs-lg); border-top: 1px solid var(--borda); padding-top: var(--sp-3); }
+.forma-pagamento { border: 1px solid var(--borda); border-radius: var(--r-btn); padding: var(--sp-3); margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.forma-pagamento label { display: flex; flex-direction: column; gap: var(--sp-1); }
+.resumo-caixa { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2) var(--sp-3); margin: 0; }
+.resumo-caixa dd { margin: 0; text-align: right; }
+.resumo-caixa__linha { display: contents; }
+.recibo {
+  --recibo-cor: #111; width: 100%; max-width: 80mm; margin: 0 auto; background: #fff; color: #000; padding: 4mm;
+  font-family: "Courier New", Courier, monospace; font-size: 10pt; line-height: 1.35; border-radius: var(--r-btn);
+  display: flex; flex-direction: column; gap: 2mm;
+}
+.recibo p { margin: 0; }
+.recibo__topo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1mm; border-bottom: 2px solid var(--recibo-cor); padding-bottom: 2mm; }
+.recibo__logo { max-width: 50mm; max-height: 18mm; object-fit: contain; }
+.recibo__nome { font-size: 13pt; }
+.recibo__slogan, .recibo__miudo { font-size: 8.5pt; }
+.recibo__titulo { text-align: center; font-weight: 700; font-size: 8.5pt; }
+.recibo__cancelado { text-align: center; font-weight: 800; border: 2px solid #000; padding: 1mm; }
+.recibo__itens { width: 100%; border-collapse: collapse; }
+.recibo__itens td { padding: 1mm 0; vertical-align: top; border-bottom: 1px dashed #999; }
+.recibo__itens td.num { text-align: right; white-space: nowrap; padding-left: 2mm; }
+.recibo__totais { display: grid; grid-template-columns: 1fr auto; gap: 0.5mm 2mm; margin: 0; }
+.recibo__totais dd { margin: 0; text-align: right; white-space: nowrap; }
+.recibo__total { font-weight: 800; font-size: 12pt; }
+.recibo__rodape { text-align: center; border-top: 1px dashed #999; padding-top: 2mm; }
