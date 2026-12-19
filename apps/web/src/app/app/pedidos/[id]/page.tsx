@@ -7,6 +7,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Erro } from "@/components/Acesso";
 import { usePode } from "@/components/Sessao";
 import { api, type Esquemas, ErroApi, mensagemDe } from "@/lib/api";
+import { nomeSituacaoTarefa, passosComTarefa, type Tarefa } from "@/lib/expedicao";
 import { formatarDataHora } from "@/lib/formato";
 import { formatarFone } from "@/lib/loja";
 import { moeda, nomeCanal, nomePagamento } from "@/lib/painel";
@@ -43,6 +44,7 @@ export default function PedidoDetalhe() {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([]);
   const [whatsapp, setWhatsapp] = useState<Mensagem | null>(null);
+  const [tarefa, setTarefa] = useState<Tarefa | null>(null);
   const [naoAchado, setNaoAchado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -57,11 +59,14 @@ export default function PedidoDetalhe() {
       setCobrancas(c);
       // A mensagem do WhatsApp muda com a situação; sem telefone do cliente, não há link.
       setWhatsapp(p.customer?.phone ? await api<Mensagem>("GET", `${caminho}/whatsapp`).catch(() => null) : null);
+      // Pedido pago anda pela expedição (separar, conferir, romaneio): a tarefa diz onde ele está.
+      const naExpedicao = podeExpedir && ["confirmado", "em_separacao", "embalado", "despachado"].includes(p.status);
+      setTarefa(naExpedicao ? await api<Tarefa>("GET", `${caminho}/fulfillment`).catch(() => null) : null);
     } catch (e) {
       if (e instanceof ErroApi && (e.status === 404 || e.status === 422)) setNaoAchado(true);
       else setErro(mensagemDe(e));
     }
-  }, [id]);
+  }, [id, podeExpedir]);
 
   useEffect(() => { void carregar(); }, [carregar]);
 
@@ -108,7 +113,8 @@ export default function PedidoDetalhe() {
   }
 
   const base = `/orders/${pedido.id}`;
-  const passos = podeExpedir ? proximosPassos(pedido.status, pedido.delivery.method) : [];
+  const manuais = podeExpedir ? proximosPassos(pedido.status, pedido.delivery.method) : [];
+  const passos = tarefa ? passosComTarefa(manuais, pedido.status) : manuais;
   const atrasado = vencido(pedido);
 
   return (
@@ -132,6 +138,7 @@ export default function PedidoDetalhe() {
         podeFechar={podeFechar}
         podeConfirmar={podeConfirmar}
         passos={passos}
+        tarefa={tarefa}
         whatsapp={whatsapp}
         onFechar={() => void agir(() => api("POST", `${base}/close`), "Pedido fechado: preço travado e estoque reservado.")}
         onConfirmar={(forma, nota) =>
@@ -262,16 +269,18 @@ function AcoesDoMomento(props: {
   podeFechar: boolean;
   podeConfirmar: boolean;
   passos: ReturnType<typeof proximosPassos>;
+  tarefa: Tarefa | null;
   whatsapp: Mensagem | null;
   onFechar: () => void;
   onConfirmar: (forma: FormaRecebida, nota: string) => Promise<boolean>;
   onPasso: (passo: Passo) => void;
 }) {
-  const { pedido, atrasado, ocupado, passos, whatsapp } = props;
+  const { pedido, atrasado, ocupado, passos, tarefa, whatsapp } = props;
+  const naFila = tarefa && !["despachado", "retirado", "cancelado"].includes(tarefa.status) ? tarefa : null;
   const [forma, setForma] = useState<FormaRecebida>("pix");
   const [nota, setNota] = useState("");
   const aguardando = pedido.status === "aguardando_pagamento";
-  const temAlgo = (pedido.status === "rascunho" && props.podeFechar) || (aguardando && props.podeConfirmar) || passos.length > 0 || whatsapp;
+  const temAlgo = (pedido.status === "rascunho" && props.podeFechar) || (aguardando && props.podeConfirmar) || passos.length > 0 || naFila || whatsapp;
   if (!temAlgo && !aguardando) return null;
 
   async function confirmar(e: FormEvent) {
@@ -315,6 +324,15 @@ function AcoesDoMomento(props: {
           </div>
           <button type="submit" className="botao primario" disabled={ocupado}>Confirmar pagamento recebido</button>
         </form>
+      )}
+      {naFila && (
+        <>
+          <p className="small">
+            Na expedição: <strong>{nomeSituacaoTarefa(naFila.status)}</strong>
+            {naFila.pickup_code && ` · código de retirada ${naFila.pickup_code}`}
+          </p>
+          <Link className="botao primario" href={`/app/expedicao/${naFila.id}`}>Abrir na expedição</Link>
+        </>
       )}
       {passos.length > 0 && (
         <div className="pedido-painel__passos">
