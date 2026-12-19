@@ -60,6 +60,7 @@ export default function ConfigAutomacoes() {
 
   const muda = <K extends keyof FormAutomacoes>(k: K, v: FormAutomacoes[K]) => {
     setAviso(null);
+    setErroSalvar(null);
     setF((x) => (x ? { ...x, [k]: v } : x));
   };
 

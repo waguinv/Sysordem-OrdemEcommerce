@@ -12,8 +12,8 @@ Ao concluir uma etapa, marque aqui a situação e a versão.
 | 1 | 17–18/12 | **Pedidos no painel:** lista com filtros, detalhe, confirmar, mudar situação, cancelar, registrar pagamento, WhatsApp do cliente | PNL-001 | **feita** em 17/12 (PR #90) |
 | 2 | 19/12 | **Clientes e fornecedores:** lista, busca, cadastro, edição, anonimizar (LGPD) | PNL-002 | **feita** em 18/12 (PRs #92 e #93), conferida no celular |
 | 3 | 20/12 | **Estoque e preços:** saldos, entrada, ajuste e estorno; tabelas de preço atacado/varejo | PNL-003 | **feita** em 18/12 (PRs #94 e #95), conferida no celular |
-| 4 | 21–22/12 | **Configurações:** dados da empresa, conectar Mercado Pago e Melhor Envio, formas e faixas de entrega, WhatsApp, prazos de pedido, automações | PNL-004 | próxima |
-| 5 | 23–24/12 | **Expedição:** separação, conferência, leitura pela câmera, romaneio, retirada, etiquetas de volume e de produto | FUL-002, FUL-003 | pendente |
+| 4 | 21–22/12 | **Configurações:** dados da empresa, conectar Mercado Pago e Melhor Envio, formas e faixas de entrega, WhatsApp, prazos de pedido, automações | PNL-004 | **feita** em 18/12 (PRs #96 e #97), conferida no celular; conectar Mercado Pago e Melhor Envio aguarda as contas |
+| 5 | 23–24/12 | **Expedição:** separação, conferência, leitura pela câmera, romaneio, retirada, etiquetas de volume e de produto | FUL-002, FUL-003 | próxima |
 | – | 25/12 | Natal (sem trabalho planejado) | | |
 | 6 | 26/12 | **Caixa (PDV) no celular:** abrir e fechar caixa, venda rápida, sangria/suprimento, recibo com a marca | POS-002 | pendente |
 | 7 | 27/12 | **Suporte e conta:** Preciso de ajuda, Meus chamados, suporte remoto, verificação em duas etapas, equipe e convites, plano contratado | SUP-002, PNL-005 | pendente |

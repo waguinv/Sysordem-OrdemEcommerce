@@ -67,6 +67,7 @@ export default function ConfigEntrega() {
 
   const muda = <K extends keyof FormEntrega>(k: K, v: FormEntrega[K]) => {
     setAviso(null);
+    setErroSalvar(null);
     setForm((f) => (f ? { ...f, [k]: v } : f));
   };
 
@@ -275,7 +276,10 @@ function EditorFaixa({ faixa, onFim }: { faixa?: Faixa; onFim: (mudou: boolean) 
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [apagar, setApagar] = useState(false);
-  const muda = <K extends keyof FormFaixa>(k: K, v: FormFaixa[K]) => setF((x) => ({ ...x, [k]: v }));
+  const muda = <K extends keyof FormFaixa>(k: K, v: FormFaixa[K]) => {
+    setErro(null);
+    setF((x) => ({ ...x, [k]: v }));
+  };
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
