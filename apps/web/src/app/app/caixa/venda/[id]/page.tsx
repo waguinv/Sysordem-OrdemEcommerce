@@ -70,6 +70,7 @@ export default function Recibo() {
     <section className="pagina">
       <div className="nao-imprimir pagina">
         {voltar}
+        <h1 className="titulo-pagina">Venda nº {p.number}</h1>
         {aviso && <p className="aviso ok" role="status">{aviso}</p>}
         <Erro texto={erro} />
         <div className="atalhos">

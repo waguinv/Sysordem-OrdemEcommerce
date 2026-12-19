@@ -130,7 +130,9 @@ async def get_brand(db: AsyncSession, tenant: Tenant) -> BrandOut:
 async def published_tokens(db: AsyncSession, tenant: Tenant) -> BrandTokens:
     latest = await _latest(db, tenant.id)
     if latest is not None:
-        return BrandTokens.model_validate(latest.tokens)
+        # Recalcula das escolhas publicadas: melhorias nas regras de contraste (A11Y-001) valem
+        # para todas as lojas sem publicar de novo. `latest.tokens` fica como registro da versão.
+        return colors.build_tokens(BrandSettings.model_validate(latest.settings), latest.version)[0]
     return colors.build_tokens(colors.default_settings(tenant.name), None)[0]
 
 

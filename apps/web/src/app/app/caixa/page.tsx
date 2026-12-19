@@ -224,6 +224,10 @@ function VendaRapida({ onCaixaMudou }: { onCaixaMudou: () => void }) {
   }
 
   function preencherFalta(i: number) {
+    if (!cotado) {
+      setErro("Aguarde o cálculo do total.");
+      return; // sem o total, "o que falta" sairia R$ 0,00
+    }
     setPagamentos((ps) => {
       const outras = ps.filter((_, j) => j !== i);
       const { falta } = situacaoPagamento(outras, total);
