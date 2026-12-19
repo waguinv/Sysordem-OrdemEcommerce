@@ -12,6 +12,7 @@ import { api, type Empresa, ErroApi, mensagemDe, type Usuario } from "@/lib/api"
 const ITENS = [
   { href: "/app", nome: "Início", permissao: null },
   { href: "/app/pedidos", nome: "Pedidos", permissao: "pedidos.ver" },
+  { href: "/app/expedicao", nome: "Expedição", permissao: "pedidos.expedir" },
   { href: "/app/produtos", nome: "Produtos", permissao: "catalogo.ver" },
   { href: "/app/estoque", nome: "Estoque", permissao: "estoque.ver" },
   { href: "/app/precos", nome: "Preços", permissao: "catalogo.ver" },

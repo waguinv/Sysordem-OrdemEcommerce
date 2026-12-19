@@ -7,8 +7,9 @@ import { Erro } from "@/components/Acesso";
 import { usePode } from "@/components/Sessao";
 import { api, mensagemDe } from "@/lib/api";
 import { type ConfigPedidos, opcoesPrazo, percentualParaApi, textoMinutos } from "@/lib/configuracoes";
+import type { ConfigExpedicao } from "@/lib/expedicao";
 
-/** ECO-CFG-06. Prazo para pagar (loja e balcão) e desconto máximo da equipe. */
+/** ECO-CFG-06. Prazo para pagar (loja e balcão), desconto máximo da equipe e leitura obrigatória na expedição. */
 export default function ConfigPedidosPagina() {
   const podeEditar = usePode("empresa.editar");
   const [cfg, setCfg] = useState<ConfigPedidos | null>(null);
@@ -105,6 +106,58 @@ export default function ConfigPedidosPagina() {
           )}
         </form>
       )}
+      <LeituraObrigatoria podeEditar={podeEditar} />
     </section>
+  );
+}
+
+/** Expedição: exigir a leitura do código de cada peça (padrão) ou deixar confirmar o item sem ler. */
+function LeituraObrigatoria({ podeEditar }: { podeEditar: boolean }) {
+  const podeVer = usePode("pedidos.expedir");
+  const [cfg, setCfg] = useState<ConfigExpedicao | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    if (!podeVer) return;
+    api<ConfigExpedicao>("GET", "/fulfillment-settings").then(setCfg, (e: unknown) => setErro(mensagemDe(e)));
+  }, [podeVer]);
+
+  async function mudar(exigir: boolean) {
+    setOcupado(true);
+    setErro(null);
+    setAviso(null);
+    try {
+      setCfg(await api<ConfigExpedicao>("PATCH", "/fulfillment-settings", { scan_required: exigir }));
+      setAviso(exigir ? "Leitura obrigatória ligada." : "Agora a equipe pode confirmar a peça sem ler o código.");
+    } catch (e) {
+      setErro(mensagemDe(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  if (!podeVer) return null;
+  return (
+    <div className="cartao bloco-config">
+      <h2 className="subtitulo">Expedição</h2>
+      {cfg === null ? (
+        erro ? <Erro texto={erro} /> : <p className="muted">Carregando…</p>
+      ) : (
+        <>
+          <label className="caixa">
+            <input type="checkbox" checked={cfg.scan_required} disabled={!podeEditar || ocupado} onChange={(e) => void mudar(e.target.checked)} />
+            Exigir a leitura do código de cada peça na separação e na conferência
+          </label>
+          <p className="small muted">
+            Com a leitura, a peça errada é barrada na hora. Desligada, a equipe pode confirmar o item sem ler, e isso fica registrado.
+          </p>
+          {!podeEditar && <p className="small muted">Só o dono ou um administrador muda esta regra.</p>}
+          <Erro texto={erro} />
+          {aviso && <p className="aviso ok" role="status">{aviso}</p>}
+        </>
+      )}
+    </div>
   );
 }
