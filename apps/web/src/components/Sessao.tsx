@@ -10,6 +10,8 @@ export interface Sessao {
   empresas: Empresa[];
   /** Ações liberadas na empresa ativa (GET /me/permissions). Só para mostrar ou esconder opções. */
   permissoes: ReadonlySet<string>;
+  /** Papel na empresa ativa (só para mostrar opções; o servidor confere). */
+  papel: "dono" | "administrador" | "equipe" | null;
   recarregar: () => Promise<void>;
 }
 

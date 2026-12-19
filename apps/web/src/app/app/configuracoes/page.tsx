@@ -34,7 +34,10 @@ export default function Configuracoes() {
           ))}
         </ul>
       )}
-      <p className="small muted">Marca e cores da loja ficam em <Link href="/app/marca">Marca</Link>.</p>
+      <p className="small muted">
+        Marca e cores da loja ficam em <Link href="/app/marca">Marca</Link>. Veja também o <Link href="/app/plano">plano contratado</Link> e a{" "}
+        <Link href="/app/conta">sua conta</Link> (verificação em duas etapas).
+      </p>
     </section>
   );
 }
