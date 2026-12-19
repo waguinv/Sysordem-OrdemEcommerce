@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 BillingSituation = Literal["ACTIVE", "GRACE", "BLOCKED"]
 TenantStatus = Literal["ACTIVE", "SUSPENDED"]
 Feature = Literal["pagamentos_online", "frete_integrado", "automacoes", "pdv", "atacado"]
-LimitKey = Literal["produtos", "usuarios", "pedidos_mes"]
+LimitKey = Literal["produtos", "usuarios", "pedidos_mes", "ia_fotos_mes"]
 
 FEATURES: tuple[Feature, ...] = (
     "pagamentos_online",
@@ -17,7 +17,7 @@ FEATURES: tuple[Feature, ...] = (
     "pdv",
     "atacado",
 )
-LIMIT_KEYS: tuple[LimitKey, ...] = ("produtos", "usuarios", "pedidos_mes")
+LIMIT_KEYS: tuple[LimitKey, ...] = ("produtos", "usuarios", "pedidos_mes", "ia_fotos_mes")
 TRIAL_DAYS = 14
 DEFAULT_GRACE_DAYS = 7
 

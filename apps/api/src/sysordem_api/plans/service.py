@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sysordem_api.access.models import TenantInvite
+from sysordem_api.ai.models import AiUsage
 from sysordem_api.catalog.models import Product
 from sysordem_api.errors import AppError
 from sysordem_api.orders.models import Order
@@ -48,6 +49,7 @@ _LIMIT_NAMES = {
     "produtos": "produtos ativos",
     "usuarios": "usuários",
     "pedidos_mes": "pedidos no mês",
+    "ia_fotos_mes": "fotos analisadas pela IA no mês",
 }
 
 
@@ -117,6 +119,15 @@ async def count_usage(
             )
             used += int(await db.scalar(q) or 0)
         return used
+    if key == "ia_fotos_mes":
+        # Só o rascunho entregue conta (ADR-0041 §5): foto recusada ou erro da IA não.
+        q = select(func.count()).where(
+            AiUsage.tenant_id == tenant_id,
+            AiUsage.kind == "foto_produto",
+            AiUsage.outcome == "ok",
+            AiUsage.created_at >= month_start(day),
+        )
+        return int(await db.scalar(q) or 0)
     q = select(func.count()).where(
         Order.tenant_id == tenant_id, Order.created_at >= month_start(day)
     )

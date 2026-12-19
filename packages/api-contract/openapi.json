@@ -4083,7 +4083,8 @@
             "enum": [
               "produtos",
               "usuarios",
-              "pedidos_mes"
+              "pedidos_mes",
+              "ia_fotos_mes"
             ],
             "title": "Key",
             "type": "string"

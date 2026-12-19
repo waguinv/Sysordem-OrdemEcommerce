@@ -17,6 +17,7 @@ dependencies = [
     "cryptography>=46",
     "pillow>=12",
     "boto3>=1.40",
+    "anthropic>=1",
 ]
 
 [dependency-groups]

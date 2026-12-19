@@ -227,7 +227,7 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
   Uma empresa em teste por dono (409 `teste_ja_usado`).
 - **Situação** calculada (`plans/service.py`): `ACTIVE`, `GRACE` (venceu, na tolerância) e `BLOCKED`.
   Bloqueada, só os cadastros novos param (402 `assinatura_bloqueada`); a loja segue vendendo.
-- **Limites** (`produtos`, `usuarios`, `pedidos_mes`) e **recursos** (`pagamentos_online`,
+- **Limites** (`produtos`, `usuarios`, `pedidos_mes`, `ia_fotos_mes`) e **recursos** (`pagamentos_online`,
   `frete_integrado`, `automacoes`, `pdv`, `atacado`) vêm da tabela `plans`. O limite só recusa o que
   aumenta o uso (402 `limite_do_plano`); recurso fora do plano: 402 `recurso_fora_do_plano`.
 - **Suspensão** pela Central: 403 `empresa_suspensa` para todos da empresa.
@@ -246,3 +246,15 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 ## Configuração
 Para rodar a API **fora** do Docker, crie `apps/api/.env` com `API_DATABASE_URL` e `API_REDIS_URL` (o `.env` da raiz é do Compose e não tem essas variáveis).
 Variáveis com prefixo `API_` (ver `src/sysordem_api/config.py`). URLs com senha são `SecretStr` e nunca vão para logs.
+
+## Cadastro de produto por foto com IA (AI-001, ADR-0041)
+- `POST /api/v1/ai/product-draft` recebe a foto (JPG, PNG ou WebP, até 5 MB) e devolve um **rascunho**: nada
+  entra no catálogo e a foto não é guardada. Preço e custo nunca vêm da IA.
+- A foto é regravada no servidor (sem metadados, até 1568 px) e vai ao **Claude Haiku 5.5** pelo adaptador
+  `ai/provider.py` (SDK oficial `anthropic`), com esforço baixo, saída estruturada e instruções fixas com cache.
+- **Limite por empresa:** `ia_fotos_mes` do plano (30 no teste, 300 no padrão), contando só os rascunhos
+  entregues. **Teto da plataforma:** `API_AI_MONTHLY_BUDGET_USD` (padrão 20) somando todas as empresas no mês,
+  na tabela `ai_platform_months`; passou, 503 `ia_indisponivel` até o dia 1º.
+- Custo por chamada em `ai_usage` (tokens e micro-dólares), sem foto nem resposta. Sem `API_ANTHROPIC_API_KEY`,
+  a IA fica indisponível e `GET /api/v1/ai/usage` responde `available: false`.
+- Os testes usam um provedor falso e um transporte HTTP falso: **nenhum teste chama a Anthropic**.

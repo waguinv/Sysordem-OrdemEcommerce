@@ -12,6 +12,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from sysordem_api import errors, health, mailer, storage
 from sysordem_api.access.router import router as access_router
+from sysordem_api.ai import provider as ai_provider
 from sysordem_api.ai.router import router as ai_router
 from sysordem_api.auth.mfa_router import router as mfa_router
 from sysordem_api.auth.router import router as auth_router
@@ -95,6 +96,7 @@ def create_app(
         app.state.storage = storage.build(cfg)
         app.state.mailer = mailer.build(cfg)
         app.state.remote_support = remote_support.from_settings(cfg)
+        app.state.ai = ai_provider.build(cfg)
         app.state.checks = {"postgres": check_db, "redis": check_redis, "rls": check_rls}
         app.state.ready_timeout_s = cfg.ready_timeout_s
         try:
@@ -106,6 +108,8 @@ def create_app(
             if app.state.shipping is not None:
                 for shipper in app.state.shipping.providers.values():
                     await shipper.aclose()
+            if app.state.ai is not None:
+                await app.state.ai.aclose()
             await cache.aclose()
             await engine.dispose()
 

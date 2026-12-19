@@ -33,7 +33,7 @@ ACCEPT = "/api/v1/invites/accept"
 C = "/api/central/v1"
 SEGREDO = "segredo-da-central-de-teste-com-32-caracteres-ou-mais"
 TODOS = ["pagamentos_online", "frete_integrado", "automacoes", "pdv", "atacado"]
-SEM_LIMITE = {"produtos": None, "usuarios": None, "pedidos_mes": None}
+SEM_LIMITE = {"produtos": None, "usuarios": None, "pedidos_mes": None, "ia_fotos_mes": None}
 
 
 def _ok(r: httpx.Response, status: int = 200) -> Any:
@@ -381,7 +381,7 @@ def test_central_ve_empresas_sem_dados_dos_clientes(
     lista = _ok(chamar(c, "GET", "/empresas"))
     assert {e["slug"] for e in lista} == {"atelie-a", "brecho-b"}
     a = _ok(chamar(c, "GET", "/empresas/atelie-a"))
-    assert a["uso"] == {"produtos": 1, "usuarios": 3, "pedidos_mes": 0}
+    assert a["uso"] == {"produtos": 1, "usuarios": 3, "pedidos_mes": 0, "ia_fotos_mes": 0}
     assert a["plano"] == {"codigo": "teste", "nome": "Teste grátis"} and a["em_teste"] is True
     assert set(a) == {
         "slug",
@@ -545,7 +545,7 @@ def test_central_planos(cenario: Cenario, com_central: Callable[..., TestClient]
     assert basico == {
         "codigo": "basico",
         "nome": "Básico",
-        "limites": {"produtos": 1, "usuarios": None, "pedidos_mes": None},
+        "limites": {"produtos": 1, "usuarios": None, "pedidos_mes": None, "ia_fotos_mes": None},
         "recursos": ["pdv"],
         "empresas": 0,
     }
@@ -571,6 +571,34 @@ def test_central_planos(cenario: Cenario, com_central: Callable[..., TestClient]
         cenario.bia.post("/api/v1/price-lists", json={"name": "VIP"}), 402, "recurso_fora_do_plano"
     )
     assert _ok(cenario.ana.get(PLANO))["access_until"] is None
+
+
+def _teste(out: dict[str, Any]) -> dict[str, Any]:
+    found: dict[str, Any] = next(p for p in out["planos"] if p["codigo"] == "teste")
+    return found
+
+
+def test_central_sem_um_limite_novo_nao_apaga_o_que_estava(
+    cenario: Cenario, com_central: Callable[..., TestClient], sync_engine: Engine
+) -> None:
+    """Uma Central que ainda não conhece `ia_fotos_mes` grava o plano sem ele: o valor fica."""
+    _plano(sync_engine, "teste", ia_fotos_mes=30)
+    c = com_central()
+    corpo = {"planos": {"teste": {"nome": "Teste grátis", "limites": {"produtos": 5}}}}
+    teste = next(
+        p for p in _ok(chamar(c, "PUT", "/planos", corpo))["planos"] if p["codigo"] == "teste"
+    )
+    assert teste["limites"] == {
+        "produtos": 5,
+        "usuarios": None,
+        "pedidos_mes": None,
+        "ia_fotos_mes": 30,
+    }
+    corpo["planos"]["teste"]["limites"] = {"ia_fotos_mes": None}  # mandar null tira o limite
+    teste = next(
+        p for p in _ok(chamar(c, "PUT", "/planos", corpo))["planos"] if p["codigo"] == "teste"
+    )
+    assert teste["limites"]["ia_fotos_mes"] is None and teste["limites"]["produtos"] == 5
 
 
 @pytest.fixture

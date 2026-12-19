@@ -47,8 +47,10 @@ guarda dado de pagamento. É o mesmo contrato do Concursos e do Remote Support (
   "slug": "atelie-silva", "nome": "Ateliê Silva", "status": "ACTIVE", "situacao_cobranca": "GRACE",
   "plano": {"codigo": "padrao", "nome": "Padrão"}, "em_teste": false, "contrato_ref": "CTR-2026-0042",
   "acesso_ate": "2027-01-09", "tolerancia_dias": 7, "tolerancia_ate": "2027-01-16",
-  "bloqueada_pela_central": false, "uso": {"produtos": 120, "usuarios": 3, "pedidos_mes": 41},
-  "limites": {"produtos": 500, "usuarios": 5, "pedidos_mes": null}, "criada_em": "2026-12-09T20:00:00Z"
+  "bloqueada_pela_central": false,
+  "uso": {"produtos": 120, "usuarios": 3, "pedidos_mes": 41, "ia_fotos_mes": 12},
+  "limites": {"produtos": 500, "usuarios": 5, "pedidos_mes": null, "ia_fotos_mes": 300},
+  "criada_em": "2026-12-09T20:00:00Z"
 }
 ```
 - **`situacao_cobranca`:** `ACTIVE` (sem prazo ou dentro dele), `GRACE` (venceu, na tolerância: tudo funciona, com
@@ -88,10 +90,14 @@ Todas as ações aceitam `motivo`, que vai para a auditoria.
 
 ### `PUT /planos`
 ```json
-{"planos": {"padrao": {"nome": "Padrão", "limites": {"produtos": 500, "usuarios": 5, "pedidos_mes": null},
+{"planos": {"padrao": {"nome": "Padrão",
+ "limites": {"produtos": 500, "usuarios": 5, "pedidos_mes": null, "ia_fotos_mes": 300},
  "recursos": ["pagamentos_online", "frete_integrado", "automacoes", "pdv", "atacado"]}}}
 ```
 - `null` no limite significa sem limite; plano ausente da lista não muda; plano nenhum é apagado.
+- Limites conhecidos: `produtos`, `usuarios`, `pedidos_mes` e `ia_fotos_mes` (fotos analisadas pela IA no mês,
+  ADR-0041). **Limite ausente** num plano que já existe fica como estava (uma Central que ainda não conhece um
+  limite novo não o apaga); num plano novo, fica sem limite.
 - Recursos conhecidos: `pagamentos_online`, `frete_integrado`, `automacoes`, `pdv`, `atacado`. Chave desconhecida: 400.
 - **O limite só recusa o que aumenta o uso.** Pedido da loja virtual nunca é recusado por limite.
 
