@@ -11,6 +11,7 @@ from sysordem_api.automations import models as automation_models  # noqa: F401
 from sysordem_api.brand import models as brand_models  # noqa: F401
 from sysordem_api.catalog import models as catalog_models  # noqa: F401
 from sysordem_api.db import Base
+from sysordem_api.finance import models as finance_models  # noqa: F401
 from sysordem_api.fulfillment import models as fulfillment_models  # noqa: F401
 from sysordem_api.messaging import models as messaging_models  # noqa: F401
 from sysordem_api.orders import models as orders_models  # noqa: F401
