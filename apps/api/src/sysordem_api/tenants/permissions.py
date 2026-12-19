@@ -38,6 +38,9 @@ class Permission(StrEnum):
     MARCA_EDITAR = "marca.editar"
     CAIXA_OPERAR = "caixa.operar"
     CAIXA_CONFERIR = "caixa.conferir"
+    FINANCEIRO_VER = "financeiro.ver"
+    FINANCEIRO_LANCAR = "financeiro.lancar"
+    FINANCEIRO_ESTORNAR = "financeiro.estornar"
 
 
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
@@ -57,6 +60,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     # Pedidos: vende, confirma pagamento recebido e expede; desconto até o limite da empresa;
     # cancelar não (ADR-0022).
     # Caixa: abre, vende, lança sangria e suprimento e fecha sem ver o esperado (ADR-0035).
+    # Financeiro: nada (contas da empresa ficam com quem administra, ADR-0046).
     "equipe": frozenset(
         {
             Permission.EMPRESA_VER,

@@ -47,5 +47,6 @@
 | 0043 | Cadastro aberto: `POST /auth/signup` cria só a conta (com sessão), 409 para e-mail existente, limites por IP e e-mail, interruptor `API_SIGNUP_ENABLED` | [ADR-0043](ADR-0043-cadastro-aberto.md) |
 | 0044 | Loja pública: rotas sem login por `slug`, só produto ativo, sem custo nem estoque exato, sacola no aparelho conferida no servidor, empresa suspensa sai do ar | [ADR-0044](ADR-0044-loja-publica.md) |
 | 0045 | Finalização do pedido na loja: preço e frete do servidor, total conferido, cliente sem ligar ao cadastro, Pix online ou combinar pelo WhatsApp, página do pedido por código secreto | [ADR-0045](ADR-0045-finalizacao-do-pedido-na-loja.md) |
+| 0046 | Contas a pagar e a receber: parcelas, baixa parcial, estorno como lançamento novo, cancelar só sem pagamento, financeiro só para dono e administrador | [ADR-0046](ADR-0046-contas-a-pagar-e-receber.md) |
 
 Novas decisões que mudem arquitetura ou stack entram como `ADR-00NN-titulo.md` nesta pasta, em PR dedicado (regra do `CLAUDE.md`).

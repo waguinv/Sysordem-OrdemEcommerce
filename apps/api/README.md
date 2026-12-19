@@ -153,6 +153,14 @@ O teste de integração (Postgres + Redis reais) só roda quando `API_DATABASE_U
 - O recibo não fiscal sai de `GET /pos/sales/{order_id}`.
 - Migração 0020 cria `cash_sessions`, `pos_sales` e `cash_movements`, com RLS. Os movimentos só se acrescentam.
 
+## Financeiro: contas a pagar e a receber (FIN-001, ADR-0046)
+- **Conta** em `POST /finance/entries` (`Idempotency-Key`): a pagar (com fornecedor opcional) ou a receber (com cliente opcional), categoria do mesmo tipo e de 1 a 36 parcelas na ordem do vencimento. O valor da conta é a soma das parcelas e não muda depois.
+- **Agenda** em `GET /finance/installments`: parcelas por vencimento, com filtro por tipo, situação (`abertas`, `vencidas`, `pagas`, `canceladas`, `todas`), período e busca. Resumo em `GET /finance/summary`.
+- **Baixa** em `POST /finance/installments/{id}/payments` (`Idempotency-Key`): pode ser parcial, não passa do que falta nem tem data futura; a parcela trava durante a baixa.
+- **Estorno** em `POST /finance/payments/{id}/reverse` (motivo): lançamento novo, uma vez por baixa. **Cancelar conta** (motivo) só sem pagamento em vigor. Nada se apaga; tudo vai para a auditoria.
+- Permissões `financeiro.ver`, `financeiro.lancar` e `financeiro.estornar`: dono e administrador. A equipe não vê o financeiro.
+- Migração 0028 cria `finance_categories`, `finance_entries`, `finance_installments` e `finance_payments`, com RLS e verificações de coerência no banco.
+
 ## Automações para o n8n (AUT-001, ADR-0036)
 - A empresa liga os avisos em `PUT /automation-settings` (`empresa.editar`): eventos, e-mail que recebe, limite de estoque baixo e hora do resumo do dia (Brasília). Começa desligado.
 - `pedido.novo` (pedido fechado ou venda do PDV) e `pagamento.confirmado` entram na caixa de saída (`automation_events`) **na mesma transação** da venda: se a venda falhar, o aviso some junto.

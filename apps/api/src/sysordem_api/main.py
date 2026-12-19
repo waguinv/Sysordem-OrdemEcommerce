@@ -22,6 +22,7 @@ from sysordem_api.catalog.router import router as catalog_router
 from sysordem_api.config import Settings, get_settings
 from sysordem_api.dashboard.router import router as dashboard_router
 from sysordem_api.db import make_engine, make_sessionmaker
+from sysordem_api.finance.router import router as finance_router
 from sysordem_api.fulfillment.router import router as fulfillment_router
 from sysordem_api.messaging.router import router as messaging_router
 from sysordem_api.observability import AccessLog, configure_logging
@@ -157,6 +158,7 @@ def api_v1() -> APIRouter:
     router.include_router(shipping_router)
     router.include_router(delivery_router)
     router.include_router(pos_router)
+    router.include_router(finance_router)
     router.include_router(automations_router)
     router.include_router(support_router)
     router.include_router(plans_router)
