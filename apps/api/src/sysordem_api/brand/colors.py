@@ -105,6 +105,11 @@ def _adjust(
     return used
 
 
+def _worst(color: str, *backgrounds: str) -> str:
+    """O fundo em que a cor tem menos contraste: é contra ele que o mínimo precisa valer."""
+    return min(backgrounds, key=lambda b: contrast(color, b))
+
+
 def asset_url(asset_id: object | None) -> str | None:
     return None if asset_id is None else f"/api/v1/brand/assets/{asset_id}"
 
@@ -119,6 +124,10 @@ def build_tokens(s: BrandSettings, version: int | None) -> tuple[BrandTokens, li
     hover = mix(primary, BLACK if on_primary == WHITE else WHITE, 0.15)
     base_text = INK if text_on(bg) == BLACK else "#f7f6fb"
     text = _adjust("text", base_text, bg, TEXT_MIN, adjustments)
+    # Links, foco e texto secundário também ficam sobre cartões e campos (`surface`),
+    # um pouco mais escuros (ou claros) que o fundo: o mínimo vale para os dois.
+    surface = mix(bg, text, 0.04)
+    muted = mix(text, bg, 0.35)
     tokens = BrandTokens(
         version=version,
         display_name=s.display_name,
@@ -130,11 +139,11 @@ def build_tokens(s: BrandSettings, version: int | None) -> tuple[BrandTokens, li
         secondary=s.color_secondary,
         on_secondary=text_on(s.color_secondary),
         background=bg,
-        surface=mix(bg, text, 0.04),
+        surface=surface,
         text=text,
-        text_muted=ensure_contrast(mix(text, bg, 0.35), bg, TEXT_MIN),
-        link=_adjust("link", primary, bg, TEXT_MIN, adjustments),
-        focus=_adjust("focus", primary, bg, NON_TEXT_MIN, adjustments),
+        text_muted=ensure_contrast(muted, _worst(muted, bg, surface), TEXT_MIN),
+        link=_adjust("link", primary, _worst(primary, bg, surface), TEXT_MIN, adjustments),
+        focus=_adjust("focus", primary, _worst(primary, bg, surface), NON_TEXT_MIN, adjustments),
         font_family=s.font_family,
         radius=s.radius,
         radius_px=RADIUS_PX[s.radius],
