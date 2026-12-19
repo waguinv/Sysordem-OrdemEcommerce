@@ -820,6 +820,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Categorias financeiras
+         * @description Exige `financeiro.ver`. Por tipo e nome.
+         */
+        get: operations["financeiro_categorias"];
+        put?: never;
+        /**
+         * Criar categoria financeira
+         * @description Exige `financeiro.lancar`. 409 `categoria_ja_existe` (ignora maiúsculas).
+         */
+        post: operations["financeiro_criar_categoria"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lançar conta a pagar ou a receber
+         * @description Exige `financeiro.lancar` e `Idempotency-Key`. Parcelas de 1 a 36, na ordem do vencimento. Reenvio com a mesma chave devolve a mesma conta (200).
+         */
+        post: operations["financeiro_criar_conta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conta com parcelas, pagamentos e estornos
+         * @description Exige `financeiro.ver`.
+         */
+        get: operations["financeiro_conta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Alterar dados da conta
+         * @description Exige `financeiro.lancar`. Só os campos enviados mudam; `null` limpa categoria, cliente, fornecedor, documento e observação. Valor e parcelas não mudam.
+         */
+        patch: operations["financeiro_alterar_conta"];
+        trace?: never;
+    };
+    "/api/v1/finance/entries/{entry_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar conta
+         * @description Exige `financeiro.estornar` e motivo. Só sem pagamento em vigor (409 `conta_com_baixa`). A conta e as parcelas continuam no histórico.
+         */
+        post: operations["financeiro_cancelar_conta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/installments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcelas (a agenda de contas)
+         * @description Exige `financeiro.ver`. Ordenadas por vencimento. `status`: `abertas` (padrão), `vencidas`, `pagas`, `canceladas` ou `todas`. `q` busca na descrição, no documento e no nome do cliente ou fornecedor.
+         */
+        get: operations["financeiro_parcelas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/installments/{installment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcela com pagamentos e estornos
+         * @description Exige `financeiro.ver`.
+         */
+        get: operations["financeiro_parcela"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mudar o vencimento da parcela
+         * @description Exige `financeiro.lancar`. Só parcela aberta.
+         */
+        patch: operations["financeiro_alterar_parcela"];
+        trace?: never;
+    };
+    "/api/v1/finance/installments/{installment_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dar baixa (pagar ou receber)
+         * @description Exige `financeiro.lancar` e `Idempotency-Key`. Pode ser parcial. 409 `valor_maior_que_o_saldo` (detalhe `remaining`), 409 `parcela_nao_aberta`, 422 `data_futura`. Reenvio com a mesma chave não paga de novo (200).
+         */
+        post: operations["financeiro_dar_baixa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{payment_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar um pagamento
+         * @description Exige `financeiro.estornar` e motivo. Lança o estorno (nada é apagado) e a parcela volta a aberta. Cada pagamento só se estorna uma vez (409 `baixa_ja_estornada`).
+         */
+        post: operations["financeiro_estornar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumo de contas a pagar e a receber
+         * @description Exige `financeiro.ver`. Vencido, vence hoje, próximos 7 e 30 dias (o que falta pagar nas parcelas abertas) e o que foi pago ou recebido no mês. Datas em horário de Brasília.
+         */
+        get: operations["financeiro_resumo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fulfillment-settings": {
         parameters: {
             query?: never;
@@ -4503,6 +4695,397 @@ export interface components {
             /** Vendas */
             vendas: number;
         };
+        /** FinCategoryIn */
+        FinCategoryIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pagar" | "receber";
+            /** Name */
+            name: string;
+        };
+        /** FinCategoryOut */
+        FinCategoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pagar" | "receber";
+            /** Name */
+            name: string;
+        };
+        /** FinEntryCancelIn */
+        FinEntryCancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** FinEntryCreate */
+        FinEntryCreate: {
+            /**
+             * Category Id
+             * @description Categoria do mesmo tipo.
+             */
+            category_id?: string | null;
+            /**
+             * Customer Id
+             * @description Só em conta a receber.
+             */
+            customer_id?: string | null;
+            /**
+             * Description
+             * @description Ex.: Aluguel de janeiro, Fornecedor X nota 123.
+             */
+            description: string;
+            /**
+             * Document
+             * @description Número da nota, boleto ou recibo.
+             */
+            document?: string | null;
+            /**
+             * Installments
+             * @description Parcelas na ordem do vencimento (a 1ª vence primeiro). O valor da conta é a soma.
+             */
+            installments: components["schemas"]["FinInstallmentIn"][];
+            /**
+             * Kind
+             * @description `pagar`: a empresa deve. `receber`: devem à empresa.
+             * @enum {string}
+             */
+            kind: "pagar" | "receber";
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Supplier Id
+             * @description Só em conta a pagar.
+             */
+            supplier_id?: string | null;
+        };
+        /** FinEntryOut */
+        FinEntryOut: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Description */
+            description: string;
+            /** Document */
+            document: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Installments */
+            installments: components["schemas"]["FinInstallmentDetailOut"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pagar" | "receber";
+            /** Notes */
+            notes: string | null;
+            /** Paid Amount */
+            paid_amount: string;
+            /** Party Name */
+            party_name: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Total */
+            total: string;
+        };
+        /**
+         * FinEntryUpdate
+         * @description Só os campos enviados mudam. Valor e parcelas não mudam (ADR-0046 §6).
+         */
+        FinEntryUpdate: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Document */
+            document?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+        };
+        /** FinInstallmentDetailOut */
+        FinInstallmentDetailOut: {
+            /** Amount */
+            amount: string;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Count
+             * @description Quantas parcelas a conta tem.
+             */
+            count: number;
+            /** Description */
+            description: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pagar" | "receber";
+            /** Number */
+            number: number;
+            /**
+             * Overdue
+             * @description Aberta com vencimento antes de hoje.
+             */
+            overdue: boolean;
+            /** Paid Amount */
+            paid_amount: string;
+            /**
+             * Party Name
+             * @description Cliente ou fornecedor.
+             */
+            party_name: string | null;
+            /** Payments */
+            payments: components["schemas"]["FinPaymentOut"][];
+            /**
+             * Remaining
+             * @description O que falta pagar (zero se paga ou cancelada).
+             */
+            remaining: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "aberta" | "paga" | "cancelada";
+        };
+        /** FinInstallmentIn */
+        FinInstallmentIn: {
+            /**
+             * Amount
+             * @description Valor em reais, ex.: "59.90".
+             */
+            amount: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+        };
+        /** FinInstallmentOut */
+        FinInstallmentOut: {
+            /** Amount */
+            amount: string;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Count
+             * @description Quantas parcelas a conta tem.
+             */
+            count: number;
+            /** Description */
+            description: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pagar" | "receber";
+            /** Number */
+            number: number;
+            /**
+             * Overdue
+             * @description Aberta com vencimento antes de hoje.
+             */
+            overdue: boolean;
+            /** Paid Amount */
+            paid_amount: string;
+            /**
+             * Party Name
+             * @description Cliente ou fornecedor.
+             */
+            party_name: string | null;
+            /**
+             * Remaining
+             * @description O que falta pagar (zero se paga ou cancelada).
+             */
+            remaining: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "aberta" | "paga" | "cancelada";
+        };
+        /** FinInstallmentPage */
+        FinInstallmentPage: {
+            /** Items */
+            items: components["schemas"]["FinInstallmentOut"][];
+            /**
+             * Next Cursor
+             * @description Envie em `cursor` para a próxima página.
+             */
+            next_cursor: string | null;
+        };
+        /** FinInstallmentUpdate */
+        FinInstallmentUpdate: {
+            /**
+             * Due Date
+             * Format: date
+             * @description Novo vencimento. Só para parcela aberta.
+             */
+            due_date: string;
+        };
+        /** FinKindSummary */
+        FinKindSummary: {
+            /** Due Today */
+            due_today: string;
+            /**
+             * Next 30 Days
+             * @description Vence de amanhã até 30 dias.
+             */
+            next_30_days: string;
+            /**
+             * Next 7 Days
+             * @description Vence de amanhã até 7 dias.
+             */
+            next_7_days: string;
+            /**
+             * Overdue
+             * @description Aberto e vencido (o que falta).
+             */
+            overdue: string;
+            /** Overdue Count */
+            overdue_count: number;
+            /**
+             * Settled This Month
+             * @description Baixas do mês corrente menos estornos (pela data do pagamento).
+             */
+            settled_this_month: string;
+        };
+        /** FinPaymentIn */
+        FinPaymentIn: {
+            /**
+             * Amount
+             * @description Pode ser parcial; não pode passar do que falta.
+             */
+            amount: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dinheiro" | "pix" | "cartao_debito" | "cartao_credito" | "boleto" | "transferencia" | "outro";
+            /** Note */
+            note?: string | null;
+            /**
+             * Paid On
+             * Format: date
+             * @description Data em que foi pago ou recebido. Não pode ser futura.
+             */
+            paid_on: string;
+        };
+        /** FinPaymentOut */
+        FinPaymentOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "baixa" | "estorno";
+            /** Method */
+            method: ("dinheiro" | "pix" | "cartao_debito" | "cartao_credito" | "boleto" | "transferencia" | "outro") | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Reversed
+             * @description Na baixa: se já foi estornada.
+             */
+            reversed: boolean;
+            /**
+             * Reverses Id
+             * @description No estorno: a baixa estornada.
+             */
+            reverses_id: string | null;
+        };
+        /** FinReverseIn */
+        FinReverseIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** FinSummaryOut */
+        FinSummaryOut: {
+            pagar: components["schemas"]["FinKindSummary"];
+            receber: components["schemas"]["FinKindSummary"];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** FreeShippingConfig */
         FreeShippingConfig: {
             /**
@@ -5691,7 +6274,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "empresa.ver" | "empresa.editar" | "membros.ver" | "membros.gerenciar" | "catalogo.ver" | "catalogo.editar" | "custos.ver" | "estoque.ver" | "estoque.entrada" | "estoque.ajustar" | "clientes.ver" | "clientes.editar" | "clientes.documento" | "clientes.anonimizar" | "fornecedores.ver" | "fornecedores.editar" | "pedidos.ver" | "pedidos.criar" | "pedidos.confirmar" | "pedidos.expedir" | "pedidos.cancelar" | "pedidos.desconto" | "pedidos.abaixo_custo" | "pagamentos.ver" | "pagamentos.configurar" | "marca.editar" | "caixa.operar" | "caixa.conferir";
+        Permission: "empresa.ver" | "empresa.editar" | "membros.ver" | "membros.gerenciar" | "catalogo.ver" | "catalogo.editar" | "custos.ver" | "estoque.ver" | "estoque.entrada" | "estoque.ajustar" | "clientes.ver" | "clientes.editar" | "clientes.documento" | "clientes.anonimizar" | "fornecedores.ver" | "fornecedores.editar" | "pedidos.ver" | "pedidos.criar" | "pedidos.confirmar" | "pedidos.expedir" | "pedidos.cancelar" | "pedidos.desconto" | "pedidos.abaixo_custo" | "pagamentos.ver" | "pagamentos.configurar" | "marca.editar" | "caixa.operar" | "caixa.conferir" | "financeiro.ver" | "financeiro.lancar" | "financeiro.estornar";
         /** PermissionsOut */
         PermissionsOut: {
             /**
@@ -11341,6 +11924,825 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    financeiro_categorias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinCategoryOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_criar_categoria: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinCategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinCategoryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_criar_conta: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Obrigatório. Gere uma por ação (ex.: UUID) e reenvie a mesma em caso de falha de rede: nada é lançado duas vezes. */
+                "Idempotency-Key": string;
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_conta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    financeiro_alterar_conta: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinEntryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_cancelar_conta: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinEntryCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinEntryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_parcelas: {
+        parameters: {
+            query?: {
+                kind?: ("pagar" | "receber") | null;
+                status?: "abertas" | "vencidas" | "pagas" | "canceladas" | "todas";
+                from?: string | null;
+                to?: string | null;
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinInstallmentPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_parcela: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinInstallmentDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    financeiro_alterar_parcela: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                installment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinInstallmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinInstallmentDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_dar_baixa: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Obrigatório. Gere uma por ação (ex.: UUID) e reenvie a mesma em caso de falha de rede: nada é lançado duas vezes. */
+                "Idempotency-Key": string;
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                installment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinPaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinInstallmentDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_estornar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Obrigatório em chamadas que alteram dados: "sysordem". */
+                "x-requested-with"?: string | null;
+            };
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinReverseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinInstallmentDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Payment Required */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    financeiro_resumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinSummaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

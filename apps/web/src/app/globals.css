@@ -407,6 +407,19 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ficha__dados dd { margin: 0; overflow-wrap: anywhere; }
 .ficha__texto { white-space: pre-line; }
 .acoes-linha { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+/* Financeiro (ECO-FIN-01 a 03) */
+.kpi--alerta { border-color: var(--alerta); }
+.kpi--alerta .kpi__valor { color: var(--alerta); }
+.campo-linha { display: flex; gap: var(--sp-2); align-items: flex-end; flex-wrap: wrap; margin: 0; }
+.campo-linha > .campo { flex: 1; min-width: 12rem; }
+.parcelas-previa { margin: 0; padding-left: var(--sp-5); }
+.form--dentro { border-top: 1px solid var(--borda); padding-top: var(--sp-3); }
+.pagamentos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.pagamentos li { display: flex; flex-direction: column; gap: var(--sp-1); align-items: flex-start; }
+.riscado { text-decoration: line-through; color: var(--texto-3); }
+.detalhe-conta { display: flex; flex-direction: column; gap: var(--sp-2); }
+.detalhe-conta p { margin: 0; }
+
 /* Cadastro por foto com IA (ECO-CAT-02) */
 .foto-ia { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .foto-ia p { margin: 0; }
