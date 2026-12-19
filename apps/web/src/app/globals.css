@@ -407,6 +407,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ficha__dados dd { margin: 0; overflow-wrap: anywhere; }
 .ficha__texto { white-space: pre-line; }
 .acoes-linha { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+/* Cadastro por foto com IA (ECO-CAT-02) */
+.foto-ia { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.foto-ia p { margin: 0; }
+.sugestao-ia { display: flex; flex-direction: column; gap: var(--sp-2); }
+.sugestao-ia p { margin: 0; }
 button.voltar { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
 
 /* ---------- PNL-003: estoque e tabelas de preço ---------- */
