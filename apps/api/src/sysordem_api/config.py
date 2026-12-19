@@ -99,6 +99,12 @@ class Settings(BaseSettings):
     # `/api/central/v1` (32+ caracteres; o mesmo ECOMMERCE_ADMIN_SECRET da Central). Sem ele,
     # essa API responde 503 e nada muda.
     central_admin_secret: SecretStr | None = None
+    # Cadastro de produto por foto com IA (AI-001, ADR-0041): chave da API da Anthropic, só no
+    # `.env.producao`. Sem ela, a IA fica indisponível (503 `ia_indisponivel`) e o painel esconde
+    # o botão. O teto é a soma do mês de TODAS as empresas; passou, a IA pausa até o dia 1º.
+    anthropic_api_key: SecretStr | None = None
+    ai_monthly_budget_usd: float = Field(default=20.0, ge=0, le=1000)
+    ai_timeout_s: float = Field(default=45.0, gt=0, le=120)
 
     # E-mail por SMTP (FND-004, ADR-0028). Sem host, nada é enviado: convites saem com
     # `email_sent=false` e o pedido de nova senha responde 202 do mesmo jeito.

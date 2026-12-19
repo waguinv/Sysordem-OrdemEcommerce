@@ -239,6 +239,8 @@ class SituacaoIn(BaseModel):
 
 class PlanoIn(BaseModel):
     nome: str = Field(min_length=2, max_length=80)
+    # Limite ausente: num plano novo, sem limite; num plano que já existe, fica o que estava
+    # (uma Central que ainda não conhece um limite novo, como `ia_fotos_mes`, não o apaga).
     limites: dict[str, int | None] = Field(default_factory=dict)
     recursos: list[str] = Field(default_factory=list)
 
@@ -250,7 +252,7 @@ class PlanoIn(BaseModel):
             raise ValueError(f"limite desconhecido: {', '.join(sorted(unknown))}")
         if any(n is not None and n < 0 for n in v.values()):
             raise ValueError("limite negativo")
-        return {k: v.get(k) for k in LIMIT_KEYS}
+        return {k: v[k] for k in LIMIT_KEYS if k in v}
 
     @field_validator("recursos")
     @classmethod
@@ -624,10 +626,14 @@ async def gravar_planos(request: Request, op: Planner, db: DbDep) -> dict[str, A
     body = await parse(request, PlanosIn)
     for code, data in body.planos.items():
         plan = await db.get(Plan, code)
+        before = (plan.limits or {}) if plan is not None else {}
+        limits: dict[str, Any] = {
+            k: data.limites[k] if k in data.limites else before.get(k) for k in LIMIT_KEYS
+        }
         if plan is None:
-            db.add(Plan(code=code, name=data.nome, limits=data.limites, features=data.recursos))
+            db.add(Plan(code=code, name=data.nome, limits=limits, features=data.recursos))
         else:
-            plan.name, plan.limits, plan.features = data.nome, data.limites, data.recursos
+            plan.name, plan.limits, plan.features = data.nome, limits, data.recursos
     _audit(
         db,
         op,

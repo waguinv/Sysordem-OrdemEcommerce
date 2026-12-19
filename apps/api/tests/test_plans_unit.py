@@ -31,7 +31,7 @@ def test_api_da_central_fica_fora_do_contrato_publico() -> None:
 
 def test_valores_do_dono() -> None:
     assert TRIAL_DAYS == 14  # decisão do dono em 15/12/2026 (ADR-0040)
-    assert set(LIMIT_KEYS) == {"produtos", "usuarios", "pedidos_mes"}
+    assert set(LIMIT_KEYS) == {"produtos", "usuarios", "pedidos_mes", "ia_fotos_mes"}
     assert set(FEATURES) == {"pagamentos_online", "frete_integrado", "automacoes", "pdv", "atacado"}
 
 
@@ -133,7 +133,8 @@ def test_so_de_dentro_do_servidor() -> None:
 
 def test_validacao_dos_planos_e_da_empresa() -> None:
     p = central.PlanoIn(nome="Básico", limites={"produtos": 10}, recursos=["atacado", "pdv"])
-    assert p.limites == {"produtos": 10, "usuarios": None, "pedidos_mes": None}
+    # Só os limites enviados: o ausente fica como está no plano (ou sem limite, se é novo).
+    assert p.limites == {"produtos": 10}
     assert p.recursos == ["pdv", "atacado"]  # ordem fixa
     for ruim in (
         {"nome": "X1", "limites": {"lojas": 1}},

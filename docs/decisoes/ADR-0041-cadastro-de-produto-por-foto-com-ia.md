@@ -42,6 +42,20 @@ preenchido (nome, descrição, categoria, cores e tamanhos) para só revisar e p
 7. **Avisos para a revisão.** O rascunho traz `notes` (ex.: "marca não identificada") e casa categoria e atributos
    com os que a empresa já tem, pelo nome.
 
+## Implementação (parte 2, 19/12/2026)
+
+- Rotas no ar: `POST /ai/product-draft` e `GET /ai/usage` (`ai/router.py`), adaptador `ai/provider.py`, regras em
+  `ai/service.py`, migração `0027` (tabelas `ai_usage` e `ai_platform_months`, limites 30 e 300 nos planos).
+- Pedido à Anthropic: Claude Haiku 5.5, `effort: low`, `output_config.format` com o esquema do rascunho, texto de
+  instruções fixo com `cache_control`; os nomes das categorias e atributos da empresa vão na mensagem, depois da foto.
+  Sem `temperature` (a versão nova da API recusa). Tempo máximo 45 s e uma nova tentativa automática do SDK.
+- **Resposta sem rascunho** (foto sem produto, recusa, resposta cortada ou fora do formato): 422 `ia_sem_resultado`;
+  o custo entra no teto da plataforma (`outcome = sem_resultado`), mas **não** conta no limite da empresa.
+- A chamada à IA acontece com a transação do banco já fechada (não segura conexão por vários segundos). Duas fotos
+  ao mesmo tempo na mesma empresa podem passar do limite por uma; o teto da plataforma continua valendo.
+- A API da Central passou a manter um limite **ausente** do envio como estava (antes virava "sem limite"), para que
+  uma Central que ainda não conhece `ia_fotos_mes` não tire o limite da IA ao gravar os planos.
+
 ## Consequências
 
 - Custo previsível: no pior caso, US$ 20 por mês para a plataforma inteira.
