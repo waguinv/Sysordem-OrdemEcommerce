@@ -161,7 +161,7 @@ a { color: var(--positivo); }
 .delta { font-size: var(--fs-xs); font-weight: 700; border-radius: var(--r-chip); padding: 2px var(--sp-2); align-self: flex-start; }
 .delta.boa { color: var(--positivo); background: color-mix(in oklab, var(--positivo) 12%, var(--card)); }
 .delta.ruim { color: var(--negativo); background: color-mix(in oklab, var(--negativo) 10%, var(--card)); }
-.delta.neutra { color: var(--texto-3); background: var(--bg); }
+.delta.neutra { color: var(--texto-2); background: var(--bg); }
 
 .bloco { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .bloco__topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); flex-wrap: wrap; }

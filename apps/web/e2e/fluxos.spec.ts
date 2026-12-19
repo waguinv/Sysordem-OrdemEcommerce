@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { api, chave, rodada, semProblemasDeAcessibilidade } from "./apoio";
+import { api, chave, problemasDeAcessibilidade, rodada, semProblemasDeAcessibilidade } from "./apoio";
 
 /**
  * Fluxos principais de ponta a ponta (A11Y-001), em ordem, numa conta e numa loja novas:
@@ -69,7 +69,7 @@ test("2. visitante compra na loja com retirada e pagamento combinado", async ({ 
   await page.getByRole("link", { name: "Ver sacola" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/${dados.slug}/sacola`));
-  await expect(page.getByText(PRODUTO)).toBeVisible();
+  await expect(page.getByRole("link", { name: PRODUTO }).first()).toBeVisible();
   await semProblemasDeAcessibilidade(page, "sacola");
   await page.getByRole("link", { name: "Finalizar pedido" }).click();
 
@@ -94,7 +94,7 @@ test.describe("painel", () => {
     expect(pedidoId, "o pedido da loja aparece no painel").not.toBe("");
 
     await page.goto("/app/pedidos");
-    await expect(page.getByText("Maria de Teste")).toBeVisible();
+    await expect(page.getByText("Maria de Teste").first()).toBeVisible();
     await semProblemasDeAcessibilidade(page, "pedidos");
 
     await page.goto(`/app/pedidos/${pedidoId}`);
@@ -141,7 +141,7 @@ test.describe("painel", () => {
     await expect(page.getByRole("heading", { name: /Caixa nº/ })).toBeVisible();
     await page.getByLabel("Código da peça").fill(codigoDaPeca);
     await page.getByRole("button", { name: "OK", exact: true }).click();
-    await expect(page.getByText(PRODUTO)).toBeVisible();
+    await expect(page.getByText(PRODUTO).first()).toBeVisible();
     await page.getByRole("button", { name: "Valor que falta" }).click();
     await expect(page.getByText("Pagamento completo.")).toBeVisible();
     await semProblemasDeAcessibilidade(page, "venda no caixa");
@@ -191,4 +191,8 @@ test("6. telas de acesso passam na verificação de acessibilidade", async ({ pa
     await page.goto(rota);
     await semProblemasDeAcessibilidade(page, nome);
   }
+});
+
+test("7. nenhuma tela visitada teve problema de acessibilidade", () => {
+  expect(problemasDeAcessibilidade).toEqual([]);
 });
