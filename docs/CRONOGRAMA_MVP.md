@@ -15,8 +15,8 @@ Ao concluir uma etapa, marque aqui a situação e a versão.
 | 4 | 21–22/12 | **Configurações:** dados da empresa, conectar Mercado Pago e Melhor Envio, formas e faixas de entrega, WhatsApp, prazos de pedido, automações | PNL-004 | **feita** em 18/12 (PRs #96 e #97), conferida no celular; conectar Mercado Pago e Melhor Envio aguarda as contas |
 | 5 | 23–24/12 | **Expedição:** separação, conferência, leitura pela câmera, romaneio, retirada, etiquetas de volume e de produto | FUL-002, FUL-003 | **feita** em 18/12 (PRs #98 e #99), conferida no celular; leitura pela câmera só onde o navegador lê código de barras (Chrome/Android), no iPhone vale leitor USB/Bluetooth ou digitar; impressão em papel não testada |
 | – | 25/12 | Natal (sem trabalho planejado) | | |
-| 6 | 26/12 | **Caixa (PDV) no celular:** abrir e fechar caixa, venda rápida, sangria/suprimento, recibo com a marca | POS-002 | próxima |
-| 7 | 27/12 | **Suporte e conta:** Preciso de ajuda, Meus chamados, suporte remoto, verificação em duas etapas, equipe e convites, plano contratado | SUP-002, PNL-005 | pendente |
+| 6 | 26/12 | **Caixa (PDV) no celular:** abrir e fechar caixa, venda rápida, sangria/suprimento, recibo com a marca | POS-002 | **feita** em 19/12 (PRs #101 e #102), conferida no celular sem abrir caixa na empresa real; venda real e impressão do recibo em papel não testadas |
+| 7 | 27/12 | **Suporte e conta:** Preciso de ajuda, Meus chamados, suporte remoto, verificação em duas etapas, equipe e convites, plano contratado | SUP-002, PNL-005 | próxima |
 | 8 | 28/12 | **Produto por foto com IA:** servidor (hoje responde "não implementado") e tela | AI-001 (2/2), AI-001 tela | pendente |
 | 9 | 29–30/12 | **Contas a pagar e receber:** contrato, servidor e telas | FIN-001 | pendente |
 | 10 | 31/12 e 02/01 | **Acessibilidade e testes de ponta a ponta** dos fluxos principais (comprar na loja, vender no caixa, separar e despachar) | A11Y-001 | pendente |

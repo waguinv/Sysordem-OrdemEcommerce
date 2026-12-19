@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Erro } from "@/components/Acesso";
 import { usePode } from "@/components/Sessao";
 import { api, ErroApi, mensagemDe } from "@/lib/api";
-import { centavos, deApi, moedaCentavos, type MovimentoCaixa, paraApi } from "@/lib/caixa";
+import { type Caixa, centavos, deApi, moedaCentavos, type MovimentoCaixa, paraApi } from "@/lib/caixa";
 import { novaChave } from "@/lib/estoque";
 
 type Tipo = "sangria" | "suprimento";
@@ -20,6 +20,12 @@ export default function MovimentoCaixaPagina() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [aberto, setAberto] = useState<boolean | null>(null);
+
+  // Sem caixa aberto não há gaveta: mostra o caminho para abrir em vez do formulário.
+  useEffect(() => {
+    if (pode) api<Caixa | null>("GET", "/pos/session").then((c) => setAberto(c !== null), () => setAberto(true));
+  }, [pode]);
   // Mesmo lançamento, mesma chave: o reenvio não lança duas vezes.
   const chave = useMemo(() => novaChave(), [tipo, valor, motivo]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -60,6 +66,19 @@ export default function MovimentoCaixaPagina() {
       <section className="pagina">
         {voltar}
         <div className="cartao"><p>Seu acesso não inclui o caixa.</p></div>
+      </section>
+    );
+  }
+
+  if (aberto === false) {
+    return (
+      <section className="pagina">
+        {voltar}
+        <h1 className="titulo-pagina">Sangria ou suprimento</h1>
+        <div className="cartao cartao-vazio">
+          <p>O caixa está fechado. Abra o caixa para lançar sangria ou suprimento.</p>
+          <Link className="botao primario" href="/app/caixa">Abrir o caixa</Link>
+        </div>
       </section>
     );
   }
