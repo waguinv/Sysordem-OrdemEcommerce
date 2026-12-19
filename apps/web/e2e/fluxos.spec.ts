@@ -73,7 +73,7 @@ test("2. visitante compra na loja com retirada e pagamento combinado", async ({ 
   await semProblemasDeAcessibilidade(page, "sacola");
   await page.getByRole("link", { name: "Finalizar pedido" }).click();
 
-  await expect(page.getByRole("radio", { name: /Retirada/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /Retirar na loja/ })).toBeChecked();
   await page.getByLabel("Nome completo").fill("Maria de Teste");
   await page.getByLabel("WhatsApp com DDD").fill("(11) 98765-4321");
   await page.getByRole("radio", { name: /Combinar com a loja/ }).check();
