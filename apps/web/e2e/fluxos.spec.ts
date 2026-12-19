@@ -142,6 +142,7 @@ test.describe("painel", () => {
     await page.getByLabel("Código da peça").fill(codigoDaPeca);
     await page.getByRole("button", { name: "OK", exact: true }).click();
     await expect(page.getByText(PRODUTO).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Concluir a venda · R\$/ })).toBeVisible(); // total calculado
     await page.getByRole("button", { name: "Valor que falta" }).click();
     await expect(page.getByText("Pagamento completo.")).toBeVisible();
     await semProblemasDeAcessibilidade(page, "venda no caixa");
