@@ -46,15 +46,21 @@ export function usePecasNaSacola(slug: string): number {
 
 export function ContadorSacola({ slug }: { slug: string }) {
   const n = usePecasNaSacola(slug);
-  const texto = n === 0 ? "Sacola vazia" : n === 1 ? "Sacola com 1 peça" : `Sacola com ${n} peças`;
+  // O nome falado começa pelo que está escrito ("Sacola") e completa com a quantidade (WCAG 2.5.3).
+  const complemento = n === 0 ? "vazia" : n === 1 ? "com 1 peça" : `com ${n} peças`;
   return (
-    <Link href={`/${slug}/sacola`} className="loja__sacola" aria-label={texto}>
+    <Link href={`/${slug}/sacola`} className="loja__sacola">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
         <path d="M6 7h12l1 13H5L6 7Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
         <path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
       <span>Sacola</span>
-      {n > 0 ? <span className="loja__sacola-numero">{n}</span> : null}
+      <span className="sr-only"> {complemento}</span>
+      {n > 0 ? (
+        <span className="loja__sacola-numero" aria-hidden="true">
+          {n}
+        </span>
+      ) : null}
     </Link>
   );
 }
