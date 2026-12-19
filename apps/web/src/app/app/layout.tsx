@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { AvisoVersao } from "@/components/AvisoVersao";
 import { type Sessao, SessaoContexto } from "@/components/Sessao";
 import { Selo } from "@/components/Selo";
-import { api, type Empresa, ErroApi, mensagemDe, type Usuario } from "@/lib/api";
+import { api, type Empresa, ErroApi, type Esquemas, mensagemDe, type Usuario } from "@/lib/api";
 
 const ITENS = [
   { href: "/app", nome: "Início", permissao: null },
@@ -20,6 +20,7 @@ const ITENS = [
   { href: "/app/clientes", nome: "Clientes", permissao: "clientes.ver" },
   { href: "/app/fornecedores", nome: "Fornecedores", permissao: "fornecedores.ver" },
   { href: "/app/marca", nome: "Marca", permissao: "marca.editar" },
+  { href: "/app/equipe", nome: "Equipe", permissao: "membros.ver" },
   { href: "/app/configuracoes", nome: "Configurações", permissao: "empresa.ver" },
 ] as const;
 
@@ -44,6 +45,30 @@ function Menu({ caminho, permissoes }: { caminho: string; permissoes: ReadonlySe
   );
 }
 
+/**
+ * Preciso de ajuda, sempre à mão no topo. Leva a tela de onde a pessoa veio (só a rota) e acende
+ * quando a SysOrdem respondeu um chamado (confere ao abrir, a cada 5 minutos e ao voltar para a tela).
+ */
+function BotaoAjuda({ caminho }: { caminho: string }) {
+  const [novidades, setNovidades] = useState(0);
+  useEffect(() => {
+    const conferir = () => {
+      if (document.visibilityState !== "visible") return;
+      api<{ count: number }>("GET", "/support/tickets/unread").then((r) => setNovidades(r.count), () => undefined);
+    };
+    conferir();
+    const t = window.setInterval(conferir, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", conferir);
+    return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", conferir); };
+  }, [caminho]);
+  const destino = novidades > 0 ? "/app/ajuda/chamados" : caminho.startsWith("/app/ajuda") ? "/app/ajuda" : `/app/ajuda?de=${encodeURIComponent(caminho)}`;
+  return (
+    <Link href={destino} className="topo__ajuda" aria-label={novidades > 0 ? `Ajuda: ${novidades} resposta(s) nova(s) do suporte` : "Preciso de ajuda"}>
+      Ajuda{novidades > 0 && <span className="topo__novidade">{novidades}</span>}
+    </Link>
+  );
+}
+
 /** Moldura do painel: confere a sessão, a empresa ativa e mostra topo, aviso de versão e selo. */
 export default function Painel({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -58,10 +83,8 @@ export default function Painel({ children }: { children: ReactNode }) {
         api<Empresa[]>("GET", "/me/tenants"),
       ]);
       const empresa = empresas.find((e) => e.id === usuario.active_tenant_id) ?? null;
-      const permissoes = empresa
-        ? new Set((await api<{ permissions: string[] }>("GET", "/me/permissions")).permissions)
-        : new Set<string>();
-      setSessao({ usuario, empresa, empresas, permissoes });
+      const acesso = empresa ? await api<Esquemas["PermissionsOut"]>("GET", "/me/permissions") : null;
+      setSessao({ usuario, empresa, empresas, permissoes: new Set<string>(acesso?.permissions ?? []), papel: acesso?.role ?? null });
       setErro(null);
     } catch (e) {
       if (e instanceof ErroApi && e.status === 401) {
@@ -107,9 +130,10 @@ export default function Painel({ children }: { children: ReactNode }) {
             <Link href="/app" className="topo__empresa">
               {sessao.empresa?.name ?? "Ordem+ E-commerce"}
             </Link>
-            <span className="topo__sub">{sessao.usuario.name}</span>
+            <Link href="/app/conta" className="topo__sub">{sessao.usuario.name}</Link>
           </div>
-          {sessao.empresas.length > 0 && caminho !== "/app/empresas" && <Link href="/app/empresas">Empresas</Link>}
+          {sessao.empresa && <BotaoAjuda caminho={caminho} />}
+          {sessao.empresas.length > 1 && caminho !== "/app/empresas" && <Link href="/app/empresas">Empresas</Link>}
           <button type="button" onClick={() => void sair()}>Sair</button>
         </header>
         {sessao.empresa && <Menu caminho={caminho} permissoes={sessao.permissoes} />}

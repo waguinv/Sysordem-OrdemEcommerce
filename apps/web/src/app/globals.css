@@ -511,3 +511,20 @@ fieldset.form { border: 0; padding: 0; margin: 0; min-width: 0; }
 .recibo__totais dd { margin: 0; text-align: right; white-space: nowrap; }
 .recibo__total { font-weight: 800; font-size: 12pt; }
 .recibo__rodape { text-align: center; border-top: 1px dashed #999; padding-top: 2mm; }
+
+/* Suporte, conta, equipe e plano (SUP-002, PNL-005) */
+.topo .topo__sub { display: block; border: 0; padding: 0; min-height: 0; color: var(--so-verde); text-decoration: underline; text-underline-offset: 2px; }
+.topo .topo__ajuda { gap: var(--sp-1); }
+.topo__novidade {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--so-verde); color: var(--so-profundo);
+  font-size: var(--fs-xs); font-weight: 800; display: inline-grid; place-items: center;
+}
+.qr { width: 100%; max-width: 220px; height: auto; background: #fff; border-radius: var(--r-btn); align-self: center; }
+.segredo { font-family: ui-monospace, Consolas, monospace; font-size: var(--fs-lg); letter-spacing: 1px; word-break: break-all; user-select: all; }
+.codigos-recuperacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); list-style: none; margin: 0; padding: 0; font-family: ui-monospace, Consolas, monospace; }
+.codigos-recuperacao li { padding: var(--sp-2); border: 1px dashed var(--borda); border-radius: var(--r-btn); text-align: center; }
+.medidor { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; border: 1px solid var(--borda); }
+.medidor > span { display: block; height: 100%; background: var(--so-verde); border-radius: 4px; }
+.medidor--cheio > span { background: var(--alerta); }
+.resposta-suporte { border-left: 4px solid var(--so-verde); padding-left: var(--sp-3); white-space: pre-wrap; }
+.texto-livre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
