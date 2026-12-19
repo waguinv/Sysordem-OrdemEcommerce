@@ -76,6 +76,36 @@ jobs:
       - name: Dependências de produção sem falha grave conhecida
         run: npm audit --omit=dev --audit-level=high
 
+  # A11Y-001: fluxos principais de ponta a ponta, em tamanho de celular, com a API de verdade (Docker Compose) e o
+  # app web de produção. Toda tela visitada passa pelo verificador de acessibilidade (WCAG 2.1 A e AA).
+  e2e:
+    name: Ponta a ponta e acessibilidade (celular)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Sobe API + Postgres + Redis
+        run: docker compose --env-file .env.example up -d --build --wait --wait-timeout 180 api
+      - name: Dependências e navegador de teste
+        working-directory: apps/web
+        run: npm ci --no-fund && npx playwright install --with-deps chromium
+      - name: Compilação de produção
+        working-directory: apps/web
+        run: npm run build
+      - name: Testes de ponta a ponta (tema claro e escuro)
+        working-directory: apps/web
+        run: npm run e2e
+      - name: Registros da API em caso de falha
+        if: failure()
+        run: docker compose --env-file .env.example logs --no-color --tail 150 api
+      - name: Derruba o ambiente
+        if: always()
+        run: docker compose --env-file .env.example down -v
+
   # SEC-001 (spec 11: análise de dependências no CI): as versões travadas no uv.lock contra a base pública de falhas
   # conhecidas (PyPI/OSV). Falha se alguma dependência tiver vulnerabilidade publicada.
   dependencias:
